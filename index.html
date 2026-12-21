@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Magnolia">
 <meta name="theme-color" content="#fbf6f1">
-<title>Magnolia Learning Deck V1.15.3</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2b2340">
+<title>Magnolia Learning Deck V1.16</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2b2340">
 <!--
   MAGNOLIA LEARNING DECK V1.1  —  single-file, offline-first prototype.
   No external libraries, fonts, CDNs or APIs. Everything below is HTML, CSS and plain JavaScript.
@@ -221,7 +221,7 @@ details>summary{cursor:pointer;font-weight:700}
    No real names, schools or personal details. Dated history is generated relative to
    the day the app is first opened, so the sample always looks "current".
    ===================================================================================== */
-const APP_VERSION = "1.15.3";
+const APP_VERSION = "1.16";
 const VERIFIED_ON = "2026-12-18"; // date the web sources marked "verified" were checked while building V1.0
 
 const SOURCES = {
@@ -5961,6 +5961,104 @@ const _newQuestion153=newQuestion; newQuestion=function(){ const Q=UI.quiz; if(!
   for(let k=0;k<25;k++){ _newQuestion153(); const key=qKeyOf(Q.q); if(Q.seenK.has(key)) continue; if(!recent.has(key)){ best=null; break; } if(!best) best=Q.q; }
   if(best && (Q.seenK.has(qKeyOf(Q.q)) || recent.has(qKeyOf(Q.q)))) Q.q=best;
   Q.seenK.add(qKeyOf(Q.q)); };
+</script>
+<script>
+/* =====================================================================================
+   V1.16 — PLUS and SUBTRACT: two maths practices with a 12-step ladder each, easy → hard.
+   Numbers are made fresh every time, so there is no end of questions. The child moves up a
+   step after 3 right first time in a row (steps 1–3) or 5 in a row (step 4 and up), and moves
+   down a step after 3 wrong in a row. About 1 question in 5 revisits an easier step.
+   ===================================================================================== */
+const AR_MAX=12;
+const PLUS_STEPS=["Adding within 5","Adding within 10","Make 10","Teens + ones (no crossing 10)","Crossing 10 (8 + 5)","2-digit + ones","2-digit + tens","2-digit + ones, crossing a ten","2-digit + 2-digit","2-digit + 2-digit, crossing a ten","Three numbers","Missing numbers and story problems"];
+const MINUS_STEPS=["Taking away within 5","Taking away within 10","Take away from 10","Teens − ones (no crossing 10)","Crossing 10 (13 − 5)","2-digit − ones","2-digit − tens","2-digit − ones, crossing a ten","2-digit − 2-digit","2-digit − 2-digit, exchanging a ten","Missing numbers","Story problems: take away and difference"];
+function arState(id){ const A=S.arith||(S.arith={}); return A[id]||(A[id]={lv:1,st:0,wr:0,best:1}); }
+function arNeed(lv){ return lv<=3?3:5; }
+const AR_NAMES=["Mia","Tom","Ali","Zara","Leo","Ava","Sam","Ruby","Noah","Isla","Finn","Grace","Omar","Lily"];
+const AR_THINGS=["stickers","marbles","shells","sweets","cards","books","stamps","conkers","pencils","crayons","buttons","beads","toy cars","apples","biscuits","balloons","coins","leaves"];
+function arPicture(a,b,minus){ const e=pick(["🍎","⭐","🐟","🍪","🎈","🐞"]);
+  if(!minus) return `<div style="font-size:2rem;letter-spacing:3px">${e.repeat(a)} <b>+</b> ${e.repeat(b)}</div>`;
+  return `<div style="font-size:2rem;letter-spacing:3px">${e.repeat(a-b)}${`<span style="opacity:.3;text-decoration:line-through">${e}</span>`.repeat(b)}</div>`; }
+function arOpts(ans, extra){ const out=[]; for(const [v,e] of extra) if(v>=0 && v!==ans) out.push([v,e]); for(const v of [ans+1,ans-1,ans+2]) if(v>=0 && v!==ans) out.push([v,"careless"]); return out; }
+
+function plusAt(lv){ let a,b;
+  switch(lv){
+   case 1: a=rint(1,3); b=rint(1,5-a); return MC(`${a} + ${b} = ?`, a+b, arOpts(a+b,[]), {visual:arPicture(a,b), hint:"Count them all.", explain:`${a} + ${b} = ${a+b}.`});
+   case 2: a=rint(2,8); b=rint(1,10-a); return MC(`${a} + ${b} = ?`, a+b, arOpts(a+b,[]), {visual:arPicture(a,b), hint:"Start at the bigger number and count on.", explain:`${a} + ${b} = ${a+b}.`});
+   case 3: a=rint(1,9); return MC(`${a} + ? = 10`, 10-a, arOpts(10-a,[[10+a,"misread"]]), {visual:`<div style="font-size:2rem;letter-spacing:4px">${"🔵".repeat(a)}${"⚪".repeat(10-a)}</div>`, hint:"How many more to make 10?", explain:`${a} + ${10-a} = 10.`});
+   case 4: a=rint(10,17); b=rint(1,9-(a%10)); return MC(`${a} + ${b} = ?`, a+b, arOpts(a+b,[[a+b+10,"method"]]), {hint:`Just add the ones: ${a%10} + ${b}.`, explain:`${a%10} + ${b} = ${a%10+b}, so ${a} + ${b} = ${a+b}.`});
+   case 5: do{ a=rint(3,9); b=rint(2,9); }while(a+b<11); return MC(`${a} + ${b} = ?`, a+b, arOpts(a+b,[[a+b-10,"method"]]), {hint:`Make 10 first: ${a} + ${10-a} = 10.`, explain:`${a} + ${10-a} = 10, then + ${b-(10-a)} = ${a+b}.`});
+   case 6: do{ a=rint(21,96); b=rint(1,8); }while(a%10+b>9); return MC(`${a} + ${b} = ?`, a+b, arOpts(a+b,[[a+b+10,"method"],[a+b*10,"method"]]), {hint:"Only the ones change.", explain:`${a} + ${b} = ${a+b}.`});
+   case 7: a=rint(11,69); b=rint(1,Math.min(5,Math.floor((99-a)/10)))*10; return MC(`${a} + ${b} = ?`, a+b, arOpts(a+b,[[a+b/10,"method"],[a+b+10,"careless"],[a+b-10,"careless"]]), {hint:"Only the tens change.", explain:`${Math.floor(a/10)*10} + ${b} = ${Math.floor(a/10)*10+b}, so ${a} + ${b} = ${a+b}.`});
+   case 8: do{ a=rint(15,89); b=rint(3,9); }while(a%10+b<10 || a+b>99); return MC(`${a} + ${b} = ?`, a+b, arOpts(a+b,[[a+b-10,"method"]]), {hint:`Jump to the next ten first: ${a} + ${10-a%10} = ${a+10-a%10}.`, explain:`${a} + ${10-a%10} = ${a+10-a%10}, then + ${b-(10-a%10)} = ${a+b}.`});
+   case 9: do{ a=rint(11,78); b=rint(11,78); }while(a%10+b%10>9 || a+b>99); return MC(`${a} + ${b} = ?`, a+b, arOpts(a+b,[[a+b+10,"careless"],[a+b-10,"careless"]]), {hint:"Add the tens, then add the ones.", explain:`${Math.floor(a/10)*10} + ${Math.floor(b/10)*10} = ${Math.floor(a/10)*10+Math.floor(b/10)*10}; ${a%10} + ${b%10} = ${a%10+b%10}; total ${a+b}.`});
+   case 10: do{ a=rint(15,79); b=rint(15,79); }while(a%10+b%10<10 || a+b>99); return MC(`${a} + ${b} = ?`, a+b, arOpts(a+b,[[a+b-10,"method"],[a+b+10,"careless"]]), {hint:"Add the tens, then the ones. If the ones make 10 or more, that is one more ten.", explain:`${Math.floor(a/10)*10} + ${Math.floor(b/10)*10} = ${Math.floor(a/10)*10+Math.floor(b/10)*10}; ${a%10} + ${b%10} = ${a%10+b%10}; total ${a+b}.`});
+   case 11: { a=rint(2,9); b=rint(1,9); const c=pick([10-a>0?10-a:rint(1,9), rint(1,9)]); const s=a+b+c; return MC(`${a} + ${b} + ${c} = ?`, s, arOpts(s,[[a+b,"method"],[s+10,"careless"]]), {hint:"Look for two numbers that make 10, and add those first.", explain:`${a} + ${b} + ${c} = ${s}.`}); }
+   default: {
+     if(RNG()<.5){ const c=rint(30,99); b=rint(11,c-10); a=c-b; return MC(`? + ${b} = ${c}`, a, arOpts(a,[[c+b,"misread"],[a+10,"careless"]]), {unfamiliar:true, hint:`Think: ${c} − ${b} = ?`, explain:`${c} − ${b} = ${a}, so ${a} + ${b} = ${c}.`}); }
+     const n=pick(AR_NAMES), t=pick(AR_THINGS); a=rint(12,60); b=rint(8,39); if(a+b>99) b=99-a;
+     return MC(`${n} has ${a} ${t}. Then ${n} gets ${b} more. How many ${t} does ${n} have now?`, a+b, arOpts(a+b,[[a-b,"misread"],[a+b-10,"method"]]), {unfamiliar:true, hint:"Gets more → add.", explain:`${a} + ${b} = ${a+b}.`}); }
+  } }
+function minusAt(lv){ let a,b;
+  switch(lv){
+   case 1: a=rint(2,5); b=rint(1,a-1); return MC(`${a} − ${b} = ?`, a-b, arOpts(a-b,[[a+b,"misread"]]), {visual:arPicture(a,b,true), hint:"Cross some out, then count what is left.", explain:`${a} − ${b} = ${a-b}.`});
+   case 2: a=rint(4,10); b=rint(1,a-1); return MC(`${a} − ${b} = ?`, a-b, arOpts(a-b,[[a+b,"misread"]]), {visual:arPicture(a,b,true), hint:"Count back from the bigger number.", explain:`${a} − ${b} = ${a-b}.`});
+   case 3: b=rint(1,9); return MC(`10 − ${b} = ?`, 10-b, arOpts(10-b,[[10+b,"misread"]]), {visual:`<div style="font-size:2rem;letter-spacing:4px">${"🔵".repeat(10-b)}${"⚪".repeat(b)}</div>`, hint:`What goes with ${b} to make 10?`, explain:`${b} + ${10-b} = 10, so 10 − ${b} = ${10-b}.`});
+   case 4: a=rint(13,19); b=rint(1,a%10); return MC(`${a} − ${b} = ?`, a-b, arOpts(a-b,[[a-b-10,"method"],[a+b,"misread"]]), {hint:`Just take away from the ones: ${a%10} − ${b}.`, explain:`${a%10} − ${b} = ${a%10-b}, so ${a} − ${b} = ${a-b}.`});
+   case 5: do{ a=rint(11,18); b=rint(2,9); }while(b<=a%10 || a-b<1); return MC(`${a} − ${b} = ?`, a-b, arOpts(a-b,[[10+(b-a%10),"method"],[a+b,"misread"]]), {hint:`Take ${a%10} to get to 10, then take the rest.`, explain:`${a} − ${a%10} = 10, then − ${b-a%10} = ${a-b}.`});
+   case 6: do{ a=rint(21,99); b=rint(1,8); }while(b>a%10); return MC(`${a} − ${b} = ?`, a-b, arOpts(a-b,[[a+b,"misread"],[a-b-10,"method"]]), {hint:"Only the ones change.", explain:`${a} − ${b} = ${a-b}.`});
+   case 7: a=rint(31,99); b=rint(1,Math.min(5,Math.floor(a/10)-1))*10; return MC(`${a} − ${b} = ?`, a-b, arOpts(a-b,[[a-b/10,"method"],[a+b,"misread"],[a-b+10,"careless"]]), {hint:"Only the tens change.", explain:`${a} − ${b} = ${a-b}.`});
+   case 8: do{ a=rint(21,95); b=rint(3,9); }while(b<=a%10); { const wrong=a-a%10+(b-a%10); return MC(`${a} − ${b} = ?`, a-b, arOpts(a-b,[[wrong,"method"],[a-b+10,"method"]]), {hint:`Jump back to ${a-a%10} first, then take the rest.`, explain:`${a} − ${a%10} = ${a-a%10}, then − ${b-a%10} = ${a-b}.`}); }
+   case 9: do{ a=rint(35,99); b=rint(11,a-11); }while(b%10>a%10); return MC(`${a} − ${b} = ?`, a-b, arOpts(a-b,[[a-b+10,"careless"],[a-b-10,"careless"],[a+b,"misread"]]), {hint:"Take away the tens, then the ones.", explain:`${a} − ${Math.floor(b/10)*10} = ${a-Math.floor(b/10)*10}, then − ${b%10} = ${a-b}.`});
+   case 10: do{ a=rint(41,99); b=rint(12,a-5); }while(b%10<=a%10 || a-b<5); { const wrongDigit=(Math.floor(a/10)-Math.floor(b/10))*10+Math.abs(a%10-b%10); return MC(`${a} − ${b} = ?`, a-b, arOpts(a-b,[[wrongDigit,"method"],[a-b+10,"method"]]), {hint:`You can't take ${b%10} from ${a%10}. Exchange one ten for ten ones.`, explain:`${a} − ${Math.floor(b/10)*10} = ${a-Math.floor(b/10)*10}, then − ${b%10} = ${a-b}.`}); }
+   case 11: { if(RNG()<.5){ a=rint(30,99); const c=rint(5,a-12); b=a-c; return MC(`${a} − ? = ${c}`, b, arOpts(b,[[a+c,"misread"],[b+10,"careless"]]), {unfamiliar:true, hint:`Count on from ${c} to ${a}.`, explain:`${c} + ${b} = ${a}, so ${a} − ${b} = ${c}.`}); }
+     b=rint(11,45); const c=rint(5,99-b); a=b+c; return MC(`? − ${b} = ${c}`, a, arOpts(a,[[c-b,"misread"],[a-10,"careless"]]), {unfamiliar:true, hint:`Add them back: ${c} + ${b}.`, explain:`${c} + ${b} = ${a}, so ${a} − ${b} = ${c}.`}); }
+   default: { const n=pick(AR_NAMES); let m=pick(AR_NAMES); while(m===n) m=pick(AR_NAMES); const t=pick(AR_THINGS);
+     if(RNG()<.5){ a=rint(25,99); b=rint(8,a-6); return MC(`${n} had ${a} ${t} and gave ${b} to ${m}. How many ${t} does ${n} have left?`, a-b, arOpts(a-b,[[a+b,"misread"],[a-b+10,"method"]]), {unfamiliar:true, hint:"Gave away → take away.", explain:`${a} − ${b} = ${a-b}.`}); }
+     a=rint(20,95); b=rint(6,a-5); return MC(`${n} has ${a} ${t}. ${m} has ${b} ${t}. How many more ${t} does ${n} have than ${m}?`, a-b, arOpts(a-b,[[a+b,"misread"],[a-b+10,"method"]]), {unfamiliar:true, hint:"\"How many more\" means find the difference: take away.", explain:`${a} − ${b} = ${a-b}.`}); }
+  } }
+function arGen(id){ const st=arState(id); let lv=st.lv; if(lv>1 && RNG()<.2) lv=rint(Math.max(1,lv-3),lv-1);
+  const q=(id==="m.plus"?plusAt:minusAt)(lv); q.alv=lv; q.q=q.q; return q; }
+
+const AR_SKILLS=[
+ {id:"m.plus", subj:"maths", title:"Addition: step by step from easy to hard", kid:"Plus", emo:"➕", term:"aut", src:"NC_MATHS",
+  obj:"Add numbers using concrete objects, pictorial representations, and mentally, including a two-digit number and ones, a two-digit number and tens, two two-digit numbers, and adding three one-digit numbers; recall addition facts to 20; solve problems with addition; recognise and use the inverse relationship between addition and subtraction.", method:"Objects and pictures first, then number facts, then 2-digit numbers; one small step at a time", outcome:"Adds two 2-digit numbers, crossing a ten, and solves addition story problems.",
+  methods:["Count real objects","Ten frame: make 10 first","Number line jumps","Base 10 (tens and ones)","Story problems with toys"], prereq:[], gen(d){ return arGen("m.plus"); }},
+ {id:"m.minus", subj:"maths", title:"Subtraction: step by step from easy to hard", kid:"Subtract", emo:"➖", term:"aut", src:"NC_MATHS",
+  obj:"Subtract numbers using concrete objects, pictorial representations, and mentally, including a two-digit number and ones, a two-digit number and tens, and two two-digit numbers; recall subtraction facts to 20; show that subtraction is not commutative; solve problems with subtraction including finding the difference.", method:"Take away real objects first, then count back, then exchange a ten; one small step at a time", outcome:"Subtracts 2-digit numbers, exchanging a ten, and solves take-away and difference problems.",
+  methods:["Take away real objects","Count back on a number line","Back to the ten first","Base 10: exchange a ten for ten ones","Difference: count on from the smaller"], prereq:[], gen(d){ return arGen("m.minus"); }}];
+{ const at=SKILLS.findIndex(s=>s.id==="m.pv"); SKILLS.splice(at<0?SKILLS.length:at,0,...AR_SKILLS); for(const s of AR_SKILLS) SKILL[s.id]=s; }
+{ const calc=M_AREAS.find(a=>a[0]==="calc"); if(calc) calc[3].unshift("m.plus","m.minus"); }
+
+/* move up / down the ladder after each quiz answer */
+const _recordAttempt116=recordAttempt; recordAttempt=function(o){ const r=_recordAttempt116.apply(this,arguments);
+  try{ if(o && (o.skill==="m.plus"||o.skill==="m.minus") && (o.src||"quiz")==="quiz" && UI.quiz && UI.quiz.q && UI.quiz.q.alv){
+    const st=arState(o.skill), qlv=UI.quiz.q.alv;
+    if(o.ok && !o.helped){ st.wr=0; if(qlv===st.lv){ st.st++; if(st.st>=arNeed(st.lv) && st.lv<AR_MAX){ st.lv++; st.st=0; st.best=Math.max(st.best,st.lv); UI.quiz.arUp=(UI.quiz.arUp||0)+1; } } }
+    else if(!o.ok){ st.st=0; if(qlv===st.lv){ st.wr++; if(st.wr>=3 && st.lv>1){ st.lv--; st.wr=0; } } }
+    save(); } }catch(e){}
+  return r; };
+function arLabel(id){ const st=arState(id); const names=id==="m.plus"?PLUS_STEPS:MINUS_STEPS; return `Step ${st.lv} of ${AR_MAX}: ${names[st.lv-1]}`; }
+
+/* show the step on the Practice buttons, and a "step up!" line at the end of a quiz */
+const _cPractice116=cPractice; cPractice=function(v){ _cPractice116(v);
+  for(const id of ["m.plus","m.minus"]) v.querySelectorAll(`button[onclick*="'${id}'"]`).forEach(b=>{ const st=arState(id); b.insertAdjacentHTML("beforeend",`<span class="small" style="display:block">Step ${st.lv} / ${AR_MAX}</span>`); b.setAttribute("onclick",`startQuiz({skills:['${id}'],n:8,title:SKILL['${id}'].kid})`); }); };
+const _renderQuizEnd116=renderQuizEnd; renderQuizEnd=function(v){ _renderQuizEnd116(v); const Q=UI.quiz; if(!Q) return; const ids=[...new Set(Q.skills)].filter(id=>id==="m.plus"||id==="m.minus"); if(!ids.length) return;
+  const card=v.querySelector(".card"); if(!card) return;
+  card.insertAdjacentHTML("beforeend",`<div class="jfb" style="margin-top:10px;font-size:1.15rem">${Q.arUp?`🚀 <b>Step up!</b> `:""}${ids.map(id=>`${SKILL[id].emo} ${esc(arLabel(id))}`).join("<br>")}</div>`); };
+
+const _migrate116=migrate; migrate=function(o){ o=_migrate116(o); if(!o.arith) o.arith={}; return o; };
+
+/* parent: a small card in the Growth ladder area */
+function arParentCard(){ return `<div class="card" style="margin-top:14px"><h3>➕➖ Plus and Subtract ladders</h3><div class="tablewrap"><table><tr><th>Practice</th><th>Step now</th><th>Highest step</th><th>Right in a row</th></tr>${["m.plus","m.minus"].map(id=>{ const st=arState(id); return `<tr><td>${SKILL[id].emo} ${SKILL[id].kid}</td><td>${esc(arLabel(id))}</td><td>${st.best}</td><td>${st.st} / ${arNeed(st.lv)}</td></tr>`; }).join("")}</table></div><p class="small muted">12 steps each, from adding/taking away within 5 up to 2-digit numbers crossing a ten and story problems. Up a step after ${arNeed(1)} right first time in a row (steps 1–3) or ${arNeed(4)} (step 4+); down a step after 3 wrong in a row. 1 question in 5 revisits an easier step.</p></div>`; }
+
+const _pStudio116=pStudio; pStudio=function(m){ _pStudio116(m); m.insertAdjacentHTML("beforeend",arParentCard()); };
+
+Object.assign(VI,{"Plus":"Phép cộng","Subtract":"Phép trừ","Step up!":"Lên bậc!","➕➖ Plus and Subtract ladders":"➕➖ Bậc thang Cộng và Trừ","Practice":"Bài luyện","Step now":"Bậc hiện tại","Highest step":"Bậc cao nhất","Right in a row":"Đúng liên tiếp",
+ "Count them all.":"Đếm tất cả.","Start at the bigger number and count on.":"Bắt đầu từ số lớn hơn rồi đếm thêm.","How many more to make 10?":"Thêm bao nhiêu nữa thì được 10?","Only the ones change.":"Chỉ hàng đơn vị thay đổi.","Only the tens change.":"Chỉ hàng chục thay đổi.",
+ "Add the tens, then add the ones.":"Cộng hàng chục, rồi cộng hàng đơn vị.","Look for two numbers that make 10, and add those first.":"Tìm hai số cộng lại bằng 10 và cộng chúng trước.","Cross some out, then count what is left.":"Gạch bớt rồi đếm số còn lại.","Count back from the bigger number.":"Đếm lùi từ số lớn hơn.",
+ "Take away the tens, then the ones.":"Trừ hàng chục, rồi trừ hàng đơn vị.","Gets more → add.":"Có thêm → làm phép cộng.","Gave away → take away.":"Cho đi → làm phép trừ."});
+VI_RX.push([/^Step (\d+) \/ (\d+)$/,"Bậc $1 / $2"],[/^Step (\d+) of (\d+): (.*)$/,"Bậc $1 / $2: $3"]);
 </script>
 <script>
 "use strict";
