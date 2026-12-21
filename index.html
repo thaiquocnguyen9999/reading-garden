@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Magnolia">
 <meta name="theme-color" content="#fbf6f1">
-<title>Magnolia Learning Deck V1.12</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2b2340">
+<title>Magnolia Learning Deck V1.13</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2b2340">
 <!--
   MAGNOLIA LEARNING DECK V1.1  —  single-file, offline-first prototype.
   No external libraries, fonts, CDNs or APIs. Everything below is HTML, CSS and plain JavaScript.
@@ -221,7 +221,7 @@ details>summary{cursor:pointer;font-weight:700}
    No real names, schools or personal details. Dated history is generated relative to
    the day the app is first opened, so the sample always looks "current".
    ===================================================================================== */
-const APP_VERSION = "1.12";
+const APP_VERSION = "1.13";
 const VERIFIED_ON = "2026-12-18"; // date the web sources marked "verified" were checked while building V1.0
 
 const SOURCES = {
@@ -5259,6 +5259,7 @@ const HW_ORDER=["curly","ladder","robot","zigzag","digits","caps","joins"];
 function hwPool(fam){ return (fam?[fam]:HW_ORDER).flatMap(id=>HW_FAMILIES.find(f=>f.id===id).letters); }
 function hwFamOf(L){ const f=HW_FAMILIES.find(f=>f.letters.includes(L)); return f?f.id:"curly"; }
 function hwStage(L){ const it=(G().items.hw||{})[L]; return it?it.st:1; }
+function hwAccOf(L){ const r=S.handwriting.filter(h=>h.letter===L && h.acc!=null).slice(-3); return r.length?Math.round(r.reduce((a,b)=>a+b.acc,0)/r.length):null; }
 function hwStars2score(s){ return s>=3?1:s===2?0.6:0.2; }
 
 function sHand(w){ const H=UI.hw;
@@ -5321,21 +5322,62 @@ function hwScoreFree(P){ P=P||HW_FREE; const W=HWS.c.width,H=HWS.c.height; const
   let mN=0,mHit=0,iN=0,iOut=0; for(let y=0;y<H;y+=3) for(let x=0;x<W;x+=3){ const q=(y*W+x)*4+3; if(m[q]>100){ mN++; if(iF[q]>100) mHit++; } if(ik[q]>100){ iN++; if(mf[q]<50) iOut++; } }
   const cover=mN?mHit/mN:0, spill=iN?iOut/iN:1; const stars=!iN?0:(cover>=P.c3&&spill<=P.s3)?3:(cover>=P.c2&&spill<=P.s2)?2:1; return {cover:+cover.toFixed(2), spill:+spill.toFixed(2), stars}; }
 const HW_FREE={ink:28,mask:16,c3:.88,s3:.18,c2:.6,s2:.4};
-function hwScoreStage(){ const s=HWS.stage||1; if(s>=3) return hwScoreFree();
-  const r=hwScore(); if(s===2 && r.stars){ r.stars=(r.cover>=.8&&r.spill<=.2)?3:(r.cover>=.55&&r.spill<=.4)?2:1; } return r; }
+/* [V1.13] Stricter, finer marking: an accuracy score out of 100 (3 stars still the top).
+   coverage  – how much of the letter the writing went along
+   on-line   – how much of the writing stayed on the letter (wobbles and slips go down)
+   neatness  – scribbling, colouring in or going over again and again uses far more ink than one
+               careful line, so it brings the score down even when it stays on the letter
+   accuracy  = coverage × on-line × neatness.  3★ ≥ 85 · 2★ ≥ 65 · 1★ below. */
+const HW_TOL={1:{ink:34,mask:16},2:{ink:30,mask:12},3:{ink:32,mask:14},4:{ink:32,mask:14}};
+const HW_STARS=[85,65];
+function hwMeasure(){ const W=HWS.c.width,H=HWS.c.height; const st=HWS.stage||1; const P=HW_TOL[st]; const pts=HWS.strokes.flat(); if(pts.length<2) return {acc:0,stars:0};
+  let T=p=>p;
+  if(st>=3){ let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; for(const [x,y] of pts){ x0=Math.min(x0,x); y0=Math.min(y0,y); x1=Math.max(x1,x); y1=Math.max(y1,y); }
+    const iw=Math.max(8,x1-x0), ih=Math.max(8,y1-y0); const ref=hwBox(HWS.mask.getContext("2d").getImageData(0,0,W,H).data,W,H); if(!ref) return {acc:0,stars:0};
+    let sx=ref.w/iw, sy=ref.h/ih; const k=1.35; if(sx>sy*k) sx=sy*k; if(sy>sx*k) sy=sx*k;
+    const cx=(x0+x1)/2, cy=(y0+y1)/2, rx=(ref.x0+ref.x1)/2, ry=(ref.y0+ref.y1)/2; T=([x,y])=>[rx+(x-cx)*sx, ry+(y-cy)*sy]; }
+  const mk=()=>{ const o=document.createElement("canvas"); o.width=W; o.height=H; return o; }; const ink=mk(), inkFat=mk(), mfat=mk();
+  for(const [cv,wd] of [[ink,16],[inkFat,P.ink]]){ const x=cv.getContext("2d"); x.strokeStyle="#000"; x.lineWidth=wd; x.lineCap="round"; x.lineJoin="round";
+    for(const s of HWS.strokes){ if(!s.length) continue; x.beginPath(); const p0=T(s[0]); x.moveTo(p0[0],p0[1]); if(s.length===1) x.lineTo(p0[0]+.01,p0[1]); for(const p of s.slice(1)){ const q=T(p); x.lineTo(q[0],q[1]); } x.stroke(); } }
+  const mx=mfat.getContext("2d"); mx.font=`${HWS.size}px ${HW_FONT}`; mx.textAlign="center"; mx.textBaseline="alphabetic"; mx.fillText(HWS.L,W/2,HWS.base); mx.lineWidth=P.mask; mx.lineJoin="round"; mx.strokeText(HWS.L,W/2,HWS.base);
+  const g=cv=>cv.getContext("2d").getImageData(0,0,W,H).data; const m=g(HWS.mask), mf=g(mfat), ik=g(ink), iF=g(inkFat);
+  let mN=0,mHit=0,iN=0,iOut=0; const miss=[], out=[]; for(let y=0;y<H;y+=3) for(let x=0;x<W;x+=3){ const q=(y*W+x)*4+3; if(m[q]>100){ mN++; if(iF[q]>100) mHit++; else miss.push([x,y]); } if(ik[q]>100){ iN++; if(mf[q]<50){ iOut++; out.push([x,y]); } } }
+  if(!iN) return {acc:0,stars:0};
+  const cover=mN?mHit/mN:0, online=1-iOut/iN, ratio=mN?iN/mN:9; const neat=ratio<=1.15?1:Math.max(.4, 1-(ratio-1.15)*.7);
+  const acc=Math.round(100*cover*online*neat); const stars=acc>=HW_STARS[0]?3:acc>=HW_STARS[1]?2:1;
+  return {acc, stars, cover:+cover.toFixed(2), spill:+(1-online).toFixed(2), neat:+neat.toFixed(2), miss, out, free:st>=3}; }
+function hwScoreStage(){ return hwMeasure(); }
+/* after a check, show the child where the writing slipped off (red) and what was missed (blue) */
+function hwShowMarks(r){ if(!HWS || r.free) return; const ctx=HWS.ctx; hwPaintGuide(); ctx.save();
+  ctx.fillStyle="rgba(70,140,255,.55)"; for(const [x,y] of r.miss) ctx.fillRect(x-2,y-2,5,5);
+  ctx.fillStyle="rgba(230,40,40,.8)"; for(const [x,y] of r.out) ctx.fillRect(x-2,y-2,5,5); ctx.restore(); }
+function hwTip(r){ if(r.stars>=3) return ""; const t=[]; if(r.neat<.9) t.push("Write it once, slowly — no scribbling or going over again."); if(r.spill>.15) t.push(r.free?"Look at the model again: make the shape the same.":"Keep your finger on the grey line — the red bits slipped off."); if(r.cover<.85) t.push(r.free?"Some parts of the letter are missing.":"The blue parts were missed — finish the whole letter."); return t.slice(0,2).map(x=>`<div class="small" style="margin-top:4px">👉 ${x}</div>`).join(""); }
 function hwCheck(){ if(!HWS) return; const H=UI.hw; const r=hwScoreStage();
   if(!r.stars){ $("#hwR").innerHTML= HWS.stage>=3 ? "Write the letter on the lines first ✍️" : "Trace the grey letter with your finger first ✍️"; return; }
-  if(HWS.stage===4 && H.peeked) r.stars=Math.min(r.stars,2);
-  H.res.push(r.stars); S.handwriting.push({date:today(), fam:hwFamOf(HWS.L), letter:HWS.L, stars:r.stars, cover:r.cover, spill:r.spill, stage:HWS.stage});
-  const g=growRate("hw", HWS.L, hwStars2score(r.stars), HW_MAX); H.moves=H.moves||[]; if(g.moved) H.moves.push([HWS.L, g.moved, g.it.st]);
-  const up=g.moved>0?`<div class="small" style="margin-top:4px">🎉 <b>${esc(HWS.L)}</b> moves up! Next time: ${HW_STAGE[g.it.st].emo} ${HW_STAGE[g.it.st].name}</div>`:g.moved<0?`<div class="small" style="margin-top:4px">🤗 Next time <b>${esc(HWS.L)}</b> gets a little more help.</div>`:"";
-  $("#hwR").innerHTML=`${"⭐".repeat(r.stars)}${"☆".repeat(3-r.stars)} ${r.stars===3?"Super writing!":r.stars===2?(HWS.stage>=3?"Good! Look at the shape again.":"Good! Stay on the line."):"Nice try! Go slowly."}${up}`;
-  setTimeout(()=>{ if(!UI.hw) return; if(H.i+1<H.list.length){ H.i++; renderChild(); } else hwFinish(); }, g.moved?2000:1100); save(); }
+  if(HWS.stage===4 && H.peeked){ r.stars=Math.min(r.stars,2); r.acc=Math.min(r.acc,84); }
+  H.tries=(H.tries||0)+1; H.best=Math.max(H.best||0, r.acc);
+  S.handwriting.push({date:today(), fam:hwFamOf(HWS.L), letter:HWS.L, stars:r.stars, acc:r.acc, cover:r.cover, spill:r.spill, neat:r.neat, stage:HWS.stage, try:H.tries});
+  hwShowMarks(r);
+  const last = r.stars===3 || H.tries>=3;
+  let up="";
+  if(last){ const best=H.best; const bestStars=best>=HW_STARS[0]?3:best>=HW_STARS[1]?2:1; H.res.push(bestStars); H.accs=(H.accs||[]).concat(best);
+    // the first try counts most: a letter only climbs if it was neat at the first or second go
+    const g=growRate("hw", HWS.L, (H.tries<=2?best:Math.min(best,80))/100, HW_MAX); H.moves=H.moves||[]; if(g.moved) H.moves.push([HWS.L, g.moved, g.it.st]);
+    up=g.moved>0?`<div class="small" style="margin-top:4px">🎉 <b>${esc(HWS.L)}</b> moves up! Next time: ${HW_STAGE[g.it.st].emo} ${HW_STAGE[g.it.st].name}</div>`:g.moved<0?`<div class="small" style="margin-top:4px">🤗 Next time <b>${esc(HWS.L)}</b> gets a little more help.</div>`:""; }
+  const bar=`<span style="display:inline-block;width:160px;height:14px;border-radius:8px;background:var(--line);vertical-align:middle;overflow:hidden"><span style="display:block;height:100%;width:${r.acc}%;background:${r.stars===3?"var(--leaf)":r.stars===2?"var(--sun)":"var(--pink)"}"></span></span>`;
+  $("#hwR").innerHTML=`${"⭐".repeat(r.stars)}${"☆".repeat(3-r.stars)} <b>${r.acc}%</b> ${bar} ${r.stars===3?"Super careful writing!":r.stars===2?"Good — now make it neater!":"Slow down and try again."}${hwTip(r)}${up}
+    ${last?"":`<div class="row" style="margin-top:8px"><button class="btn pink" onclick="hwAgain()">🔁 Try it again (${3-H.tries} left)</button><button class="btn ghost sm" onclick="hwSkip()">Next ➜</button></div>`}`;
+  save();
+  if(last) setTimeout(()=>{ if(!UI.hw) return; hwAdvance(); }, up?2200:1600); }
+function hwAgain(){ hwClear(); if(UI.hw && UI.hw.stage===4){ UI.hw.peeked=false; hwShowModel(3000); } }
+function hwSkip(){ const H=UI.hw; if(!H) return; const best=H.best||0; const bs=best>=HW_STARS[0]?3:best>=HW_STARS[1]?2:1; H.res.push(bs); H.accs=(H.accs||[]).concat(best);
+  const g=growRate("hw", HWS.L, Math.min(best,80)/100, HW_MAX); H.moves=H.moves||[]; if(g.moved) H.moves.push([HWS.L, g.moved, g.it.st]); save(); hwAdvance(); }
+function hwAdvance(){ const H=UI.hw; H.tries=0; H.best=0; if(H.i+1<H.list.length){ H.i++; renderChild(); } else hwFinish(); }
 function hwFinish(){ const H=UI.hw; const avg=H.res.reduce((a,b)=>a+b,0)/H.res.length; const fam=H.fam==="mix"?"My letters today":HW_FAMILIES.find(x=>x.id===H.fam).name;
-  recordAttempt({skill:"hw.letters", ok:avg>=2, src:"app", q:`Handwriting: ${fam}`, note:`average ${avg.toFixed(1)} stars over ${H.res.length} letters (levels ${[...new Set(H.list.map(hwStage))].join(", ")}; the app cannot see starting points — check on paper)`});
+  recordAttempt({skill:"hw.letters", ok:avg>=2, src:"app", q:`Handwriting: ${fam}`, note:`average ${avg.toFixed(1)} stars, accuracy ${Math.round((H.accs||[0]).reduce((x,y)=>x+y,0)/Math.max(1,(H.accs||[]).length))}% over ${H.res.length} letters (levels ${[...new Set(H.list.map(hwStage))].join(", ")}; the app cannot see starting points — check on paper)`});
   earn(POINTS.activity,"Handwriting practice","effort"); studioDone("Handwriting",6,["hw.letters"]); const moves=H.moves||[]; UI.hw=null; UI.sub.st=null; renderChild();
   const ups=moves.filter(m=>m[1]>0);
-  modal(`<div style="text-align:center"><div style="font-size:4rem">✍️</div><h2>Lovely letters!</h2><p>${"⭐".repeat(Math.round(avg))} · +${POINTS.activity} ⭐</p>${ups.length?`<p>🎉 Level up: <b style="font-size:1.4rem">${ups.map(m=>esc(m[0])).join(" ")}</b></p>`:""}<p class="small muted">Next time I'll start with the tricky ones and add something new.</p><button class="btn pink" onclick="closeModal()">Hooray!</button></div>`); }
+  modal(`<div style="text-align:center"><div style="font-size:4rem">✍️</div><h2>Lovely letters!</h2><p>${"⭐".repeat(Math.round(avg))} · Accuracy <b>${Math.round((H.accs||[0]).reduce((x,y)=>x+y,0)/Math.max(1,(H.accs||[]).length))}%</b> · +${POINTS.activity} ⭐</p>${ups.length?`<p>🎉 Level up: <b style="font-size:1.4rem">${ups.map(m=>esc(m[0])).join(" ")}</b></p>`:""}<p class="small muted">Next time I'll start with the tricky ones and add something new.</p><button class="btn pink" onclick="closeModal()">Hooray!</button></div>`); }
 /* paper sheet: fewer grey letters as a letter climbs */
 const _printHw12=printHandwriting; printHandwriting=function(famId){ const f=HW_FAMILIES.find(x=>x.id===famId);
   const row=l=>{ const s=hwStage(l); const grey=[0,7,4,1,0][s]; const gn=l.length>1?Math.ceil(grey/2):grey; return `<div style="position:relative;height:22mm;border-bottom:1px solid #999;margin:3mm 0;font-family:${HW_FONT.replace(/"/g,"'")};font-size:18mm;line-height:22mm;white-space:nowrap;overflow:hidden"><div style="position:absolute;left:0;right:0;top:9mm;border-top:1px dashed #ccc"></div><span style="color:#000">${esc(l)}</span>&nbsp;&nbsp;${Array(gn).fill(`<span style="color:#d4d4d4">${esc(l)}</span>`).join("&nbsp;&nbsp;")}</div>`; };
@@ -5491,11 +5533,11 @@ const _pStudio12=pStudio; pStudio=function(m){ _pStudio12(m); const A=G().items.
    <p class="small muted" style="max-width:80ch">Each activity remembers what your child did. Two challenges met in a row → the next level. Two clearly missed → one level down. Tricky items come back first in the next session, mastered ones come back now and then for review, and new or harder items are added each time. You can move a level by hand with − / +.</p>
    <div class="tablewrap"><table><tr><th>Activity</th><th>Level</th><th>What the child is asked now</th><th>Recent</th><th></th></tr>${rows.map(([k,n,max,desc])=>{ const L=G().lv[k]; const lv=L?L.lv:(k==="beat"?2:1); return `<tr><td>${n}</td><td><b>${lv}</b> / ${max}</td><td class="small">${esc(desc(lv))}</td><td class="small">${L?`${L.ok?"✅".repeat(L.ok)+" in a row":L.miss?"🔁 "+L.miss+" missed":"—"} · ${L.n} done`:"not started"}</td><td style="white-space:nowrap"><button class="btn ghost sm" onclick="growSet('${k}',-1,${max})">−</button><button class="btn ghost sm" onclick="growSet('${k}',1,${max})">+</button></td></tr>`; }).join("")}</table></div>
    <h4 style="margin:14px 0 6px">✍️ Handwriting letters by level</h4>
-   <div class="tablewrap"><table>${[1,2,3,4].map(s=>`<tr><td style="white-space:nowrap">${HW_STAGE[s].emo} ${s}. ${HW_STAGE[s].name}</td><td style="font-family:${HW_FONT.replace(/"/g,"'")};font-size:1.25rem">${byStage[s-1].map(k=>`<span style="margin-right:6px">${esc(k)}${itemState(A[k])==="confused"?"🔁":""}</span>`).join("")||"<span class='small muted'>—</span>"}</td></tr>`).join("")}<tr><td>Not tried yet</td><td class="small">${unseen.length} (${unseen.slice(0,14).map(esc).join(" ")}${unseen.length>14?" …":""})</td></tr></table></div>
+   <div class="tablewrap"><table>${[1,2,3,4].map(s=>`<tr><td style="white-space:nowrap">${HW_STAGE[s].emo} ${s}. ${HW_STAGE[s].name}</td><td style="font-family:${HW_FONT.replace(/"/g,"'")};font-size:1.25rem">${byStage[s-1].map(k=>{ const ac=hwAccOf(k); return `<span style="margin-right:10px">${esc(k)}${itemState(A[k])==="confused"?"🔁":""}${ac!=null?`<sub style="font-family:sans-serif;font-size:.7rem;color:${ac>=85?"var(--leaf)":ac>=65?"#b98900":"var(--pink)"}">${ac}%</sub>`:""}</span>`; }).join("")||"<span class='small muted'>—</span>"}</td></tr>`).join("")}<tr><td>Not tried yet</td><td class="small">${unseen.length} (${unseen.slice(0,14).map(esc).join(" ")}${unseen.length>14?" …":""})</td></tr></table></div>
    ${conf.length?`<p class="small">🔁 Still tricky: <b>${conf.map(esc).join(" ")}</b> — good letters for the paper sheet.</p>`:""}
    ${blConf.length?`<p class="small">🧩 Sound-button words to try again: <b>${blConf.map(esc).join(", ")}</b></p>`:""}
    ${log.length?`<p class="small muted">Latest changes: ${log.map(l=>`${fmtDate(l.date)} ${l.key?esc(l.key)+" → "+HW_STAGE[l.to].name:({write:"Writing",talk:"Big question",book:"Book talk",beat:"Beat"}[l.act]||l.act)+" → level "+l.to}`).join(" · ")}</p>`:""}
-   <p class="small muted">Quizzes also adapt: if the last sessions on a skill were 80%+ right, questions start one step harder; two right in a row inside a quiz → harder, a miss → easier. Questions answered right in the last 7 days are not asked again straight away.</p></div>`); };
+   <p class="small muted">✍️ Small % = average accuracy of the last 3 tries (from V1.13). Accuracy = how much of the letter was written × how much stayed on the line × neatness (scribbling or going over again lowers it). 3★ needs 85%+. A letter moves up only after two neat tries.</p><p class="small muted">Quizzes also adapt: if the last sessions on a skill were 80%+ right, questions start one step harder; two right in a row inside a quiz → harder, a miss → easier. Questions answered right in the last 7 days are not asked again straight away.</p></div>`); };
 
 /* ---------- Vietnamese ---------- */
 Object.assign(VI,{"My letters today":"Chữ của con hôm nay","Made from what you did last time: letters to fix first, then new and harder ones.":"Dựa trên lần trước: chữ cần sửa trước, rồi chữ mới và khó hơn.","Start ➜":"Bắt đầu ➜",
@@ -5514,6 +5556,93 @@ Object.assign(VI,{"My letters today":"Chữ của con hôm nay","Made from what 
  "Growth ladder (difficulty adapts automatically)":"Bậc thang tiến bộ (độ khó tự điều chỉnh)","Handwriting letters by level":"Chữ viết theo bậc","Not tried yet":"Chưa thử","What the child is asked now":"Con đang được yêu cầu gì","Recent":"Gần đây","Activity":"Hoạt động","Level":"Bậc"});
 VI_RX.push([/^Level (\d+) of (\d+)$/,"Bậc $1/$2"],[/^Today's challenge · Level (\d+) of (\d+)$/,"Thử thách hôm nay · Bậc $1/$2"],[/^Challenge · Level (\d+)$/,"Thử thách · Bậc $1"],[/^Letter (\d+) of (\d+) · Level (\d+) of (\d+)$/,"Chữ $1/$2 · Bậc $3/$4"],[/^🪜 Level (\d+) of (\d+)$/,"🪜 Bậc $1/$2"],[/^Letter (\d+) of (\d+) · Level (\d+) of (\d+)$/,"Chữ $1/$2 · Bậc $3/$4"],[/^🎯 Today's challenge · Level (\d+) of (\d+)$/,"🎯 Thử thách hôm nay · Bậc $1/$2"],[/^🎯 Challenge · Level (\d+)$/,"🎯 Thử thách · Bậc $1"],[/^🎯 Level (\d+) of (\d+)$/,"🎯 Bậc $1/$2"],[/^(\d) sentences$/,"$1 câu"],
  [/^Next time: (.+)$/,"Lần sau: $1"],[/^ moves up! Next time: (.+)$/," lên bậc! Lần sau: $1"],[/^🎉 Writing Level (\d+)! Next time: a new challenge$/,"🎉 Viết lên bậc $1! Lần sau có thử thách mới"],[/^🎯 Challenge done! One more and you go up a level\.$/,"🎯 Xong thử thách! Thêm một lần nữa là lên bậc."],[/^🎉 Big question Level (\d+)! A bigger challenge next time$/,"🎉 Câu hỏi lớn lên bậc $1! Lần sau thử thách lớn hơn"],[/^🎉 Book talk Level (\d+)! Deeper questions next time$/,"🎉 Nói về sách lên bậc $1! Lần sau câu hỏi sâu hơn"],[/^🎉 Faster next time: (\d+) beats a minute!$/,"🎉 Lần sau nhanh hơn: $1 nhịp/phút!"],[/^Next time a bit slower: (\d+) beats a minute\.$/,"Lần sau chậm hơn chút: $1 nhịp/phút."]);
+</script>
+<script>
+"use strict";
+/* =====================================================================================
+   [V1.13]  Asked by the parent on 21 Dec 2026:
+     1. Handwriting is marked more strictly and more finely (accuracy %, see 094_grow.js).
+     2. Reading to the app: the child can stop and TALK about the page or the picture.
+        "💬 Talk about this page" puts what is said aside, so it is never counted as reading
+        (no word is marked wrong or "read" because of the talk). The talk is kept for the parent.
+     3. Questions after the book: when the key idea is not found, "📖 Go to page N" opens that
+        page with the sentence that holds the answer highlighted, then "↩ Answer again"
+        returns to the same question with an empty box, so the child can answer once more.
+   ===================================================================================== */
+
+/* ---------- 2. talking about the page ---------- */
+SRS.talk=false;
+const _srsSeg113=srsSeg;
+srsSeg=function(){ const R=UI.sr; const seg=_srsSeg113(); if(R && R.stage==="read" && !SRS.talk){ const buf=(R.rbuf||{})[R.page]; return ((buf||"")+" "+seg).trim(); } return seg; };
+const _srsLive113=srsLive; srsLive=function(){ const R=UI.sr;
+  if(R && R.stage==="read" && SRS.talk){ const t=$("#srTalkLive"); const seg=_srsSeg113(); if(t) t.textContent=seg?"“"+seg+"”":(SRS.ready?"👂 I'm listening — tell me about this page!":"⏳ Getting ready…"); return; }
+  return _srsLive113(); };
+const _srsUI113=srsUI; srsUI=function(){ const c=$("#srsCtl"); const R=UI.sr; if(!c || !R) return _srsUI113();
+  if(R.stage==="read" && SRS.talk){ c.innerHTML=`<button class="btn leaf big" style="font-size:1.2rem" onclick="srTalkEnd()">📖 Back to reading</button>`; srTalkBox(); srsLive(); return; }
+  _srsUI113();
+  if(R.stage==="read" && micOK()) c.insertAdjacentHTML("beforeend",`<button class="btn soft" onclick="srTalkStart()">💬 Talk about this page</button>`);
+  srTalkBox(); };
+function srTalkBox(){ const R=UI.sr; const box=$("#srTalk"); if(!R || !box) return; const saved=(R.talks||{})[R.page];
+  box.innerHTML = SRS.talk
+    ? `<div class="card" style="margin-top:10px;background:var(--pink-soft);text-align:left"><b>💬 Talking time</b> <span class="small muted">— this is not checked as reading. Say what you see in the picture, what you think, or what might happen.</span><div id="srTalkLive" style="font-size:1.2rem;margin-top:6px"></div></div>`
+    : saved ? `<div class="small" style="margin-top:8px;text-align:left">💬 <b>You said about this page:</b> “${esc(saved)}”</div>` : ""; }
+async function srTalkStart(){ const R=UI.sr; if(!R) return;
+  if(!SRS.on){ await srsBegin("read"); if(!SRS.on) return; }
+  R.rbuf=R.rbuf||{}; R.rbuf[R.page]=srsSeg(); srsMark(); SRS.talk=true; srsUI(); }
+function srTalkKeep(){ const R=UI.sr; const t=_srsSeg113().trim(); srsMark(); SRS.talk=false; if(R && t){ R.talks=R.talks||{}; R.talks[R.page]=((R.talks[R.page]||"")+" "+t).trim(); } return t; }
+function srTalkEnd(){ const R=UI.sr; if(!R || !SRS.talk) return; const t=srTalkKeep();
+  if(t){ R.talkPaid=R.talkPaid||{}; if(t.split(/\s+/).length>=4 && !R.talkPaid[R.page]){ R.talkPaid[R.page]=true; earn(1,"Talked about a page","reading"); toast("+1 ⭐ Great talking! Now let's read on."); } }
+  srsUI(); }
+const _srDonePage113=srDonePage; srDonePage=function(){ const R=UI.sr; if(SRS.talk) srTalkEnd(); _srDonePage113(); if(R && R.rbuf) delete R.rbuf[R.page]; };
+const _srNext113=srNext; srNext=function(){ const R=UI.sr; if(SRS.talk) srTalkKeep(); const p=R?R.page:null; _srNext113(); if(R && R.rbuf && p!=null) delete R.rbuf[p]; };
+const _srPrev113=srPrev; srPrev=function(){ if(SRS.talk) srTalkKeep(); return _srPrev113(); };
+const _srsStop113=srsStop; srsStop=function(){ if(SRS.talk) srTalkKeep(); return _srsStop113(); };
+const _storyFinish113=storyFinish; storyFinish=function(){ const R=UI.sr; const talks=R&&R.talks; const n=(S.storyReads||[]).length; const s=R?STORIES.find(x=>x.id===R.id):null;
+  _storyFinish113();
+  const e=(S.storyReads||[])[n]; if(e){ if(talks) e.talks=talks; if(R && R.lbUsed) e.lookedBack=R.lbUsed; }
+  if(talks && s && Object.keys(talks).length){ const b=S.books.find(x=>x.storyId===s.id); S.journal.push({id:uid("j"), date:today(), bookId:b?b.id:null, prompt:"Talking about the pages of "+s.title, text:Object.keys(talks).sort((a,b)=>a-b).map(p=>`Page ${+p+1}: ${talks[p]}`).join("\n"), mode:"spoken", meaningful:false, idea:false, image:null, fb:{good:["Talked about the story while reading."], next:"", auto:true}}); }
+  save(); };
+
+/* ---------- 3. look back at the page, then answer again ---------- */
+function lbSentences(text, keys){ const toks=text.split(/\s+/).filter(Boolean); const sents=[]; let cur=[];
+  toks.forEach((t,i)=>{ cur.push(i); if(/[.!?]["”’']?$/.test(t)){ sents.push(cur); cur=[]; } }); if(cur.length) sents.push(cur);
+  const generic=["he","she","they","girl","boy","because","end","would","like","i","it"];
+  const K=(keys||[]).filter(k=>k && !generic.includes(String(k).toLowerCase())); if(!K.length) return [];
+  const hit=sents.filter(ix=>{ const s=ix.map(i=>toks[i]).join(" ").toLowerCase(); return K.some(k=>new RegExp("\\b"+String(k).toLowerCase().replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).test(s)); });
+  return hit.length>2 ? hit.slice(0,2) : hit; }
+function srLookBack(){ const R=UI.sr; if(!R) return; const s=STORIES.find(x=>x.id===R.id); const q=s.qs[R.qi]; if(!q) return;
+  if(SRS.on && SRS.ans){ SRS.ans=false; srsMark(); }
+  R.lb={qi:R.qi, page:q[2]}; R.lbUsed=(R.lbUsed||0)+1; R.peek=true; R.stage="read"; R.page=q[2]; renderChild(); window.scrollTo(0,0);
+  setTimeout(()=>{ const el=$("#srBox .lbhl"); if(el && el.scrollIntoView) el.scrollIntoView({block:"center",behavior:"smooth"}); },150); }
+function srBackToQ(){ const R=UI.sr; if(!R || !R.lb) return; if(SRS.talk) srTalkKeep(); R.stage="qs"; R.qi=R.lb.qi; R.retry=R.lb.qi; R.lb=null; renderChild(); window.scrollTo(0,0); }
+const _sqFbHTML113=sqFbHTML; sqFbHTML=function(a){ let h=_sqFbHTML113(a); const R=UI.sr; if(!R || a.key) return h;
+  h=h.replace(/ Look back at page \d+ together — press 📖 or 🔊 below\./," Let's look back at the page together.");
+  return h+`<div class="row" style="margin-top:8px"><button class="btn pink big" onclick="srLookBack()">📖 Go to page ${a.page+1} and find the answer</button></div>`; };
+const _sStories113=sStories; sStories=function(g){ _sStories113(g); const R=UI.sr; if(!R) return; const s=STORIES.find(x=>x.id===R.id); if(!s) return;
+  if(R.stage==="read"){
+    const box=$("#srBox",g); if(box && !$("#srTalk",g)){ const anchor=$("#srHeard",g)||box; anchor.insertAdjacentHTML("afterend",`<div id="srTalk"></div>`); srTalkBox(); if(SRS.talk) srsLive(); }
+    if(R.lb){ const q=s.qs[R.lb.qi];
+      if(box) box.insertAdjacentHTML("beforebegin",`<div class="card" id="lbCard" style="margin:8px 0;border-left:6px solid var(--sun);background:var(--sun-soft)"><div class="small muted">🔎 Find the answer to:</div><div style="font-size:1.35rem;font-weight:800" data-noi18n>${esc(q[0])}</div>
+        <div class="row" style="margin-top:8px"><button class="btn soft sm" onclick="speak(STORIES.find(x=>x.id==='${s.id}').qs[${R.lb.qi}][0])">🔊 Hear the question</button><button class="btn leaf" onclick="srBackToQ()">↩ I found it — answer again</button></div>
+        ${R.page===R.lb.page?`<div class="small" style="margin-top:6px">${lbSentences(s.pages[R.page], q[1]).length?"The yellow part helps you answer. Read it again slowly.":"Read this page again slowly and look at the picture."}</div>`:`<div class="small" style="margin-top:6px">The answer is on page ${R.lb.page+1}. <button class="btn ghost sm" onclick="UI.sr.page=${R.lb.page};renderChild()">Go to page ${R.lb.page+1}</button></div>`}</div>`);
+      if(box && R.page===R.lb.page){ const hl=new Set(lbSentences(s.pages[R.page], q[1]).flat()); let k=0; box.querySelectorAll(".rw").forEach(sp=>{ if(hl.has(k)){ sp.classList.add("lbhl"); sp.style.boxShadow="inset 0 -0.55em 0 rgba(255,196,0,.55)"; sp.style.fontWeight="700"; } k++; }); } } }
+  if(R.stage==="qs" && R.retry===R.qi){ const ta=$("#sqT",g); if(ta){ ta.value=""; ta.placeholder="Now answer again 😊"; }
+    const fb=$("#sqFb",g); if(fb) fb.innerHTML=`<div class="jfb">📖 <b>You looked back at the page.</b> Now answer again — say it or type it, then press ✔.</div>`;
+    R.retry=null; } };
+
+/* ---------- parent: talks and look-backs in "Books read to the app" ---------- */
+const _pReading113=pReading; pReading=function(m){ _pReading113(m); const L=(S.storyReads||[]).filter(r=>r.talks||r.lookedBack).slice(-6).reverse(); if(!L.length) return;
+  m.insertAdjacentHTML("beforeend",`<div class="card" style="margin-top:14px"><h3>💬 Talking about the pages & looking back</h3><p class="small muted">What your child said after pressing “💬 Talk about this page” (not counted as reading), and how many times they went back to a page to find an answer.</p>${L.map(r=>{ const s=STORIES.find(x=>x.id===r.storyId)||{title:r.storyId}; return `<div style="margin:8px 0"><b>${fmtDate(r.date)} · ${esc(s.title)}</b>${r.lookedBack?` <span class="pill">📖 looked back ${r.lookedBack}×</span>`:""}${r.talks?Object.keys(r.talks).map(p=>`<div class="small">Page ${+p+1}: “${esc(r.talks[p])}”</div>`).join(""):""}</div>`; }).join("")}</div>`); };
+
+Object.assign(VI,{"Talk about this page":"Nói về trang này","Back to reading":"Quay lại đọc","Talking time":"Giờ trò chuyện",
+ "— this is not checked as reading. Say what you see in the picture, what you think, or what might happen.":"— phần này không chấm như đọc. Con kể con thấy gì trong tranh, con nghĩ gì, hoặc chuyện gì có thể xảy ra.",
+ "You said about this page:":"Con đã nói về trang này:","I'm listening — tell me about this page!":"App đang nghe — con kể về trang này nhé!","Find the answer to:":"Tìm câu trả lời cho:",
+ "Hear the question":"Nghe câu hỏi","I found it — answer again":"Con tìm thấy rồi — trả lời lại","The yellow part helps you answer. Read it again slowly.":"Phần tô vàng giúp con trả lời. Con đọc lại chậm nhé.","Read this page again slowly and look at the picture.":"Con đọc lại trang này chậm và nhìn tranh nhé.",
+ "You looked back at the page.":"Con đã xem lại trang sách.","Now answer again — say it or type it, then press ✔.":"Giờ con trả lời lại — nói hoặc gõ, rồi bấm ✔.","Now answer again 😊":"Giờ con trả lời lại nhé 😊","Let's look back at the page together.":"Cùng xem lại trang sách nhé.",
+ "Super careful writing!":"Viết rất cẩn thận!","Good — now make it neater!":"Tốt — giờ viết gọn đẹp hơn nhé!","Slow down and try again.":"Chậm lại và thử lần nữa nhé.","Write it once, slowly — no scribbling or going over again.":"Viết một lần, thật chậm — không tô đi tô lại.",
+ "Look at the model again: make the shape the same.":"Nhìn lại chữ mẫu: viết cho giống hình.","Keep your finger on the grey line — the red bits slipped off.":"Giữ ngón tay trên đường xám — chỗ đỏ là bị lệch ra ngoài.","Some parts of the letter are missing.":"Chữ còn thiếu vài nét.","The blue parts were missed — finish the whole letter.":"Chỗ xanh là chưa viết tới — viết hết cả chữ nhé.",
+ "Talking about the pages & looking back":"Nói về trang sách & xem lại","Next ➜":"Tiếp ➜"});
+VI_RX.push([/^Go to page (\d+) and find the answer$/,"Mở trang $1 để tìm câu trả lời"],[/^Try it again \((\d+) left\)$/,"Viết lại (còn $1 lần)"],[/^The answer is on page (\d+)\.$/,"Câu trả lời ở trang $1."],[/^Go to page (\d+)$/,"Đến trang $1"],[/^\+1 ⭐ Great talking! Now let's read on\.$/,"+1 ⭐ Con kể hay lắm! Giờ đọc tiếp nhé."]);
 </script>
 <script>
 "use strict";
