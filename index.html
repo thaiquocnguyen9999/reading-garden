@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Magnolia">
 <meta name="theme-color" content="#fbf6f1">
-<title>Magnolia Learning World V1.19.1</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2b2340">
+<title>Magnolia Learning World V1.19.2</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2b2340">
 <!--
   MAGNOLIA LEARNING DECK V1.1  —  single-file, offline-first prototype.
   No external libraries, fonts, CDNs or APIs. Everything below is HTML, CSS and plain JavaScript.
@@ -221,7 +221,7 @@ details>summary{cursor:pointer;font-weight:700}
    No real names, schools or personal details. Dated history is generated relative to
    the day the app is first opened, so the sample always looks "current".
    ===================================================================================== */
-const APP_VERSION = "1.19.1";
+const APP_VERSION = "1.19.2";
 const VERIFIED_ON = "2026-12-18"; // date the web sources marked "verified" were checked while building V1.0
 
 const SOURCES = {
@@ -6314,13 +6314,13 @@ function isoMapSVG(blocks, opt){ opt=opt||{}; const per=opt.per||3, hc=opt.house
   const L=blocks.map(b=>{ const n=Math.max(1,b.houses.length); const c=Math.min(hc,n); return {b, w:(b.locked?3:c)+1, d:(b.locked?2:Math.ceil(n/c))+1.4}; });
   const rows=[]; for(let i=0;i<L.length;i+=per) rows.push(L.slice(i,i+per));
   const colW=[]; rows.forEach(r=>r.forEach((l,i)=>colW[i]=Math.max(colW[i]||0,l.w)));
-  let gy=0; const placed=[]; rows.forEach(r=>{ const rd=Math.max(...r.map(l=>l.d)); let gx=0; r.forEach((l,i)=>{ placed.push(Object.assign(l,{gx:gx+1,gy:gy+1,rd})); gx+=colW[i]+1; }); gy+=rd+1; });
+  let gy=0; const placed=[], roadY=[]; rows.forEach(r=>{ roadY.push(gy+.42); const rd=Math.max(...r.map(l=>l.d)); let gx=0; r.forEach((l,i)=>{ placed.push(Object.assign(l,{gx:gx+1,gy:gy+1,rd})); gx+=colW[i]+1; }); gy+=rd+1; });
   const GW=colW.reduce((a,b)=>a+b+1,0)+1, GD=gy+1;
   const mf=Math.max(1,...blocks.flatMap(b=>b.houses.map(h=>h.floors+(h.next?1:0)))); const maxH=fh*(mf+2.5)+20; const o={tw,th,ox:GD*tw/2+10,oy:maxH+10};
   const out=[]; out.push(isoTile(o,0,0,GW,GD,"#8a8f99")); // the city's roads
   for(const p of placed){ const b=p.b; const ck=opt.click&&!b.locked?opt.click(b):""; out.push(`<g ${ck?`onclick="${ck}" style="cursor:pointer"`:""}>${isoTile(o,p.gx-.15,p.gy-.15,p.w-.7,p.rd-.7, b.locked?"#cfcfcf":"#a6dd8f", b.locked?"#9a9a9a":"#86c06c")}</g>`); }
-  // road markings
-  for(let x=0;x<GW;x+=.6) for(const rg of [0]) {}
+  roadY.push(GD-.55); const roadX=[]; { let x=0; colW.forEach(w=>{ roadX.push(x+.42); x+=w+1; }); roadX.push(GW-.55); }
+  if(typeof lifeCity==="function" && !opt.noLife) out.push(lifeCity(o,roadX,roadY,GW,GD,fh));
   const items=[]; // painter's order: back to front
   for(const p of placed){ const b=p.b;
     if(b.locked){ for(let k=0;k<6;k++) items.push({k:p.gx+p.gy+k*.3, s:isoBox(o,p.gx+k*.45,p.gy+p.rd-1.05,.08,.08,0,14,"#8d6e4f")});
@@ -6562,6 +6562,55 @@ const _pStudio119=pStudio; pStudio=function(m){ _pStudio119(m); try{ m.insertAdj
 Object.assign(VI,{"📦 Question supply":"📦 Kho câu hỏi","Skill":"Kỹ năng","Questions":"Số câu","Answered":"Đã làm","Used":"Đã dùng","✅ No skill is close to running out.":"✅ Chưa phần nào sắp hết câu.",
  "How many of each skill's questions your child has already answered. \"Made fresh\" means the app makes new questions every time, so they never run out. When a line shows ⚠️, message Claude to add more; new questions are also added every week.":"Con đã làm bao nhiêu câu trong mỗi kỹ năng. \"Made fresh\" nghĩa là app tự tạo câu mới mỗi lần nên không bao giờ hết. Khi thấy ⚠️, anh nhắn Claude để thêm câu; mỗi tuần cũng tự có thêm câu mới."});
 VI_RX.push([/^about (\d+)$/,"khoảng $1"],[/^♾️ made fresh$/,"♾️ tự tạo mới"]);
+</script>
+<script>
+/* =====================================================================================
+   V1.19.2 — LIFE IN THE GARDEN AND THE CITY (the parent's request)
+   Garden: a ladybird crawls along the path, a rabbit hops to and fro, a hen pecks by the
+   pond, a squirrel runs along the fence, birds fly over, a dragonfly zips round the pond
+   (butterflies and a bee were already there).
+   City: cars, a bus, a taxi and motorbikes drive along the roads, and traffic lights change
+   red → amber → green.
+   Pure SVG animation (SMIL): no images, no internet, light on the tablet. Nothing moves if
+   the device asks for reduced motion.
+   ===================================================================================== */
+const LIFE_STILL=typeof matchMedia==="function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+/* an emoji that walks along a list of screen points; back:true walks back again and turns round */
+function lifeMover(em, pts, dur, size, opt){ opt=opt||{}; if(pts.length<2) return "";
+  let d=`M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+  for(let i=1;i<pts.length;i++){ const a=pts[i-1], b=pts[i]; if(opt.hop){ const mx=(a[0]+b[0])/2, my=(a[1]+b[1])/2-opt.hop; d+=` Q${mx.toFixed(1)} ${my.toFixed(1)} ${b[0].toFixed(1)} ${b[1].toFixed(1)}`; } else d+=` L${b[0].toFixed(1)} ${b[1].toFixed(1)}`; }
+  const begin=opt.begin!=null?opt.begin:-(Math.random()*dur).toFixed(1); const face=opt.face||1; // 1 = the emoji looks left by default
+  const goingRight=pts[pts.length-1][0]>pts[0][0];
+  const flip0=(goingRight?-1:1)*face, flip1=-flip0;
+  if(LIFE_STILL) return `<text x="${pts[0][0]}" y="${pts[0][1]}" font-size="${size}" text-anchor="middle">${em}</text>`;
+  const turn=opt.back?`<animateTransform attributeName="transform" type="scale" values="${flip0} 1;${flip1} 1" keyTimes="0;.5" calcMode="discrete" dur="${dur}s" begin="${begin}s" repeatCount="indefinite"/>`:"";
+  return `<g pointer-events="none"><animateMotion dur="${dur}s" begin="${begin}s" repeatCount="indefinite" path="${d}" ${opt.back?`keyPoints="0;1;0" keyTimes="0;.5;1" calcMode="linear"`:""}/><g transform="scale(${flip0} 1)">${turn}<text x="0" y="0" font-size="${size}" text-anchor="middle">${em}</text></g></g>`; }
+
+/* ---------- the garden ---------- */
+function dragonflySVG(){ return `<g><line x1="-12" y1="0" x2="12" y2="0" stroke="#1e6fd9" stroke-width="3" stroke-linecap="round"/><circle cx="-12" cy="0" r="3" fill="#1e6fd9"/><ellipse cx="-3" cy="-6" rx="7" ry="3" fill="#bfe6ff" opacity=".8"/><ellipse cx="-3" cy="6" rx="7" ry="3" fill="#bfe6ff" opacity=".8"/><ellipse cx="4" cy="-5" rx="6" ry="2.5" fill="#bfe6ff" opacity=".8"/><ellipse cx="4" cy="5" rx="6" ry="2.5" fill="#bfe6ff" opacity=".8"/></g>`; }
+function lifeGarden(){ const tw=110, GD=5.6, o={tw,th:55,ox:40+GD*tw/2,oy:270}; const P=(x,y)=>isoP(o,x,y,0); const s=[];
+  s.push(lifeMover("🐞",[P(.4,2.8),P(9,2.8)],46,20,{back:true}));
+  s.push(lifeMover("🐇",[P(2.55,.4),P(2.55,1.4),P(2.55,2.5),P(2.55,3.6),P(2.55,4.6),P(2.55,5.3)],14,34,{back:true,hop:28}));
+  s.push(lifeMover("🐔",[P(7.6,4.3),P(8.2,5.3),P(9.1,5.4)],20,32,{back:true}));
+  s.push(lifeMover("🐿️",[P(.3,-.15),P(4.5,-.15),P(9.2,-.15)],11,28,{back:true}));
+  s.push(lifeMover("🐦",[[-40,150],[250,110],[520,160],[800,100],[1080,140]],17,26,{face:1}));
+  s.push(lifeMover("🕊️",[[1080,210],[800,180],[520,230],[260,190],[-40,220]],23,26,{face:-1,begin:-6}));
+  const c=P(8.6,4.9); if(!LIFE_STILL) s.push(`<g pointer-events="none"><animateMotion dur="7s" repeatCount="indefinite" rotate="auto" path="M${c[0]-50} ${c[1]-50} C${c[0]-10} ${c[1]-110} ${c[0]+60} ${c[1]-20} ${c[0]+20} ${c[1]-60} S${c[0]-90} ${c[1]-10} ${c[0]-50} ${c[1]-50}"/>${dragonflySVG()}</g>`);
+  return s.join(""); }
+const _gardenSVG1192=gardenSVG; gardenSVG=function(){ const svg=_gardenSVG1192(); const i=svg.lastIndexOf("</svg>"); return i<0?svg:svg.slice(0,i)+lifeGarden()+"</svg>"; };
+
+/* ---------- the city ---------- */
+function trafficLight(o,x,y,fh){ const p=isoP(o,x,y,0); const k=fh/14; const L=(cy,col,vals)=>`<circle cx="${p[0]}" cy="${(p[1]-k*(cy)).toFixed(1)}" r="${(k*3.2).toFixed(1)}" fill="${col}">${LIFE_STILL?"":`<animate attributeName="opacity" values="${vals}" keyTimes="0;.45;.55;1" dur="8s" calcMode="discrete" repeatCount="indefinite"/>`}</circle>`;
+  return `<g pointer-events="none"><rect x="${p[0]-k*1.2}" y="${p[1]-k*34}" width="${k*2.4}" height="${k*34}" fill="#333"/><rect x="${p[0]-k*5}" y="${p[1]-k*56}" width="${k*10}" height="${k*24}" rx="${k*2}" fill="#222"/>${L(51,"#ff3b30","1;.15;.15;1")}${L(44,"#ffcc00",".15;1;.15;.15")}${L(37,"#34c759",".15;.15;1;.15")}</g>`; }
+function lifeCity(o,roadX,roadY,GW,GD,fh){ const s=[]; const sz=Math.round(fh*2); const P=(x,y)=>isoP(o,x,y,0);
+  const cars=["🚗","🚕","🚙","🚌","🏍️","🛵","🚓","🚚"]; let n=0;
+  roadY.forEach((y,i)=>{ if(n>11) return; s.push(lifeMover(cars[(i*3)%cars.length],[P(.2,y-.12),P(GW-.2,y-.12)],10+i*2,sz,{begin:-(i*3.1)})); n++;
+    s.push(lifeMover(cars[(i*3+4)%cars.length],[P(GW-.2,y+.15),P(.2,y+.15)],12+i*1.5,sz,{begin:-(i*2.3+1)})); n++; });
+  roadX.forEach((x,i)=>{ if(n>14||i%2) return; s.push(lifeMover(cars[(i+2)%cars.length],[P(x+.12,.2),P(x+.12,GD-.2)],11+i,sz,{begin:-(i*1.7)})); n++; });
+  // traffic lights at a few crossings
+  let t=0; for(let yi=1;yi<roadY.length&&t<4;yi++) for(let xi=1;xi<roadX.length-1&&t<4;xi+=2){ s.push(trafficLight(o,roadX[xi]+.5,roadY[yi]-.5,fh)); t++; }
+  if(!t) s.push(trafficLight(o,roadX[0]+.5,roadY[0]+.5,fh));
+  return s.join(""); }
 </script>
 <script>
 "use strict";
