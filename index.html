@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Magnolia">
 <meta name="theme-color" content="#fbf6f1">
-<title>Magnolia Learning Deck V1.16</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2b2340">
+<title>Magnolia Learning Deck V1.16.1</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2b2340">
 <!--
   MAGNOLIA LEARNING DECK V1.1  —  single-file, offline-first prototype.
   No external libraries, fonts, CDNs or APIs. Everything below is HTML, CSS and plain JavaScript.
@@ -221,7 +221,7 @@ details>summary{cursor:pointer;font-weight:700}
    No real names, schools or personal details. Dated history is generated relative to
    the day the app is first opened, so the sample always looks "current".
    ===================================================================================== */
-const APP_VERSION = "1.16";
+const APP_VERSION = "1.16.1";
 const VERIFIED_ON = "2026-12-18"; // date the web sources marked "verified" were checked while building V1.0
 
 const SOURCES = {
@@ -5750,8 +5750,12 @@ function wordSkills(){ return SKILLS.filter(k=>isWordSkill(k.id) && typeof k.gen
 const CITY_BRICKS=6; // bricks for one house
 function cityData(){ let B=0, first=0, tries=0;
   for(const a of S.attempts){ if(!isWordSkill(a.skill)) continue; if(!["quiz","worksheet","app"].includes(a.src)) continue; tries++; B+=1; if(a.ok && !a.helped){ B+=1; first++; } }
-  const houses=Math.floor(B/CITY_BRICKS), lamps=Math.floor(first/4), road=tries;
-  return {B, houses, lamps, road, seg:Math.floor(road/10), segProg:(road%10)/10, hProg:(B%CITY_BRICKS)/CITY_BRICKS}; }
+  /* [V1.16.1] books read help the city too (the parent's choice): each book = a house, each key idea = a lamp, pages read = road */
+  const books=S.readingSessions.filter(r=>!r.coach).length;
+  const ideas=(S.storyReads||[]).reduce((a,r)=>a+(r.answers||[]).filter(x=>x.key).length,0) + (S.bookTalks||[]).filter(b=>(b.ticks||[]).includes("because")).length;
+  const pagesOk=Math.floor((S.storyReads||[]).reduce((a,r)=>a+(r.pages||[]).filter(Boolean).reduce((x,p)=>x+(p.ok||0),0),0)/10);
+  const houses=Math.floor(B/CITY_BRICKS)+books, lamps=Math.floor(first/4)+ideas, road=tries+pagesOk;
+  return {B, books, houses, lamps, road, seg:Math.floor(road/10), segProg:(road%10)/10, hProg:(B%CITY_BRICKS)/CITY_BRICKS}; }
 const CITY_SPECIAL=[[3,"🌳","Park"],[5,"📚","Library"],[8,"🏪","Bookshop"],[12,"🏫","School"],[16,"⛲","Fountain"],[20,"🎡","Big wheel"],[25,"🏰","Castle"],[30,"🗼","Tower"],[40,"🚉","Train station"],[50,"🌉","Bridge"],[70,"🏟️","Stadium"],[100,"🚀","Space port"]];
 function citySVG(C){ const W=1000, G=380; const out=[];
   out.push(`<defs><linearGradient id="csky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd6a8"/><stop offset="1" stop-color="#fff1dc"/></linearGradient></defs><rect width="${W}" height="${G}" fill="url(#csky)"/><rect y="${G-30}" width="${W}" height="110" fill="#9bd88a"/>`);
@@ -5769,7 +5773,7 @@ function citySVG(C){ const W=1000, G=380; const out=[];
   else if(C.seg>20) out.push(`<text x="${W-210}" y="${G+50}" font-size="22" font-weight="700" fill="#fff">${C.seg} road pieces!</text>`);
   // lamps
   const L=Math.min(C.lamps,20); for(let i=0;i<L;i++){ const x=25+i*50; out.push(`<circle cx="${x}" cy="${G-62}" r="18" fill="#ffe066" opacity=".35"/><line x1="${x}" y1="${G}" x2="${x}" y2="${G-58}" stroke="#333" stroke-width="4"/><circle cx="${x}" cy="${G-62}" r="8" fill="#ffd400"/>`); }
-  if(!C.houses && !C.seg) out.push(`<text x="${W/2}" y="${G-150}" text-anchor="middle" font-size="30" fill="#7a5c58">Practise words to build your first house! 🔤</text>`);
+  if(!C.houses && !C.seg) out.push(`<text x="${W/2}" y="${G-150}" text-anchor="middle" font-size="30" fill="#7a5c58">Read a book or practise words to build your first house!</text>`);
   return `<svg viewBox="0 0 ${W} ${G+80}" style="width:100%;border-radius:20px" role="img" aria-label="Word city">${out.join("")}</svg>`; }
 
 /* ---------- the tab ---------- */
@@ -5788,9 +5792,9 @@ function cWorld(v){ const H=null, C=cityData(); const sub=UI.sub.w||"house";
       <p style="margin:8px 0 4px">Next house: ${CITY_BRICKS-Math.round(C.hProg*CITY_BRICKS)} more bricks</p>${wBar(C.hProg,"#f7a1c4")}
       ${nextSpecial?`<p style="margin:8px 0 4px">Next: ${nextSpecial[1]} <b>${esc(nextSpecial[2])}</b> at ${nextSpecial[0]} houses</p>${wBar(C.houses/nextSpecial[0],"#c3a6ff")}`:""}
       <p style="margin:10px 0 4px">Next road piece: ${10-Math.round(C.segProg*10)} more</p>${wBar(C.segProg,"#6d6d78")}
-      <p class="small muted" style="margin-top:10px">🔤 Word games build the city: every word question = 1 brick, right first time = 2 bricks. 6 bricks = a new house. 💡 Every 4 words right first time = a street lamp. 🛣️ Every 10 word questions = a road piece. (Reading books grows your Garden 🌷.)</p>
+      <p class="small muted" style="margin-top:10px">🔤 Word games and 📚 books build the city: every book you read = a new house, and every word question = 1 brick (right first time = 2), 6 bricks = a new house. 💡 Every key idea in a book answer, and every 4 words right first time = a street lamp. 🛣️ Word questions and words read aloud build the road.</p>
       <div class="grid g2" style="margin-top:10px">${wordSkills().map(k=>`<button class="btn soft sm" style="justify-content:flex-start" onclick="startQuiz({skills:['${k.id}'],n:5,title:SKILL['${k.id}'].kid})">${k.emo} ${esc(k.kid)}</button>`).join("")}</div>
-      <button class="btn pink" style="margin-top:10px" onclick="startQuiz({skills:shuffle(wordSkills().map(k=>k.id)).slice(0,3),n:6,title:'Word practice'})">🔤 Practise words to build more</button></div>`; }
+      <button class="btn pink" style="margin-top:10px" onclick="startQuiz({skills:shuffle(wordSkills().map(k=>k.id)).slice(0,3),n:6,title:'Word practice'})">🔤 Practise words to build more</button> <button class="btn" style="margin-top:10px" onclick="UI.tab='garden';UI.sub.g='stories';UI.sr=null;renderChild()">📚 Read a book to build more</button></div>`; }
   wCelebrate(H,C); }
 function wCelebrate(H,C){ const W=S.world||(S.world={}); const N=hoodState(); const hf={}; N.all.forEach(h=>hf[h.id]=h.floors); const ck=CITY_SPECIAL.filter(s=>C.houses>=s[0]).length;
   if(!W.hf){ W.hf=hf; W.c=ck; save(); return; }
@@ -5809,13 +5813,14 @@ const _renderQuizEnd115=renderQuizEnd; renderQuizEnd=function(v){ _renderQuizEnd
   const card=v.querySelector(".card"); if(!card || (!m && !e)) return;
   const ms=[...new Set(Q.results.map(r=>r.skill).filter(id=>W_MATHS.includes(wSubj(id))))]; const br=skillBricks(); const hh=ms.map(id=>houseOf(id,br));
   card.insertAdjacentHTML("beforeend",`<div class="jfb" style="margin-top:10px;font-size:1.2rem">${m?`🧱 <b>+${m} bricks</b> for the ${ms.map(id=>SKILL[id].emo+" "+esc(SKILL[id].kid)).join(", ")} house!${hh[0]&&hh[0].next?` <span class="small">(${hh[0].next-hh[0].B} more to ${hh[0].started?"the next floor":"the foundation"})</span>`:""}`:""}${e?` 🔤 <b>+${e} bricks</b> for your Word City!`:""} <button class="btn soft sm" onclick="UI.quiz=null;UI.tab='world';UI.sub.w='${m?"house":"city"}';renderChild()">🏗️ See it</button></div>`); };
-/* [V1.15.3] books no longer build Word City houses: they grow the Garden */
+const _sStories1161=sStories; sStories=function(g){ _sStories1161(g); const R=UI.sr; if(!R || R.stage!=="done") return; const C=cityData(); const card=g.querySelector(".card"); if(!card) return;
+  card.insertAdjacentHTML("beforeend",`<div class="jfb" style="margin-top:10px;font-size:1.2rem">🏠 <b>A new house</b> in your Word City! You have ${C.houses} now. <button class="btn soft sm" onclick="UI.sr=null;UI.tab='world';UI.sub.w='city';renderChild()">🏙️ See my city</button></div>`); };
 
 Object.assign(VI,{"My world":"Thế giới của con","My World":"Thế giới của con","Maths Neighbourhood":"Khu dân cư Toán","My Maths Neighbourhood":"Khu dân cư Toán của con","Number Street":"Phố Số","Calculation Lane":"Ngõ Tính toán","Fraction Corner":"Góc Phân số","Measure & Money Row":"Dãy Đo lường & Tiền","Shape Park":"Công viên Hình","Data & Problem Hill":"Đồi Dữ liệu & Bài toán","New Town":"Khu mới","Word City":"Thành phố Chữ","My Maths House":"Ngôi nhà Toán của con","My Word City":"Thành phố Chữ của con",
  "Every maths topic has its own house. Every question on that topic = 1 brick, right first time = 2 bricks. The windows light up 💡 when you know the topic well, and a ⭐ goes on the roof when it is secure. Each school year brings new topics — new houses to build!":"Mỗi chủ đề toán có một ngôi nhà riêng. Mỗi câu của chủ đề đó = 1 viên gạch, đúng ngay lần đầu = 2 viên. Cửa sổ sáng đèn 💡 khi con hiểu chủ đề, và có ⭐ trên mái khi con đã vững. Mỗi năm học có chủ đề mới — thêm nhà mới để xây!",
  "Do maths to build more":"Làm toán để xây tiếp","Read a book to build more":"Đọc sách để xây tiếp","Something new in My World!":"Thế giới của con có cái mới!","Wow!":"Tuyệt quá!","See it":"Xem nào","See my city":"Xem thành phố",
- "Your house is finished — amazing!":"Nhà đã xây xong — tuyệt vời!","Practise words to build your first house! 🔤":"Luyện từ để xây ngôi nhà đầu tiên! 🔤","Practise words to build more":"Luyện từ để xây tiếp","Word practice":"Luyện từ",
- "🔤 Word games build the city: every word question = 1 brick, right first time = 2 bricks. 6 bricks = a new house. 💡 Every 4 words right first time = a street lamp. 🛣️ Every 10 word questions = a road piece. (Reading books grows your Garden 🌷.)":"🔤 Các trò chơi về từ xây nên thành phố: mỗi câu = 1 viên gạch, đúng ngay lần đầu = 2 viên. 6 viên = một ngôi nhà mới. 💡 Cứ 4 từ đúng ngay lần đầu = một cây đèn đường. 🛣️ Cứ 10 câu = một đoạn đường. (Đọc sách thì làm Vườn 🌷 lớn lên.)",
+ "Your house is finished — amazing!":"Nhà đã xây xong — tuyệt vời!","Read a book or practise words to build your first house!":"Đọc sách hoặc luyện từ để xây ngôi nhà đầu tiên!","Practise words to build more":"Luyện từ để xây tiếp","Word practice":"Luyện từ",
+ "🔤 Word games and 📚 books build the city: every book you read = a new house, and every word question = 1 brick (right first time = 2), 6 bricks = a new house. 💡 Every key idea in a book answer, and every 4 words right first time = a street lamp. 🛣️ Word questions and words read aloud build the road.":"🔤 Trò chơi về từ và 📚 sách cùng xây thành phố: mỗi cuốn sách con đọc = một ngôi nhà mới, mỗi câu về từ = 1 viên gạch (đúng ngay lần đầu = 2), 6 viên = một ngôi nhà mới. 💡 Mỗi ý chính khi trả lời về sách, và cứ 4 từ đúng ngay lần đầu = một cây đèn đường. 🛣️ Câu hỏi về từ và từ đọc to xây nên con đường.",
  "📚 Every book you read = a new house. 💡 Every key idea in an answer or book talk = a street lamp. 🛣️ English questions, words read aloud, writing and handwriting build the road.":"📚 Mỗi cuốn sách con đọc = một ngôi nhà mới. 💡 Mỗi ý chính con tìm ra khi trả lời hay nói về sách = một cây đèn đường. 🛣️ Câu hỏi tiếng Anh, từ đọc to, bài viết và tập viết xây nên con đường.",
  "Foundation":"Móng nhà","Ground floor and a door":"Tầng trệt và cửa ra vào","A roof":"Mái nhà","Grass and flowers":"Cỏ và hoa","A tree":"Một cái cây","A fence":"Hàng rào","Second floor":"Tầng hai","A chimney":"Ống khói","Third floor":"Tầng ba","A flag on top":"Lá cờ trên nóc","A swing in the garden":"Cầu trượt trong vườn","Fourth floor":"Tầng bốn","A pond with a duck":"Ao có vịt","Fifth floor":"Tầng năm","Solar panels":"Pin mặt trời","Sixth floor":"Tầng sáu","A rooftop telescope":"Kính thiên văn trên mái",
  "Park":"Công viên","Library":"Thư viện","Bookshop":"Hiệu sách","School":"Trường học","Fountain":"Đài phun nước","Big wheel":"Vòng đu quay","Castle":"Lâu đài","Tower":"Tháp","Train station":"Nhà ga","Bridge":"Cây cầu","Stadium":"Sân vận động","Space port":"Sân bay vũ trụ"});
