@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Magnolia">
 <meta name="theme-color" content="#fbf6f1">
-<title>Magnolia Learning Deck V1.15.2</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2b2340">
+<title>Magnolia Learning Deck V1.15.3</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2b2340">
 <!--
   MAGNOLIA LEARNING DECK V1.1  —  single-file, offline-first prototype.
   No external libraries, fonts, CDNs or APIs. Everything below is HTML, CSS and plain JavaScript.
@@ -221,7 +221,7 @@ details>summary{cursor:pointer;font-weight:700}
    No real names, schools or personal details. Dated history is generated relative to
    the day the app is first opened, so the sample always looks "current".
    ===================================================================================== */
-const APP_VERSION = "1.15.2";
+const APP_VERSION = "1.15.3";
 const VERIFIED_ON = "2026-12-18"; // date the web sources marked "verified" were checked while building V1.0
 
 const SOURCES = {
@@ -5742,12 +5742,16 @@ function hoodSVG(N){ const cols=3, bw=320, bh=300, W=cols*bw+40; const rows=Math
 function houseState(){ const N=hoodState(); return {B:N.B, next:N.near?[N.near.next,"",SKILL[N.near.id].kid]:null, got:[], floors:N.floors}; }
 
 /* ---------- Word City ---------- */
-function cityData(){ const houses=S.readingSessions.filter(r=>!r.coach).length;
-  const lamps=(S.storyReads||[]).reduce((a,r)=>a+(r.answers||[]).filter(x=>x.key).length,0) + (S.bookTalks||[]).filter(b=>(b.ticks||[]).includes("because")).length;
-  let road=0; for(const a of S.attempts){ if(!W_ENG.includes(wSubj(a.skill))) continue; if(!["quiz","worksheet","app"].includes(a.src)) continue; road+=1; if(a.ok && !a.helped) road+=1; }
-  road += Math.floor((S.storyReads||[]).reduce((a,r)=>a+(r.pages||[]).filter(Boolean).reduce((x,p)=>x+(p.ok||0),0),0)/10);
-  road += 5*(S.writing||[]).filter(w=>!w.sample).length + (S.handwriting||[]).length;
-  return {houses, lamps, road, seg:Math.floor(road/10), segProg:(road%10)/10}; }
+/* [V1.15.3] The Word City is built from WORD skills only (sounds, spelling, word power, then-or-now,
+   listening for sounds, sound-alike words, word endings). Reading books grows the Garden, not the city. */
+const WORD_EXTRA=["e.vocab","w.tense","w.homo","w.suffix"];
+function isWordSkill(id){ const k=SKILL[id]; return !!k && (k.subj==="phonics" || WORD_EXTRA.includes(id)); }
+function wordSkills(){ return SKILLS.filter(k=>isWordSkill(k.id) && typeof k.gen==="function"); }
+const CITY_BRICKS=6; // bricks for one house
+function cityData(){ let B=0, first=0, tries=0;
+  for(const a of S.attempts){ if(!isWordSkill(a.skill)) continue; if(!["quiz","worksheet","app"].includes(a.src)) continue; tries++; B+=1; if(a.ok && !a.helped){ B+=1; first++; } }
+  const houses=Math.floor(B/CITY_BRICKS), lamps=Math.floor(first/4), road=tries;
+  return {B, houses, lamps, road, seg:Math.floor(road/10), segProg:(road%10)/10, hProg:(B%CITY_BRICKS)/CITY_BRICKS}; }
 const CITY_SPECIAL=[[3,"🌳","Park"],[5,"📚","Library"],[8,"🏪","Bookshop"],[12,"🏫","School"],[16,"⛲","Fountain"],[20,"🎡","Big wheel"],[25,"🏰","Castle"],[30,"🗼","Tower"],[40,"🚉","Train station"],[50,"🌉","Bridge"],[70,"🏟️","Stadium"],[100,"🚀","Space port"]];
 function citySVG(C){ const W=1000, G=380; const out=[];
   out.push(`<defs><linearGradient id="csky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd6a8"/><stop offset="1" stop-color="#fff1dc"/></linearGradient></defs><rect width="${W}" height="${G}" fill="url(#csky)"/><rect y="${G-30}" width="${W}" height="110" fill="#9bd88a"/>`);
@@ -5765,7 +5769,7 @@ function citySVG(C){ const W=1000, G=380; const out=[];
   else if(C.seg>20) out.push(`<text x="${W-210}" y="${G+50}" font-size="22" font-weight="700" fill="#fff">${C.seg} road pieces!</text>`);
   // lamps
   const L=Math.min(C.lamps,20); for(let i=0;i<L;i++){ const x=25+i*50; out.push(`<circle cx="${x}" cy="${G-62}" r="18" fill="#ffe066" opacity=".35"/><line x1="${x}" y1="${G}" x2="${x}" y2="${G-58}" stroke="#333" stroke-width="4"/><circle cx="${x}" cy="${G-62}" r="8" fill="#ffd400"/>`); }
-  if(!C.houses && !C.seg) out.push(`<text x="${W/2}" y="${G-150}" text-anchor="middle" font-size="30" fill="#7a5c58">Read a book to build your first house! 📚</text>`);
+  if(!C.houses && !C.seg) out.push(`<text x="${W/2}" y="${G-150}" text-anchor="middle" font-size="30" fill="#7a5c58">Practise words to build your first house! 🔤</text>`);
   return `<svg viewBox="0 0 ${W} ${G+80}" style="width:100%;border-radius:20px" role="img" aria-label="Word city">${out.join("")}</svg>`; }
 
 /* ---------- the tab ---------- */
@@ -5781,10 +5785,12 @@ function cWorld(v){ const H=null, C=cityData(); const sub=UI.sub.w||"house";
       <div class="grid g2" style="margin-top:10px">${N.areas.map(A=>`<div><b>${A.emo} ${esc(A.name)}</b>${A.houses.map(h=>`<div class="row" style="gap:8px;align-items:center;margin:4px 0"><button class="btn soft sm" style="min-width:190px;justify-content:flex-start" onclick="startQuiz({skills:['${h.id}'],n:5,title:SKILL['${h.id}'].kid})">${SKILL[h.id].emo} ${esc(SKILL[h.id].kid)}</button><span class="small">${h.started?`🏢 ${h.floors}`:"🚧"}</span><div style="flex:1;min-width:60px">${wBar(h.prog,"#e98a5f")}</div></div>`).join("")}</div>`).join("")}</div></div>`; }
   else { v.innerHTML=`<h1>🏗️ My World</h1>${tabs}<div class="card" style="padding:10px">${citySVG(C)}</div>
      <div class="card" style="margin-top:12px"><h2 style="margin:0 0 6px">🏙️ My Word City</h2><p style="font-size:1.2rem;margin:4px 0">🏠 <b>${C.houses}</b> houses · 💡 <b>${C.lamps}</b> street lamps · 🛣️ <b>${C.seg}</b> road pieces</p>
-      ${nextSpecial?`<p style="margin:8px 0 4px">Next: ${nextSpecial[1]} <b>${esc(nextSpecial[2])}</b> at ${nextSpecial[0]} houses — ${nextSpecial[0]-C.houses} more book${nextSpecial[0]-C.houses===1?"":"s"} to read</p>${wBar(C.houses/nextSpecial[0],"#f7a1c4")}`:""}
+      <p style="margin:8px 0 4px">Next house: ${CITY_BRICKS-Math.round(C.hProg*CITY_BRICKS)} more bricks</p>${wBar(C.hProg,"#f7a1c4")}
+      ${nextSpecial?`<p style="margin:8px 0 4px">Next: ${nextSpecial[1]} <b>${esc(nextSpecial[2])}</b> at ${nextSpecial[0]} houses</p>${wBar(C.houses/nextSpecial[0],"#c3a6ff")}`:""}
       <p style="margin:10px 0 4px">Next road piece: ${10-Math.round(C.segProg*10)} more</p>${wBar(C.segProg,"#6d6d78")}
-      <p class="small muted" style="margin-top:10px">📚 Every book you read = a new house. 💡 Every key idea in an answer or book talk = a street lamp. 🛣️ English questions, words read aloud, writing and handwriting build the road.</p>
-      <button class="btn pink" onclick="UI.tab='garden';UI.sub.g='stories';UI.sr=null;renderChild()">📚 Read a book to build more</button></div>`; }
+      <p class="small muted" style="margin-top:10px">🔤 Word games build the city: every word question = 1 brick, right first time = 2 bricks. 6 bricks = a new house. 💡 Every 4 words right first time = a street lamp. 🛣️ Every 10 word questions = a road piece. (Reading books grows your Garden 🌷.)</p>
+      <div class="grid g2" style="margin-top:10px">${wordSkills().map(k=>`<button class="btn soft sm" style="justify-content:flex-start" onclick="startQuiz({skills:['${k.id}'],n:5,title:SKILL['${k.id}'].kid})">${k.emo} ${esc(k.kid)}</button>`).join("")}</div>
+      <button class="btn pink" style="margin-top:10px" onclick="startQuiz({skills:shuffle(wordSkills().map(k=>k.id)).slice(0,3),n:6,title:'Word practice'})">🔤 Practise words to build more</button></div>`; }
   wCelebrate(H,C); }
 function wCelebrate(H,C){ const W=S.world||(S.world={}); const N=hoodState(); const hf={}; N.all.forEach(h=>hf[h.id]=h.floors); const ck=CITY_SPECIAL.filter(s=>C.houses>=s[0]).length;
   if(!W.hf){ W.hf=hf; W.c=ck; save(); return; }
@@ -5799,21 +5805,21 @@ const _renderChild115=renderChild; renderChild=function(){
 
 /* ---------- after each quiz and each book: show what was built ---------- */
 const _renderQuizEnd115=renderQuizEnd; renderQuizEnd=function(v){ _renderQuizEnd115(v); const Q=UI.quiz; if(!Q) return;
-  let m=0,e=0; Q.results.forEach(r=>{ const s=wSubj(r.skill); const n=1+(r.ok?1:0); if(W_MATHS.includes(s)) m+=n; else if(W_ENG.includes(s)) e+=n; });
+  let m=0,e=0; Q.results.forEach(r=>{ const s=wSubj(r.skill); const n=1+(r.ok?1:0); if(W_MATHS.includes(s)) m+=n; else if(isWordSkill(r.skill)) e+=n; });
   const card=v.querySelector(".card"); if(!card || (!m && !e)) return;
   const ms=[...new Set(Q.results.map(r=>r.skill).filter(id=>W_MATHS.includes(wSubj(id))))]; const br=skillBricks(); const hh=ms.map(id=>houseOf(id,br));
-  card.insertAdjacentHTML("beforeend",`<div class="jfb" style="margin-top:10px;font-size:1.2rem">${m?`🧱 <b>+${m} bricks</b> for the ${ms.map(id=>SKILL[id].emo+" "+esc(SKILL[id].kid)).join(", ")} house!${hh[0]&&hh[0].next?` <span class="small">(${hh[0].next-hh[0].B} more to ${hh[0].started?"the next floor":"the foundation"})</span>`:""}`:""}${e?`🛣️ <b>+${e}</b> for the road in your Word City!`:""} <button class="btn soft sm" onclick="UI.quiz=null;UI.tab='world';UI.sub.w='${m?"house":"city"}';renderChild()">🏗️ See it</button></div>`); };
-const _sStories115=sStories; sStories=function(g){ _sStories115(g); const R=UI.sr; if(!R || R.stage!=="done") return; const C=cityData(); const card=g.querySelector(".card"); if(!card) return;
-  card.insertAdjacentHTML("beforeend",`<div class="jfb" style="margin-top:10px;font-size:1.2rem">🏠 <b>A new house</b> in your Word City! You have ${C.houses} now. <button class="btn soft sm" onclick="UI.sr=null;UI.tab='world';UI.sub.w='city';renderChild()">🏙️ See my city</button></div>`); };
+  card.insertAdjacentHTML("beforeend",`<div class="jfb" style="margin-top:10px;font-size:1.2rem">${m?`🧱 <b>+${m} bricks</b> for the ${ms.map(id=>SKILL[id].emo+" "+esc(SKILL[id].kid)).join(", ")} house!${hh[0]&&hh[0].next?` <span class="small">(${hh[0].next-hh[0].B} more to ${hh[0].started?"the next floor":"the foundation"})</span>`:""}`:""}${e?` 🔤 <b>+${e} bricks</b> for your Word City!`:""} <button class="btn soft sm" onclick="UI.quiz=null;UI.tab='world';UI.sub.w='${m?"house":"city"}';renderChild()">🏗️ See it</button></div>`); };
+/* [V1.15.3] books no longer build Word City houses: they grow the Garden */
 
 Object.assign(VI,{"My world":"Thế giới của con","My World":"Thế giới của con","Maths Neighbourhood":"Khu dân cư Toán","My Maths Neighbourhood":"Khu dân cư Toán của con","Number Street":"Phố Số","Calculation Lane":"Ngõ Tính toán","Fraction Corner":"Góc Phân số","Measure & Money Row":"Dãy Đo lường & Tiền","Shape Park":"Công viên Hình","Data & Problem Hill":"Đồi Dữ liệu & Bài toán","New Town":"Khu mới","Word City":"Thành phố Chữ","My Maths House":"Ngôi nhà Toán của con","My Word City":"Thành phố Chữ của con",
  "Every maths topic has its own house. Every question on that topic = 1 brick, right first time = 2 bricks. The windows light up 💡 when you know the topic well, and a ⭐ goes on the roof when it is secure. Each school year brings new topics — new houses to build!":"Mỗi chủ đề toán có một ngôi nhà riêng. Mỗi câu của chủ đề đó = 1 viên gạch, đúng ngay lần đầu = 2 viên. Cửa sổ sáng đèn 💡 khi con hiểu chủ đề, và có ⭐ trên mái khi con đã vững. Mỗi năm học có chủ đề mới — thêm nhà mới để xây!",
  "Do maths to build more":"Làm toán để xây tiếp","Read a book to build more":"Đọc sách để xây tiếp","Something new in My World!":"Thế giới của con có cái mới!","Wow!":"Tuyệt quá!","See it":"Xem nào","See my city":"Xem thành phố",
- "Your house is finished — amazing!":"Nhà đã xây xong — tuyệt vời!","Read a book to build your first house! 📚":"Đọc một cuốn sách để xây ngôi nhà đầu tiên! 📚",
+ "Your house is finished — amazing!":"Nhà đã xây xong — tuyệt vời!","Practise words to build your first house! 🔤":"Luyện từ để xây ngôi nhà đầu tiên! 🔤","Practise words to build more":"Luyện từ để xây tiếp","Word practice":"Luyện từ",
+ "🔤 Word games build the city: every word question = 1 brick, right first time = 2 bricks. 6 bricks = a new house. 💡 Every 4 words right first time = a street lamp. 🛣️ Every 10 word questions = a road piece. (Reading books grows your Garden 🌷.)":"🔤 Các trò chơi về từ xây nên thành phố: mỗi câu = 1 viên gạch, đúng ngay lần đầu = 2 viên. 6 viên = một ngôi nhà mới. 💡 Cứ 4 từ đúng ngay lần đầu = một cây đèn đường. 🛣️ Cứ 10 câu = một đoạn đường. (Đọc sách thì làm Vườn 🌷 lớn lên.)",
  "📚 Every book you read = a new house. 💡 Every key idea in an answer or book talk = a street lamp. 🛣️ English questions, words read aloud, writing and handwriting build the road.":"📚 Mỗi cuốn sách con đọc = một ngôi nhà mới. 💡 Mỗi ý chính con tìm ra khi trả lời hay nói về sách = một cây đèn đường. 🛣️ Câu hỏi tiếng Anh, từ đọc to, bài viết và tập viết xây nên con đường.",
  "Foundation":"Móng nhà","Ground floor and a door":"Tầng trệt và cửa ra vào","A roof":"Mái nhà","Grass and flowers":"Cỏ và hoa","A tree":"Một cái cây","A fence":"Hàng rào","Second floor":"Tầng hai","A chimney":"Ống khói","Third floor":"Tầng ba","A flag on top":"Lá cờ trên nóc","A swing in the garden":"Cầu trượt trong vườn","Fourth floor":"Tầng bốn","A pond with a duck":"Ao có vịt","Fifth floor":"Tầng năm","Solar panels":"Pin mặt trời","Sixth floor":"Tầng sáu","A rooftop telescope":"Kính thiên văn trên mái",
  "Park":"Công viên","Library":"Thư viện","Bookshop":"Hiệu sách","School":"Trường học","Fountain":"Đài phun nước","Big wheel":"Vòng đu quay","Castle":"Lâu đài","Tower":"Tháp","Train station":"Nhà ga","Bridge":"Cây cầu","Stadium":"Sân vận động","Space port":"Sân bay vũ trụ"});
-VI_RX.push([/^Next road piece: (\d+) more$/,"Đoạn đường tiếp theo: còn $1"],[/^\+(\d+) more houses$/,"+$1 nhà nữa"],[/^(\d+) road pieces!$/,"$1 đoạn đường!"]);
+VI_RX.push([/^Next house: (\d+) more bricks$/,"Nhà tiếp theo: còn $1 viên gạch"],[/^Next road piece: (\d+) more$/,"Đoạn đường tiếp theo: còn $1"],[/^\+(\d+) more houses$/,"+$1 nhà nữa"],[/^(\d+) road pieces!$/,"$1 đoạn đường!"]);
 </script>
 <style>
 /* [V1.15.1] clearer marking: wrong choices are red with ✗, the right answer is green with ✓ */
@@ -5830,6 +5836,131 @@ const _answer1151=answer; answer=function(k){ const Q=UI.quiz; const q=Q&&Q.q; _
   if(!Q||!q||!Q.locked||q.opts[k].ok) return; const fb=$("#fbk"); if(!fb) return; const bar=fb.querySelector(".feedbackbar"); if(!bar) return;
   const chosen=Q.picked.map(i=>q.opts[i].t); bar.innerHTML=`That's a tricky one — let's learn it together. 🤗<br><span class="small">You chose: ${chosen.map(t=>`<b style="color:#e5484d">✗ ${esc(t)}</b>`).join(", ")}</span><br>The right answer is <b style="color:#2f9e44">✓ ${esc(q.ans)}</b><br><span class="small">${esc(q.explain||"")}</span>`; };
 Object.assign(VI,{"You chose:":"Con đã chọn:","The right answer is":"Đáp án đúng là"});
+</script>
+<script>
+/* =====================================================================================
+   V1.15.3 — RICHER WORD QUESTIONS, NO REPEATS
+   - Bigger question banks for every word skill: Sound spelling, Tricky words, Word power,
+     Word endings, Then or now?, Sound-alike words, Listening for sounds.
+   - No repeats inside one quiz. A question is known by its text AND its answer (many word
+     questions share the same text, "Which spelling is right?", so the old check that used
+     only the text could not tell them apart and let the same word come back).
+   - A word answered right in the last 7 days is not asked again while there are others.
+   ===================================================================================== */
+
+/* ---------- Sound spelling (phonics: alternative spellings). Wrong spellings are never real words. ---------- */
+const PH_WORDS=[
+ // level 1: ai ay ee ea igh oa ow
+ ["rain",["rane","rayn"]],["play",["plai","plae"]],["light",["lyte","liet"]],["boat",["bote","bowt"]],["snow",["snoe","sno"]],["green",["grean","grene"]],
+ ["night",["nite","niyt"]],["train",["trane","trayn"]],["tray",["trai","trae"]],["snail",["snale","snayl"]],["dream",["dreem","dreme"]],["tree",["trea","trie"]],
+ ["leaf",["leef","leif"]],["bright",["brite","briet"]],["goat",["gote","gowt"]],["sheep",["sheap","shepe"]],["seat",["seet","sete"]],["high",["hiy","hygh"]],
+ ["coat",["coht","cowt"]],["slow",["slo","slowe"]],
+ // level 2: oo ew ue ou ow oi oy ir ur er ar or air ear
+ ["blue",["bloo","bluu"]],["chair",["chare","chear"]],["moon",["mune","moone"]],["spoon",["spune","spewn"]],["new",["nue","nuw"]],["few",["fue","fiew"]],
+ ["cloud",["clowd","clowde"]],["house",["hows","howse"]],["coin",["coyn","coine"]],["boy",["boye","boiy"]],["bird",["burd","berd"]],["girl",["gurl","gerl"]],
+ ["burn",["bern","birn"]],["start",["stert","starte"]],["horse",["horce","hors"]],["near",["neer","nier"]],["clown",["cloun","clowne"]],["toy",["toi","toye"]],
+ ["shirt",["shurt","shert"]],["nurse",["nirse","nerse"]],["stairs",["stayrs","stears"]],["storm",["stawm","storme"]],["oil",["oyl","oile"]],["glue",["gloo","glew"]],
+ // level 3: ph wh kn wr g/c soft dge tion le y
+ ["phone",["fone","phoan"]],["knee",["nee","kne"]],["write",["ryte","wrighte"]],["photo",["foto","fotoe"]],["giant",["jiant","gyant"]],["city",["sity","citty"]],
+ ["bridge",["brij","bridj"]],["badge",["baj","bage"]],["knock",["nok","knok"]],["wrap",["wrapp","rapp"]],["table",["tabel","taible"]],["little",["littel","littul"]],
+ ["apple",["appel","appul"]],["happy",["happey","hapy"]],["donkey",["donky","dunkey"]],["station",["stashun","staytion"]],["wheel",["weel","wheale"]],["dolphin",["dolfin","dollfin"]],
+ ["magic",["majic","madgic"]],["fudge",["fuj","fudj"]],["knife",["nife","knyfe"]],["wrong",["rong","wronge"]],["circle",["sircle","circel"]],["key",["kee","kie"]]];
+SKILL["e.phonics"].gen=function(d){ const pool=d===1?PH_WORDS.slice(0,20):d===2?PH_WORDS.slice(0,44):PH_WORDS; const [w,ws]=pick(pool);
+  return MC(`Which spelling is right?`, w, ws.map(x=>[x,"knowledge"]), {hint:"Say it slowly. Which letters make that sound in this word?", explain:`We write it "${w}".`}); };
+
+/* ---------- Tricky words (Year 2 common exception words) ---------- */
+const CEW_WORDS=[
+ ["because",["becuase","becos"]],["people",["peeple","peopel"]],["water",["warter","watter"]],["again",["agen","agian"]],["every",["evry","evrey"]],["could",["cud","coud"]],
+ ["would",["wud","woud"]],["should",["shud","shoud"]],["find",["fynd","finde"]],["kind",["kynd","kinde"]],["mind",["mynd","minde"]],["child",["chyld","childe"]],
+ ["old",["ould","owld"]],["cold",["coald","colde"]],["told",["toald","tolde"]],["most",["moast","moost"]],["only",["onley","onlee"]],["both",["bothe","boath"]],
+ ["door",["dor","doar"]],["floor",["flor","flore"]],["any",["eny","enny"]],["many",["meny","menny"]],["after",["arfter","aftur"]],["fast",["farst","fasst"]],
+ ["children",["childrun","chidren"]],["beautiful",["beutiful","beautifull"]],["money",["muny","mony"]],["busy",["bizzy","busey"]],["climb",["clime","climbe"]],["half",["harf","haf"]],
+ ["behind",["behynd","behinde"]],["wild",["wyld","whild"]],["gold",["goald","golde"]],["hold",["hoald","holde"]],["even",["eaven","eeven"]],["great",["grait","greit"]],
+ ["break",["braik","breke"]],["pretty",["pritty","prety"]],["last",["larst","lasst"]],["father",["farver","fathur"]],["class",["clars","klass"]],["grass",["grars","grasse"]],
+ ["plant",["plarnt","plante"]],["path",["parth","pathe"]],["move",["moove","muve"]],["prove",["proove","pruve"]],["improve",["improove","impruve"]],["sure",["shure","shur"]],
+ ["sugar",["shugar","suger"]],["eye",["eie","eyh"]],["who",["hoo","whoo"]],["parents",["parence","parrents"]],["Christmas",["Crismas","Christmass"]],["everybody",["evrybody","everbody"]],
+ ["poor",["poore","pooer"]],["hour",["howr","houer"]],["whole",["hoal","whol"]],["clothes",["cloathes","clothz"]]];
+SKILL["e.cew"].gen=function(d){ const pool=d===1?CEW_WORDS.slice(0,24):CEW_WORDS; const [w,ws]=pick(pool);
+  return MC(`Which is the correct spelling?`, w, ws.map(x=>[x,"knowledge"]), {hint:"This is a tricky word. Picture it.", explain:`"${w}" — remember the tricky part!`}); };
+
+/* ---------- Word power (vocabulary) ---------- */
+const VOCAB_WORDS=[
+ // level 1
+ ["enormous","very big",["very small","quick"]],["tiny","very small",["very big","loud"]],["whisper","talk very quietly",["shout","sing"]],["furious","very angry",["very happy","sleepy"]],
+ ["exhausted","very tired",["very hungry","excited"]],["delicious","tastes very good",["tastes horrible","smells of smoke"]],["giggle","a little laugh",["a big cry","a loud sneeze"]],["chilly","a bit cold",["very hot","very wet"]],
+ ["damp","a little bit wet",["very dry","on fire"]],["grin","a big smile",["a frown","a yawn"]],["dash","run quickly",["walk slowly","sit down"]],["soggy","wet and soft",["dry and hard","shiny"]],
+ ["scared","afraid",["brave","bored"]],["glad","happy",["sad","cross"]],["shout","talk very loudly",["talk very quietly","stay silent"]],["sniff","smell something",["touch something","taste something"]],
+ // level 2
+ ["ancient","very old",["brand new","shiny"]],["peculiar","strange",["normal","tasty"]],["gleaming","shining brightly",["dirty","broken"]],["generous","happy to share",["greedy","grumpy"]],
+ ["gigantic","huge",["very little","very fast"]],["fragile","breaks easily",["very strong","very heavy"]],["timid","shy and easily scared",["loud and bold","very fast"]],["drowsy","sleepy",["wide awake","angry"]],
+ ["swift","very fast",["very slow","very old"]],["filthy","very dirty",["very clean","very new"]],["stroll","walk slowly for fun",["run very fast","jump high"]],["gaze","look at something for a long time",["close your eyes","shout loudly"]],
+ ["weary","tired",["full of energy","hungry"]],["cosy","warm and comfortable",["cold and hard","wet and windy"]],["silent","with no sound",["very noisy","very bright"]],["vanish","disappear",["appear","grow"]],
+ // level 3
+ ["curious","wanting to find out",["not interested","very sleepy"]],["cautious","careful",["careless","cheerful"]],["astonished","very surprised",["bored","sleepy"]],["reluctant","not wanting to do something",["very keen","very fast"]],
+ ["miserable","very unhappy",["very happy","very rich"]],["courageous","brave",["frightened","lazy"]],["fierce","wild and scary",["gentle and calm","tiny"]],["glimpse","a very quick look",["a long stare","a loud noise"]],
+ ["tremble","shake a little",["stand very still","laugh"]],["clumsy","often trips or drops things",["very careful","very tidy"]],["grumble","complain quietly",["sing happily","say thank you"]],["hesitate","stop for a moment before doing something",["rush ahead","fall asleep"]],
+ ["plump","nicely round and fat",["thin","tall"]],["eager","really wanting to do something",["not wanting to","scared"]],["scorching","very hot",["freezing","wet"]],["sturdy","strong and hard to break",["weak and wobbly","soft"]]];
+SKILL["e.vocab"].gen=function(d){ const pool=d===1?VOCAB_WORDS.slice(0,16):d===2?VOCAB_WORDS.slice(0,32):VOCAB_WORDS; const [w,a,ws]=pick(pool);
+  if(d>=2 && RNG()<.35){ const others=shuffle(pool.filter(x=>x[0]!==w)).slice(0,2).map(x=>[x[0],"knowledge"]);
+    return MC(`Which word means "${a}"?`, w, others, {hint:"Try each word in a sentence.", explain:`"${w}" means ${a}.`}); }
+  return MC(`What does "${w}" mean?`, a, ws.map(x=>[x,"knowledge"]), {hint:"Have you heard it in a story?", explain:`"${w}" means ${a}.`}); };
+
+/* ---------- Word endings (suffixes) ---------- */
+const SUF_EASY=[["care","ful","careful",["carefull","carful"]],["hope","less","hopeless",["hopeles","hopless"]],["kind","ness","kindness",["kindnes","kindniss"]],["enjoy","ment","enjoyment",["enjoyement","enjoymint"]],
+ ["slow","ly","slowly",["slowley","slowlie"]],["help","ful","helpful",["helpfull","helpfel"]],["play","ful","playful",["playfull","plaful"]],["use","less","useless",["useles","usless"]],
+ ["sad","ness","sadness",["sadnes","sadniss"]],["move","ment","movement",["moovment","movment"]],["quick","ly","quickly",["quickley","quikly"]],["pay","ment","payment",["paymint","paiment"]],
+ ["dark","ness","darkness",["darknes","darkniss"]],["thank","ful","thankful",["thankfull","thankfel"]],["care","less","careless",["careles","carless"]],["bad","ly","badly",["badley","badlie"]],
+ ["kind","ly","kindly",["kindley","kindlie"]],["fear","less","fearless",["fearles","feerless"]],["agree","ment","agreement",["agreemint","agrement"]],["soft","ly","softly",["softley","sofly"]]];
+const SUF_HARD=[["happy","ness","happiness",["happyness","happines"]],["plenty","ful","plentiful",["plentyful","plentifull"]],["merry","ment","merriment",["merryment","merriement"]],["happy","ly","happily",["happyly","happly"]],
+ ["pity","ful","pitiful",["pityful","pitifull"]],["lazy","ness","laziness",["lazyness","lazines"]],["easy","ly","easily",["easyly","easly"]],["beauty","ful","beautiful",["beautyful","beautifull"]],
+ ["heavy","ly","heavily",["heavyly","heavly"]],["angry","ly","angrily",["angryly","angrly"]],["silly","ness","silliness",["sillyness","sillines"]],["empty","ness","emptiness",["emptyness","emptines"]],
+ ["penny","less","penniless",["pennyless","penniles"]],["busy","ly","busily",["busyly","busly"]]];
+SKILL["w.suffix"].gen=function(d){ const W=d<3?SUF_EASY:SUF_HARD; const [r,s,a,ws]=pick(W);
+  return MC(`${r} + ${s} = ?`, a, ws.map(x=>[x, x.endsWith("ll")?"knowledge":"method"]), {unfamiliar:d===3, hint:d===3?"If the word ends in a consonant then y, change y to i.":"-ful has only one l.", explain:`${r} + ${s} = ${a}.`}); };
+
+/* ---------- Then or now? (tense) ---------- */
+PAST.push(["kick","kicked","kicking"],["climb","climbed","climbing"],["paint","painted","painting"],["laugh","laughed","laughing"],["cook","cooked","cooking"],["clean","cleaned","cleaning"],["count","counted","counting"],["pull","pulled","pulling"],["push","pushed","pushing"],["rest","rested","resting"]);
+const PAST_IRR2=[["go","went","goed","to the beach"],["see","saw","seed","a whale"],["run","ran","runned","a race"],["eat","ate","eated","ice cream"],["swim","swam","swimmed","in the sea"],["make","made","maked","a sandcastle"],
+ ["come","came","comed","home late"],["sing","sang","singed","a song"],["write","wrote","writed","a letter"],["draw","drew","drawed","a dragon"],["buy","bought","buyed","new shoes"],["catch","caught","catched","a fish"],
+ ["take","took","taked","lots of photos"],["find","found","finded","a shell"],["drink","drank","drinked","hot chocolate"],["build","built","builded","a den"],["throw","threw","throwed","a ball"],["ride","rode","rided","our bikes"],
+ ["fly","flew","flyed","a kite"],["give","gave","gived","Gran a hug"]];
+const TENSE_DAYS=["in the park","in the garden","at school","at Gran's house","in the playground","after lunch"];
+const TENSE_BE=[["Right now, the dog ___ barking.","is",["was","were"]],["Yesterday at 3 o'clock, Sam ___ reading.","was",["is","were"]],["Look! The birds ___ singing.","are",["was","is"]],["Last night, my sisters ___ laughing.","were",["are","is"]],
+ ["At the moment, I ___ eating lunch.","am",["was","were"]],["Listen! The baby ___ crying.","is",["was","were"]],["When the bell rang, we ___ playing.","were",["are","is"]],["This morning, Mum ___ cooking when I woke up.","was",["is","are"]],
+ ["Now the children ___ painting.","are",["were","was"]],["Last summer, I ___ swimming every day.","was",["am","is"]]];
+tenseGen=function(d){
+  if(d===1){ const [b,p,ing]=pick(PAST); const where=pick(TENSE_DAYS); return MC(`Which word fits? Yesterday I ___ ${where}.`, p, [[b,"knowledge"],[ing,"knowledge"]], {hint:"Yesterday is in the past. Many past words end in -ed.", explain:`Yesterday I ${p} ${where}.`}); }
+  if(d===2){ if(RNG()<.6){ const [b,p,wr,obj]=pick(PAST_IRR2); const when=pick(["Last week","Yesterday","Last Saturday","On holiday"]); return MC(`Which word fits? ${when} we ___ ${obj}.`, p, [[wr,"method"],[b,"knowledge"]], {hint:"Some past words do not use -ed.", explain:`The past of “${b}” is “${p}”.`}); }
+    const [b,p,ing]=pick(PAST); const who=pick(["I","We","They"]); const tl=who==="I"?"with my friend":"together"; return MC("Which sentence is in the past tense?", `${who} ${p} ${tl}.`, [[`${who} ${b} ${tl}.`,"knowledge"],[`${who} ${who==="I"?"am":"are"} ${ing} ${tl}.`,"knowledge"]], {hint:"Has it already happened?", explain:`“${who} ${p}” has already happened.`}); }
+  const T=pick(TENSE_BE); return MC(`Which word fits? ${T[0]}`, T[1], T[2].map(x=>[x,"apply"]), {unfamiliar:true, hint:"Is it happening now, or did it happen before? One thing or more than one?", explain:T[0].replace("___",T[1])}); };
+
+/* ---------- Sound-alike words (homophones) ---------- */
+HOMO.push(["The ___ fell off the tree.","pear",["pair"]],["I have a new ___ of shoes.","pair",["pear"]],["I ___ my bike to school.","rode",["road"]],["We walked along the ___.","road",["rode"]],
+ ["I ate ___ cakes!","eight",["ate"]],["I ___ all my dinner.","ate",["eight"]],["We need ___ to bake bread.","flour",["flower"]],["She picked a pretty ___.","flower",["flour"]],
+ ["I ___ the answer!","know",["no"]],["___, thank you.","No",["Know"]],["Can I have a ___ of cake?","piece",["peace"]],["The dog wagged its ___.","tail",["tale"]],
+ ["We read a fairy ___.","tale",["tail"]],["Can you ___ your name?","write",["right"]],["Turn ___ at the shop.","right",["write"]],["I ___ the ball to Dad.","threw",["through"]],
+ ["We walked ___ the forest.","through",["threw"]],["The boat has a big white ___.","sail",["sale"]],["The toys are on ___ today.","sale",["sail"]],["Which ___ do you want?","one",["won"]],
+ ["The king's ___ is a prince.","son",["sun"]],["I can ___ a bee in the flowers.","see",["sea"]],["The ___ buzzed round the flowers.","bee",["be"]],["It is ___ cold today.","quite",["quiet"]],
+ ["Her feet were ___ on the sand.","bare",["bear"]],["We play in the dark at ___.","night",["knight"]],["Let's ___ for the bus.","wait",["weight"]],["What is the ___ of this bag?","weight",["wait"]],
+ ["I ___ the doorbell.","heard",["herd"]],["A ___ of cows walked past.","herd",["heard"]],["My ___ hurts when I run.","heel",["heal"]],["The cut will ___ soon.","heal",["heel"]]);
+
+/* ---------- Listening for sounds ---------- */
+LISTEN_SETS.push(["cat","cut","cot"],["pin","pen","pan"],["bag","big","bug"],["hat","hot","hut"],["tap","top","tip"],["sock","sack","suck"],["thin","fin","tin"],["chop","shop","stop"],
+ ["sheep","cheap","jeep"],["hop","hope","hoop"],["feet","fight","fat"],["coat","cot","cat"],["moon","moan","mean"],["pool","pull","peel"],["clap","clip","clock"],["frog","fog","fox"],
+ ["star","stir","store"],["park","pork","perk"],["fair","fire","four"],["bat","pat","mat"],["van","fan","man"],["wet","web","well"],["dog","dig","dug"],["chin","shin","thin"]);
+LISTEN_SOUND.push(["star","ar",["or","ur"]],["fork","or",["ar","ou"]],["nurse","ur",["or","ar"]],["queen","ee",["ai","oa"]],["snail","ai",["ee","igh"]],["night","igh",["oa","ai"]],
+ ["goat","oa",["oo","ai"]],["house","ou",["oi","ar"]],["boy","oi",["ou","ai"]],["stair","air",["ear","ar"]],["ear","ear",["air","or"]],["moon","oo",["oa","ee"]],
+ ["sport","or",["ar","ur"]],["farm","ar",["or","air"]],["shirt","ur",["ar","or"]],["sleep","ee",["igh","oo"]],["tight","igh",["ee","oa"]],["pain","ai",["oa","oi"]]);
+
+/* ---------- no repeats: inside a quiz (text + answer), and not what was right in the last 7 days ---------- */
+function qKeyOf(q){ if(!q) return ""; const ok=(q.opts||[]).find(o=>o.ok); return `${q.q}|${q.ans!=null?q.ans:(ok?ok.t:"")}`; }
+const _newQuestion153=newQuestion; newQuestion=function(){ const Q=UI.quiz; if(!Q) return _newQuestion153();
+  if(!Q.seenK) Q.seenK=new Set(); const id=Q.skills[Q.i % Q.skills.length];
+  const from=addDays(today(),-7); const recent=new Set(S.attempts.filter(a=>a.skill===id && a.ok && a.src==="quiz" && a.date>=from).map(a=>`${a.q}|${a.answer}`));
+  let best=null;
+  for(let k=0;k<25;k++){ _newQuestion153(); const key=qKeyOf(Q.q); if(Q.seenK.has(key)) continue; if(!recent.has(key)){ best=null; break; } if(!best) best=Q.q; }
+  if(best && (Q.seenK.has(qKeyOf(Q.q)) || recent.has(qKeyOf(Q.q)))) Q.q=best;
+  Q.seenK.add(qKeyOf(Q.q)); };
 </script>
 <script>
 "use strict";
