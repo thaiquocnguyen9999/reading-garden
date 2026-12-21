@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Magnolia">
 <meta name="theme-color" content="#fbf6f1">
-<title>Magnolia Learning Deck V1.16.1</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2b2340">
+<title>Magnolia Learning World V1.17</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2b2340">
 <!--
   MAGNOLIA LEARNING DECK V1.1  —  single-file, offline-first prototype.
   No external libraries, fonts, CDNs or APIs. Everything below is HTML, CSS and plain JavaScript.
@@ -212,7 +212,7 @@ details>summary{cursor:pointer;font-weight:700}
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="tip" class="tip"></div>
 <div id="printArea"></div>
-<noscript><p style="padding:20px">Magnolia Learning Deck needs JavaScript to be turned on in the browser.</p></noscript>
+<noscript><p style="padding:20px">Magnolia Learning World needs JavaScript to be turned on in the browser.</p></noscript>
 <script>
 "use strict";
 /* =====================================================================================
@@ -221,7 +221,7 @@ details>summary{cursor:pointer;font-weight:700}
    No real names, schools or personal details. Dated history is generated relative to
    the day the app is first opened, so the sample always looks "current".
    ===================================================================================== */
-const APP_VERSION = "1.16.1";
+const APP_VERSION = "1.17";
 const VERIFIED_ON = "2026-12-18"; // date the web sources marked "verified" were checked while building V1.0
 
 const SOURCES = {
@@ -233,7 +233,7 @@ const SOURCES = {
   NC_COMP:   {org:"Department for Education", title:"National curriculum in England: computing programmes of study", url:"https://www.gov.uk/government/publications/national-curriculum-in-england-computing-programmes-of-study", verified:null},
   NC_HIST:   {org:"Department for Education", title:"National curriculum in England: history programmes of study", url:"https://www.gov.uk/government/publications/national-curriculum-in-england-history-programmes-of-study", verified:null},
   FIN_FRAME: {org:"Young Enterprise / Young Money (to confirm)", title:"Financial Education Planning Framework 3–19 (to confirm current edition)", url:"", verified:null},
-  MAGNOLIA:  {org:"Magnolia Learning Deck (internal)", title:"Internal developmental skill map — NOT an official curriculum objective", url:"", verified:null},
+  MAGNOLIA:  {org:"Magnolia Learning World (internal)", title:"Internal developmental skill map — NOT an official curriculum objective", url:"", verified:null},
   SCHOOL:    {org:"Child's school (not yet provided)", title:"School calculation policy / phonics programme", url:"", verified:null},
   CAM_ECON:  {org:"University of Cambridge", title:"Economics — course entry requirements (2027 entry)", url:"https://www.undergraduate.study.cam.ac.uk/courses/economics-ba-hons", verified:VERIFIED_ON},
   CAM_STEP:  {org:"University of Cambridge", title:"Sixth Term Examination Paper (STEP)", url:"https://www.undergraduate.study.cam.ac.uk/apply/after/sixth-term-exam-STEP", verified:VERIFIED_ON},
@@ -713,7 +713,7 @@ function exportJSON(){ return JSON.stringify(Object.assign({}, S, {exportedAt:ne
 function validateImport(obj){
   const errs=[];
   if(!obj || typeof obj!=="object") errs.push("Not a JSON object.");
-  else { if(obj.app!=="magnolia-learning-deck") errs.push("This file is not a Magnolia Learning Deck backup.");
+  else { if(obj.app!=="magnolia-learning-deck") errs.push("This file is not a Magnolia Learning World backup.");
     for(const k of ["profile","settings","attempts","srs","books","journal","rewards"]) if(!(k in obj)) errs.push("Missing section: "+k); }
   return errs;
 }
@@ -1897,7 +1897,7 @@ function saveIntervals(){ const v=$("#ivl").value.split(",").map(x=>parseInt(x,1
 function startBlank(){ const keep={settings:S.settings, profile:S.profile, week:S.week}; S=buildSampleState(); Object.assign(S,{sample:false, attempts:[], srs:{}, methodsTried:{}, activities:[], plans:{}, quizzes:[], badges:{}, journal:[], readingSessions:[], worksheets:[], portfolio:[], assessments:[], schoolEvents:[], observations:[]}); S.rewards={ledger:[],redemptions:[],goals:[]}; S.books=S.books.map(b=>Object.assign(b,{status:"wishlist",fav:false,finished:null})); S.settings=keep.settings; S.week=keep.week; S.profile=Object.assign(keep.profile,{parentObservations:[]}); save(); renderParent(); toast("Blank record started. Update the profile and timetable first."); }
 
 /* ---------- [PRINT] ---------- */
-function printHTML(html, title="Magnolia"){ const pa=$("#printArea"); pa.innerHTML=`<div class="printdoc"><div style="font-size:9pt;color:#555">Magnolia Learning Deck · ${esc(title)} · ${fmtDate(today(),{day:"numeric",month:"long",year:"numeric"})}${S.sample?" · SAMPLE DATA":""}</div>${html}</div>`;
+function printHTML(html, title="Magnolia"){ const pa=$("#printArea"); pa.innerHTML=`<div class="printdoc"><div style="font-size:9pt;color:#555">Magnolia Learning World · ${esc(title)} · ${fmtDate(today(),{day:"numeric",month:"long",year:"numeric"})}${S.sample?" · SAMPLE DATA":""}</div>${html}</div>`;
   try{ window.print(); }catch(e){ toast("Printing is blocked here. Use your browser's Share → Print, or open the file in Safari."); } }
 function printWorksheet(id, withAnswers){ const w=S.worksheets.find(x=>x.id===id); const sk=SKILL[w.skill];
   let h=`<h1>${esc(sk.title)}</h1><p>Name: ________________ &nbsp; Date: ____________</p>`;
@@ -5732,8 +5732,8 @@ function hoodSVG(N){ const cols=3, bw=320, bh=300, W=cols*bw+40; const rows=Math
         if(f===0) out.push(`<rect x="${x+hw/2-6}" y="${y+10}" width="12" height="16" fill="#6b4226"/>`);
         top=y; }
       // floor being built: bricks + crane
-      if(h.next){ const rows=Math.floor(h.prog*3); for(let r=0;r<rows;r++) out.push(`<rect x="${x}" y="${top-8*(r+1)}" width="${hw}" height="8" fill="url(#brick)" stroke="#b3593a" stroke-width=".5"/>`); }
-      if(h.floors>=1){ const ry=top-(h.next?8*Math.floor(h.prog*3)+4:0); out.push(`<polygon points="${x-6},${ry} ${x+hw/2},${ry-22} ${x+hw+6},${ry}" fill="#d9534f" stroke="#a93a36" stroke-width="2"/>`); if(h.lv>=3) out.push(`<text x="${x+hw/2}" y="${ry-24}" text-anchor="middle" font-size="18">⭐</text>`); }
+      if(h.next){ /* [V1.17] the floor being built fills brick by brick */ out.push(`<rect x="${x}" y="${top-16}" width="${hw}" height="16" fill="none" stroke="#9aa5b1" stroke-dasharray="3 3"/>`); if(h.prog>0) out.push(`<rect x="${x}" y="${top-16}" width="${Math.max(3,hw*h.prog)}" height="16" fill="url(#brick)" stroke="#b3593a" stroke-width=".5"/>`); }
+      if(h.floors>=1){ const ry=top-(h.next?20:0); out.push(`<polygon points="${x-6},${ry} ${x+hw/2},${ry-22} ${x+hw+6},${ry}" fill="#d9534f" stroke="#a93a36" stroke-width="2"/>`); if(h.lv>=3) out.push(`<text x="${x+hw/2}" y="${ry-24}" text-anchor="middle" font-size="18">⭐</text>`); }
       out.push(`<text x="${x+hw/2}" y="${G+17}" text-anchor="middle" font-size="16">${SKILL[h.id].emo}</text>`);
       for(let k=0;k<h.people;k++) out.push(`<text x="${x+k*16-6}" y="${G+2}" font-size="15">${["🧒","👩","👨"][k]}</text>`); });
     const tot=A.houses.reduce((x,h)=>x+h.floors,0); for(let t=0;t<Math.min(4,Math.floor(tot/4));t++) out.push(`<text x="${bx+bw-46-t*30}" y="${by+70}" font-size="26">${["🌳","🌲","🌷","⛲"][t]}</text>`); });
@@ -5746,10 +5746,12 @@ function houseState(){ const N=hoodState(); return {B:N.B, next:N.near?[N.near.n
    listening for sounds, sound-alike words, word endings). Reading books grows the Garden, not the city. */
 const WORD_EXTRA=["e.vocab","w.tense","w.homo","w.suffix"];
 function isWordSkill(id){ const k=SKILL[id]; return !!k && (k.subj==="phonics" || WORD_EXTRA.includes(id)); }
+/* [V1.17] the parent's rule: maths builds the Maths Neighbourhood; EVERY other subject builds the city */
+function cityCounts(id){ const k=SKILL[id]; return !!k && !W_MATHS.includes(k.subj); }
 function wordSkills(){ return SKILLS.filter(k=>isWordSkill(k.id) && typeof k.gen==="function"); }
 const CITY_BRICKS=6; // bricks for one house
 function cityData(){ let B=0, first=0, tries=0;
-  for(const a of S.attempts){ if(!isWordSkill(a.skill)) continue; if(!["quiz","worksheet","app"].includes(a.src)) continue; tries++; B+=1; if(a.ok && !a.helped){ B+=1; first++; } }
+  for(const a of S.attempts){ if(!cityCounts(a.skill)) continue; if(!["quiz","worksheet","app"].includes(a.src)) continue; tries++; B+=1; if(a.ok && !a.helped){ B+=1; first++; } }
   /* [V1.16.1] books read help the city too (the parent's choice): each book = a house, each key idea = a lamp, pages read = road */
   const books=S.readingSessions.filter(r=>!r.coach).length;
   const ideas=(S.storyReads||[]).reduce((a,r)=>a+(r.answers||[]).filter(x=>x.key).length,0) + (S.bookTalks||[]).filter(b=>(b.ticks||[]).includes("because")).length;
@@ -5773,14 +5775,14 @@ function citySVG(C){ const W=1000, G=380; const out=[];
   else if(C.seg>20) out.push(`<text x="${W-210}" y="${G+50}" font-size="22" font-weight="700" fill="#fff">${C.seg} road pieces!</text>`);
   // lamps
   const L=Math.min(C.lamps,20); for(let i=0;i<L;i++){ const x=25+i*50; out.push(`<circle cx="${x}" cy="${G-62}" r="18" fill="#ffe066" opacity=".35"/><line x1="${x}" y1="${G}" x2="${x}" y2="${G-58}" stroke="#333" stroke-width="4"/><circle cx="${x}" cy="${G-62}" r="8" fill="#ffd400"/>`); }
-  if(!C.houses && !C.seg) out.push(`<text x="${W/2}" y="${G-150}" text-anchor="middle" font-size="30" fill="#7a5c58">Read a book or practise words to build your first house!</text>`);
+  if(!C.houses && !C.seg) out.push(`<text x="${W/2}" y="${G-150}" text-anchor="middle" font-size="30" fill="#7a5c58">Read a book or practise to build your first house!</text>`);
   return `<svg viewBox="0 0 ${W} ${G+80}" style="width:100%;border-radius:20px" role="img" aria-label="Word city">${out.join("")}</svg>`; }
 
 /* ---------- the tab ---------- */
 function wBar(p,col){ return `<div style="height:16px;border-radius:9px;background:var(--line);overflow:hidden;max-width:420px"><div style="height:100%;width:${Math.round(Math.max(0,Math.min(1,p))*100)}%;background:${col}"></div></div>`; }
 function cWorld(v){ const H=null, C=cityData(); const sub=UI.sub.w||"house";
   const nextSpecial=CITY_SPECIAL.find(s=>C.houses<s[0]);
-  const tabs=`<div class="row" style="gap:8px;margin-bottom:12px"><button class="btn ${sub==="house"?"":"soft"}" onclick="UI.sub.w='house';renderChild()">🏘️ Maths Neighbourhood</button><button class="btn ${sub==="city"?"":"soft"}" onclick="UI.sub.w='city';renderChild()">🏙️ Word City</button></div>`;
+  const tabs=`<div class="row" style="gap:8px;margin-bottom:12px"><button class="btn ${sub==="house"?"":"soft"}" onclick="UI.sub.w='house';renderChild()">🏘️ Maths Neighbourhood</button><button class="btn ${sub==="city"?"":"soft"}" onclick="UI.sub.w='city';renderChild()">🏙️ Learning City</button></div>`;
   if(sub==="house"){ const N=hoodState(); const tot=N.all.length;
     v.innerHTML=`<h1>🏗️ My World</h1>${tabs}<div class="card" style="padding:10px">${hoodSVG(N)}</div>
      <div class="card" style="margin-top:12px"><h2 style="margin:0 0 6px">🏘️ My Maths Neighbourhood</h2><p style="font-size:1.2rem;margin:4px 0">🧱 ${N.B} bricks · 🏠 ${N.built} of ${tot} houses · 🏢 ${N.floors} floors · 💡 ${N.lights} houses with lights on · 👨‍👩‍👧 ${N.people} people live here</p>
@@ -5788,13 +5790,13 @@ function cWorld(v){ const H=null, C=cityData(); const sub=UI.sub.w||"house";
       <p class="small muted" style="margin-top:10px">Every maths topic has its own house. Every question on that topic = 1 brick, right first time = 2 bricks. The windows light up 💡 when you know the topic well, and a ⭐ goes on the roof when it is secure. Each school year brings new topics — new houses to build!</p>
       <div class="grid g2" style="margin-top:10px">${N.areas.map(A=>`<div><b>${A.emo} ${esc(A.name)}</b>${A.houses.map(h=>`<div class="row" style="gap:8px;align-items:center;margin:4px 0"><button class="btn soft sm" style="min-width:190px;justify-content:flex-start" onclick="startQuiz({skills:['${h.id}'],n:5,title:SKILL['${h.id}'].kid})">${SKILL[h.id].emo} ${esc(SKILL[h.id].kid)}</button><span class="small">${h.started?`🏢 ${h.floors}`:"🚧"}</span><div style="flex:1;min-width:60px">${wBar(h.prog,"#e98a5f")}</div></div>`).join("")}</div>`).join("")}</div></div>`; }
   else { v.innerHTML=`<h1>🏗️ My World</h1>${tabs}<div class="card" style="padding:10px">${citySVG(C)}</div>
-     <div class="card" style="margin-top:12px"><h2 style="margin:0 0 6px">🏙️ My Word City</h2><p style="font-size:1.2rem;margin:4px 0">🏠 <b>${C.houses}</b> houses · 💡 <b>${C.lamps}</b> street lamps · 🛣️ <b>${C.seg}</b> road pieces</p>
+     <div class="card" style="margin-top:12px"><h2 style="margin:0 0 6px">🏙️ My Learning City</h2><p style="font-size:1.2rem;margin:4px 0">🏠 <b>${C.houses}</b> houses · 💡 <b>${C.lamps}</b> street lamps · 🛣️ <b>${C.seg}</b> road pieces</p>
       <p style="margin:8px 0 4px">Next house: ${CITY_BRICKS-Math.round(C.hProg*CITY_BRICKS)} more bricks</p>${wBar(C.hProg,"#f7a1c4")}
       ${nextSpecial?`<p style="margin:8px 0 4px">Next: ${nextSpecial[1]} <b>${esc(nextSpecial[2])}</b> at ${nextSpecial[0]} houses</p>${wBar(C.houses/nextSpecial[0],"#c3a6ff")}`:""}
       <p style="margin:10px 0 4px">Next road piece: ${10-Math.round(C.segProg*10)} more</p>${wBar(C.segProg,"#6d6d78")}
-      <p class="small muted" style="margin-top:10px">🔤 Word games and 📚 books build the city: every book you read = a new house, and every word question = 1 brick (right first time = 2), 6 bricks = a new house. 💡 Every key idea in a book answer, and every 4 words right first time = a street lamp. 🛣️ Word questions and words read aloud build the road.</p>
-      <div class="grid g2" style="margin-top:10px">${wordSkills().map(k=>`<button class="btn soft sm" style="justify-content:flex-start" onclick="startQuiz({skills:['${k.id}'],n:5,title:SKILL['${k.id}'].kid})">${k.emo} ${esc(k.kid)}</button>`).join("")}</div>
-      <button class="btn pink" style="margin-top:10px" onclick="startQuiz({skills:shuffle(wordSkills().map(k=>k.id)).slice(0,3),n:6,title:'Word practice'})">🔤 Practise words to build more</button> <button class="btn" style="margin-top:10px" onclick="UI.tab='garden';UI.sub.g='stories';UI.sr=null;renderChild()">📚 Read a book to build more</button></div>`; }
+      <p class="small muted" style="margin-top:10px">🏙️ Everything except maths builds the city: words, reading, history, science, thinking, money, music and art. Every book you read = a new house, and every question = 1 brick (right first time = 2), 6 bricks = a new house. 💡 Every key idea in a book answer, and every 4 right first time = a street lamp. 🛣️ Questions and words read aloud build the road.</p>
+      <div class="grid g2" style="margin-top:10px">${PRACTICE_GROUPS.map((g,i)=>[g,i]).filter(([g])=>!g[2].some(x=>W_MATHS.includes(x))).map(([g,i])=>`<button class="btn soft" style="justify-content:flex-start" onclick="UI.tab='practice';UI.sub.pg=${i};UI.hs=null;renderChild()">${g[1]} ${esc(g[0])}</button>`).join("")}</div>
+      <button class="btn pink" style="margin-top:10px" onclick="startQuiz({skills:shuffle(SKILLS.filter(k=>k.gen&&cityCounts(k.id)).map(k=>k.id)).slice(0,4),n:6,title:'City practice'})">🧱 Practise to build more</button> <button class="btn" style="margin-top:10px" onclick="UI.tab='garden';UI.sub.g='stories';UI.sr=null;renderChild()">📚 Read a book to build more</button></div>`; }
   wCelebrate(H,C); }
 function wCelebrate(H,C){ const W=S.world||(S.world={}); const N=hoodState(); const hf={}; N.all.forEach(h=>hf[h.id]=h.floors); const ck=CITY_SPECIAL.filter(s=>C.houses>=s[0]).length;
   if(!W.hf){ W.hf=hf; W.c=ck; save(); return; }
@@ -5809,17 +5811,17 @@ const _renderChild115=renderChild; renderChild=function(){
 
 /* ---------- after each quiz and each book: show what was built ---------- */
 const _renderQuizEnd115=renderQuizEnd; renderQuizEnd=function(v){ _renderQuizEnd115(v); const Q=UI.quiz; if(!Q) return;
-  let m=0,e=0; Q.results.forEach(r=>{ const s=wSubj(r.skill); const n=1+(r.ok?1:0); if(W_MATHS.includes(s)) m+=n; else if(isWordSkill(r.skill)) e+=n; });
+  let m=0,e=0; Q.results.forEach(r=>{ const s=wSubj(r.skill); const n=1+(r.ok?1:0); if(W_MATHS.includes(s)) m+=n; else if(cityCounts(r.skill)) e+=n; });
   const card=v.querySelector(".card"); if(!card || (!m && !e)) return;
   const ms=[...new Set(Q.results.map(r=>r.skill).filter(id=>W_MATHS.includes(wSubj(id))))]; const br=skillBricks(); const hh=ms.map(id=>houseOf(id,br));
   card.insertAdjacentHTML("beforeend",`<div class="jfb" style="margin-top:10px;font-size:1.2rem">${m?`🧱 <b>+${m} bricks</b> for the ${ms.map(id=>SKILL[id].emo+" "+esc(SKILL[id].kid)).join(", ")} house!${hh[0]&&hh[0].next?` <span class="small">(${hh[0].next-hh[0].B} more to ${hh[0].started?"the next floor":"the foundation"})</span>`:""}`:""}${e?` 🔤 <b>+${e} bricks</b> for your Word City!`:""} <button class="btn soft sm" onclick="UI.quiz=null;UI.tab='world';UI.sub.w='${m?"house":"city"}';renderChild()">🏗️ See it</button></div>`); };
 const _sStories1161=sStories; sStories=function(g){ _sStories1161(g); const R=UI.sr; if(!R || R.stage!=="done") return; const C=cityData(); const card=g.querySelector(".card"); if(!card) return;
-  card.insertAdjacentHTML("beforeend",`<div class="jfb" style="margin-top:10px;font-size:1.2rem">🏠 <b>A new house</b> in your Word City! You have ${C.houses} now. <button class="btn soft sm" onclick="UI.sr=null;UI.tab='world';UI.sub.w='city';renderChild()">🏙️ See my city</button></div>`); };
+  card.insertAdjacentHTML("beforeend",`<div class="jfb" style="margin-top:10px;font-size:1.2rem">🏠 <b>A new house</b> in your Learning City! You have ${C.houses} now. <button class="btn soft sm" onclick="UI.sr=null;UI.tab='world';UI.sub.w='city';renderChild()">🏙️ See my city</button></div>`); };
 
-Object.assign(VI,{"My world":"Thế giới của con","My World":"Thế giới của con","Maths Neighbourhood":"Khu dân cư Toán","My Maths Neighbourhood":"Khu dân cư Toán của con","Number Street":"Phố Số","Calculation Lane":"Ngõ Tính toán","Fraction Corner":"Góc Phân số","Measure & Money Row":"Dãy Đo lường & Tiền","Shape Park":"Công viên Hình","Data & Problem Hill":"Đồi Dữ liệu & Bài toán","New Town":"Khu mới","Word City":"Thành phố Chữ","My Maths House":"Ngôi nhà Toán của con","My Word City":"Thành phố Chữ của con",
+Object.assign(VI,{"🏙️ Everything except maths builds the city: words, reading, history, science, thinking, money, music and art. Every book you read = a new house, and every question = 1 brick (right first time = 2), 6 bricks = a new house. 💡 Every key idea in a book answer, and every 4 right first time = a street lamp. 🛣️ Questions and words read aloud build the road.":"🏙️ Mọi môn trừ Toán đều xây thành phố: từ vựng, đọc, lịch sử, khoa học, tư duy, tiền, âm nhạc và mỹ thuật. Mỗi cuốn sách con đọc = một ngôi nhà mới, mỗi câu hỏi = 1 viên gạch (đúng ngay lần đầu = 2), 6 viên = một ngôi nhà mới. 💡 Mỗi ý chính khi trả lời về sách, và cứ 4 câu đúng ngay lần đầu = một cây đèn đường. 🛣️ Câu hỏi và từ đọc to xây nên con đường.","Practise to build more":"Luyện tập để xây tiếp","City practice":"Luyện tập xây thành phố","My Learning City":"Thành phố Học tập của con","Learning City":"Thành phố Học tập","My world":"Thế giới của con","My World":"Thế giới của con","Maths Neighbourhood":"Khu dân cư Toán","My Maths Neighbourhood":"Khu dân cư Toán của con","Number Street":"Phố Số","Calculation Lane":"Ngõ Tính toán","Fraction Corner":"Góc Phân số","Measure & Money Row":"Dãy Đo lường & Tiền","Shape Park":"Công viên Hình","Data & Problem Hill":"Đồi Dữ liệu & Bài toán","New Town":"Khu mới","Word City":"Thành phố Chữ","My Maths House":"Ngôi nhà Toán của con","My Word City":"Thành phố Chữ của con",
  "Every maths topic has its own house. Every question on that topic = 1 brick, right first time = 2 bricks. The windows light up 💡 when you know the topic well, and a ⭐ goes on the roof when it is secure. Each school year brings new topics — new houses to build!":"Mỗi chủ đề toán có một ngôi nhà riêng. Mỗi câu của chủ đề đó = 1 viên gạch, đúng ngay lần đầu = 2 viên. Cửa sổ sáng đèn 💡 khi con hiểu chủ đề, và có ⭐ trên mái khi con đã vững. Mỗi năm học có chủ đề mới — thêm nhà mới để xây!",
  "Do maths to build more":"Làm toán để xây tiếp","Read a book to build more":"Đọc sách để xây tiếp","Something new in My World!":"Thế giới của con có cái mới!","Wow!":"Tuyệt quá!","See it":"Xem nào","See my city":"Xem thành phố",
- "Your house is finished — amazing!":"Nhà đã xây xong — tuyệt vời!","Read a book or practise words to build your first house!":"Đọc sách hoặc luyện từ để xây ngôi nhà đầu tiên!","Practise words to build more":"Luyện từ để xây tiếp","Word practice":"Luyện từ",
+ "Your house is finished — amazing!":"Nhà đã xây xong — tuyệt vời!","Read a book or practise to build your first house!":"Đọc sách hoặc luyện tập để xây ngôi nhà đầu tiên!","Practise words to build more":"Luyện từ để xây tiếp","Word practice":"Luyện từ",
  "🔤 Word games and 📚 books build the city: every book you read = a new house, and every word question = 1 brick (right first time = 2), 6 bricks = a new house. 💡 Every key idea in a book answer, and every 4 words right first time = a street lamp. 🛣️ Word questions and words read aloud build the road.":"🔤 Trò chơi về từ và 📚 sách cùng xây thành phố: mỗi cuốn sách con đọc = một ngôi nhà mới, mỗi câu về từ = 1 viên gạch (đúng ngay lần đầu = 2), 6 viên = một ngôi nhà mới. 💡 Mỗi ý chính khi trả lời về sách, và cứ 4 từ đúng ngay lần đầu = một cây đèn đường. 🛣️ Câu hỏi về từ và từ đọc to xây nên con đường.",
  "📚 Every book you read = a new house. 💡 Every key idea in an answer or book talk = a street lamp. 🛣️ English questions, words read aloud, writing and handwriting build the road.":"📚 Mỗi cuốn sách con đọc = một ngôi nhà mới. 💡 Mỗi ý chính con tìm ra khi trả lời hay nói về sách = một cây đèn đường. 🛣️ Câu hỏi tiếng Anh, từ đọc to, bài viết và tập viết xây nên con đường.",
  "Foundation":"Móng nhà","Ground floor and a door":"Tầng trệt và cửa ra vào","A roof":"Mái nhà","Grass and flowers":"Cỏ và hoa","A tree":"Một cái cây","A fence":"Hàng rào","Second floor":"Tầng hai","A chimney":"Ống khói","Third floor":"Tầng ba","A flag on top":"Lá cờ trên nóc","A swing in the garden":"Cầu trượt trong vườn","Fourth floor":"Tầng bốn","A pond with a duck":"Ao có vịt","Fifth floor":"Tầng năm","Solar panels":"Pin mặt trời","Sixth floor":"Tầng sáu","A rooftop telescope":"Kính thiên văn trên mái",
@@ -6066,6 +6068,336 @@ Object.assign(VI,{"Plus":"Phép cộng","Subtract":"Phép trừ","Step up!":"Lê
 VI_RX.push([/^Step (\d+) \/ (\d+)$/,"Bậc $1 / $2"],[/^Step (\d+) of (\d+): (.*)$/,"Bậc $1 / $2: $3"]);
 </script>
 <script>
+/* =====================================================================================
+   V1.17 — SEE THE BUILDING HAPPEN
+   After every quiz (and every book) the child sees the house they worked on, big, with one
+   slot per brick: the bricks from this quiz drop in one by one, a finished floor pops up, a
+   finished city house pops into the street. My World opens on "Now building" with the house
+   that changed last, and the small houses in the neighbourhood show the half-built floor
+   brick by brick instead of in thirds.
+   ===================================================================================== */
+(function(){ const st=document.createElement("style"); st.textContent=`
+@keyframes brickIn{0%{transform:translateY(-90px);opacity:0}70%{transform:translateY(4px);opacity:1}100%{transform:none;opacity:1}}
+@keyframes popUp{0%{transform:scale(.2);opacity:0}70%{transform:scale(1.08);opacity:1}100%{transform:none;opacity:1}}
+@keyframes glowB{0%,100%{filter:drop-shadow(0 0 0 #ffd400)}50%{filter:drop-shadow(0 0 8px #ffb000)}}
+.bk-new{animation:brickIn .45s ease-out both;transform-box:fill-box}
+.bk-pop{animation:popUp .6s ease-out both;transform-box:fill-box;transform-origin:50% 100%}
+.bk-glow{animation:glowB 1.4s ease-in-out 3}
+.buildpanel{border-radius:18px;padding:12px;margin-top:12px;background:linear-gradient(180deg,#e6f4ff,#fff6e6);text-align:center}
+.buildpanel .bnum{font-size:1.35rem;font-weight:800;margin:6px 0}
+`; document.head.appendChild(st); })();
+
+/* ---------- one maths house, big, brick by brick ---------- */
+function bigHouseSVG(id, B0, B1){ const h=houseOf(id,{[id]:B1}); const h0=houseOf(id,{[id]:B0});
+  const W=300, fh=40, bw=24, bhh=12, per=10, x0=(W-per*bw)/2; const prevT=h.started?FLOOR_AT[h.floors]:0, nextT=h.next||prevT;
+  const slots=h.next?nextT-prevT:0, laid=h.next?B1-prevT:0, oldLaid=Math.max(0,Math.min(laid,B0-prevT)); const rowsB=Math.ceil(slots/per);
+  const H=Math.max(200, 40+14+h.floors*fh+rowsB*bhh+90); const G=H-40; const out=[]; const col=["#f7a1c4","#8ec5ff","#ffd166","#a0e7a0","#c3a6ff","#ffb38a"][(id.length)%6];
+  out.push(`<rect width="${W}" height="${H}" fill="#dff1ff"/><rect y="${G}" width="${W}" height="40" fill="#7fcf6a"/>`);
+  let top=G; const lv=h.lv;
+  if(h.started){ const fNew=!h0.started; out.push(`<g class="${fNew?"bk-pop":""}" style="animation-delay:${fNew?0.3:0}s">${[0,1,2,3,4].map(i=>`<rect x="${x0-8+i*(per*bw+16)/5}" y="${G-14}" width="${(per*bw+16)/5-2}" height="13" rx="2" fill="#9c8f84" stroke="#6d625a"/>`).join("")}</g>`); top=G-14;
+    for(let f=0;f<h.floors;f++){ const y=top-fh; const isNew=f>=h0.floors; const on=lv>=2||f<lv;
+      out.push(`<g class="${isNew?"bk-pop":""}" style="animation-delay:${isNew?0.3+(f-h0.floors)*0.4:0}s"><rect x="${x0}" y="${y}" width="${per*bw}" height="${fh}" fill="${col}" stroke="#555" stroke-width="2"/>${[0.12,0.42,0.72].map(p=>`<rect x="${x0+per*bw*p}" y="${y+10}" width="26" height="20" fill="${on?"#ffe066":"#e8f4ff"}" stroke="#555"/>`).join("")}</g>`);
+      if(f===0) out.push(`<rect x="${x0+per*bw/2-12}" y="${G-14-28}" width="24" height="28" fill="#6b4226"/>`);
+      top=y; } }
+  // the layer being built: one slot per brick
+  let k=0; for(let r=0;r<rowsB;r++) for(let c=0;c<per && k<slots;c++,k++){ const x=x0+c*bw+(r%2?bw/2:0)-(r%2&&c===per-1?bw/2:0), y=top-(r+1)*bhh; const w=bw-2;
+    if(k<oldLaid) out.push(`<rect x="${x}" y="${y}" width="${w}" height="${bhh-2}" rx="2" fill="#e98a5f" stroke="#b3593a"/>`);
+    else if(k<laid) out.push(`<rect class="bk-new" style="animation-delay:${0.4+(k-oldLaid)*0.15}s" x="${x}" y="${y}" width="${w}" height="${bhh-2}" rx="2" fill="#ff7a00" stroke="#8a3d00" stroke-width="1.5"/>`);
+    else out.push(`<rect x="${x}" y="${y}" width="${w}" height="${bhh-2}" rx="2" fill="none" stroke="#9aa5b1" stroke-dasharray="3 3"/>`); }
+  const roofY=top-rowsB*bhh-6;
+  if(h.floors>=1 && !h.next) out.push(`<polygon points="${x0-14},${top} ${W/2},${top-46} ${x0+per*bw+14},${top}" fill="#d9534f" stroke="#a93a36" stroke-width="2"/>`);
+  if(h.next) out.push(`<text x="${x0+per*bw+6}" y="${roofY+10}" font-size="34">🏗️</text>`);
+  if(lv>=3) out.push(`<text x="${W/2}" y="${roofY-6}" text-anchor="middle" font-size="26">⭐</text>`);
+  out.push(`<text x="14" y="${G+28}" font-size="22">${SKILL[id].emo}</text>`);
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:340px" role="img" aria-label="house being built">${out.join("")}</svg>`; }
+function houseLine(id,B0,B1){ const h=houseOf(id,{[id]:B1}), h0=houseOf(id,{[id]:B0}); const add=B1-B0;
+  const what=!h.started?"the foundation":`floor ${h.floors+1}`; const prevT=h.started?FLOOR_AT[h.floors]:0;
+  return `<div class="bnum">🧱 +${add} brick${add===1?"":"s"} for the ${SKILL[id].emo} ${esc(SKILL[id].kid)} house</div>
+   ${h.floors>h0.floors?`<div style="font-size:1.3rem">🎉 <b>New floor!</b> The house has ${h.floors} floor${h.floors===1?"":"s"} now.</div>`:(h.started&&!h0.started?`<div style="font-size:1.3rem">🎉 <b>The foundation is finished!</b></div>`:"")}
+   ${h.next?`<div>${what}: <b>${B1-prevT} / ${h.next-prevT}</b> bricks · ${h.next-B1} more to go</div>`:`<div>🏆 This house is finished!</div>`}`; }
+
+/* ---------- the Word City: the next house, brick by brick ---------- */
+function cityBuildSVG(C0,C1){ const W=340, H=230, G=180, out=[]; out.push(`<rect width="${W}" height="${H}" fill="#ffeedd"/><rect y="${G}" width="${W}" height="50" fill="#9bd88a"/>`);
+  const cols=["#f7a1c4","#8ec5ff","#ffd166","#a0e7a0","#c3a6ff","#ffb38a","#7fdbda"]; const show=Math.min(C1.houses,4); const newH=Math.max(0,C1.houses-C0.houses);
+  for(let i=0;i<show;i++){ const idx=C1.houses-show+i; const x=10+i*52; const isNew=idx>=C0.houses; const c=cols[idx%cols.length];
+    out.push(`<g class="${isNew?"bk-pop":""}" style="animation-delay:${isNew?0.3+(idx-C0.houses)*0.35:0}s"><rect x="${x}" y="${G-60}" width="44" height="60" fill="${c}" stroke="#555" stroke-width="2"/><polygon points="${x-4},${G-60} ${x+22},${G-84} ${x+48},${G-60}" fill="#7a5c58"/><rect x="${x+15}" y="${G-22}" width="14" height="22" fill="#6b4226"/><rect x="${x+6}" y="${G-50}" width="12" height="12" fill="#fff6b0"/><rect x="${x+26}" y="${G-50}" width="12" height="12" fill="#fff6b0"/></g>`); }
+  if(C1.houses>4) out.push(`<text x="10" y="40" font-size="18" font-weight="700" fill="#555">🏠 ×${C1.houses}</text>`);
+  // the house being built from word bricks: 6 slots
+  const bx=230, per=3, bw=30, bh=14; const laid=C1.B%CITY_BRICKS; const sameHouse=Math.floor(C0.B/CITY_BRICKS)===Math.floor(C1.B/CITY_BRICKS); const oldLaid=sameHouse?C0.B%CITY_BRICKS:0;
+  for(let k=0;k<CITY_BRICKS;k++){ const r=Math.floor(k/per), c=k%per; const x=bx+c*bw, y=G-(r+1)*bh;
+    if(k<oldLaid) out.push(`<rect x="${x}" y="${y}" width="${bw-2}" height="${bh-2}" rx="2" fill="#e98a5f" stroke="#b3593a"/>`);
+    else if(k<laid) out.push(`<rect class="bk-new" style="animation-delay:${0.5+(k-oldLaid)*0.18}s" x="${x}" y="${y}" width="${bw-2}" height="${bh-2}" rx="2" fill="#ff7a00" stroke="#8a3d00" stroke-width="1.5"/>`);
+    else out.push(`<rect x="${x}" y="${y}" width="${bw-2}" height="${bh-2}" rx="2" fill="none" stroke="#9aa5b1" stroke-dasharray="3 3"/>`); }
+  out.push(`<text x="${bx+20}" y="${G-(Math.ceil(CITY_BRICKS/per))*bh-10}" font-size="30">🏗️</text>`);
+  const newL=Math.max(0,C1.lamps-C0.lamps); for(let i=0;i<Math.min(C1.lamps,6);i++){ const x=20+i*34; const isNew=i>=Math.min(C1.lamps,6)-newL; out.push(`<g class="${isNew?"bk-pop":""}" style="animation-delay:${isNew?1+i*0.2:0}s"><line x1="${x}" y1="${G+40}" x2="${x}" y2="${G+8}" stroke="#333" stroke-width="3"/><circle cx="${x}" cy="${G+6}" r="6" fill="#ffd400"/></g>`); }
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:380px" role="img" aria-label="word city being built">${out.join("")}</svg>`; }
+function cityLine(C0,C1){ const nh=C1.houses-C0.houses, nb=C1.B-C0.B, nl=C1.lamps-C0.lamps, nr=C1.seg-C0.seg;
+  return `${nb>0?`<div class="bnum">🧱 +${nb} brick${nb===1?"":"s"} for your Learning City</div>`:""}
+   ${nh>0?`<div style="font-size:1.3rem">🎉 <b>${nh===1?"A new house":nh+" new houses"}</b> in your Learning City! (${C1.houses} now)</div>`:""}
+   ${nl>0?`<div>💡 +${nl} street lamp${nl===1?"":"s"}</div>`:""}${nr>0?`<div>🛣️ +${nr} road piece${nr===1?"":"s"}</div>`:""}
+   <div>Next house: <b>${C1.B%CITY_BRICKS} / ${CITY_BRICKS}</b> bricks · ${CITY_BRICKS-C1.B%CITY_BRICKS} more to go</div>`; }
+
+/* ---------- remember what the world looked like when a quiz started ---------- */
+const _startQuiz117=startQuiz; startQuiz=function(o){ const r=_startQuiz117.apply(this,arguments); if(UI.quiz) UI.quiz.snap={br:skillBricks(), city:cityData()}; return r; };
+
+function buildPanel(Q){ if(!Q.snap) return ""; const br=skillBricks(); const ids=[...new Set(Q.results.map(r=>r.skill))].filter(id=>W_MATHS.includes(wSubj(id)) && (br[id]||0)>(Q.snap.br[id]||0));
+  const C1=cityData(), C0=Q.snap.city; let h="";
+  if(ids.length){ const id=ids.sort((a,b)=>(br[b]-(Q.snap.br[b]||0))-(br[a]-(Q.snap.br[a]||0)))[0];
+    h+=`<div class="buildpanel">${bigHouseSVG(id,Q.snap.br[id]||0,br[id])}${houseLine(id,Q.snap.br[id]||0,br[id])}${ids.slice(1).map(x=>`<div class="small">🧱 +${br[x]-(Q.snap.br[x]||0)} for ${SKILL[x].emo} ${esc(SKILL[x].kid)}</div>`).join("")}<button class="btn soft sm" style="margin-top:6px" onclick="UI.quiz=null;UI.tab='world';UI.sub.w='house';renderChild()">🏘️ See my neighbourhood</button></div>`;
+    const W=S.world||(S.world={}); W.last={kind:"house",id,B0:Q.snap.br[id]||0,B1:br[id],at:Date.now()}; }
+  if(C1.B>C0.B || C1.houses>C0.houses){ h+=`<div class="buildpanel">${cityBuildSVG(C0,C1)}${cityLine(C0,C1)}<button class="btn soft sm" style="margin-top:6px" onclick="UI.quiz=null;UI.tab='world';UI.sub.w='city';renderChild()">🏙️ See my city</button></div>`;
+    const W=S.world||(S.world={}); W.lastCity={C0:{B:C0.B,houses:C0.houses,lamps:C0.lamps},at:Date.now()}; if(!ids.length) W.last={kind:"city",at:Date.now()}; }
+  if(h) save(); return h; }
+
+const _renderQuizEnd117=renderQuizEnd; renderQuizEnd=function(v){ _renderQuizEnd117(v); const Q=UI.quiz; if(!Q) return;
+  // replace the old one-line note with the big building panel
+  v.querySelectorAll(".jfb").forEach(el=>{ if(/UI\.sub\.w=/.test(el.innerHTML) && /bricks|road|Word City|Learning City/.test(el.textContent)) el.remove(); });
+  const card=v.querySelector(".card"); const h=buildPanel(Q); if(!card || !h) return;
+  // put it high up, right under the score, so it is the first thing the child sees
+  const anchor=[...card.children].find(el=>/right first time/i.test(el.textContent) && el.children.length<4);
+  if(anchor) anchor.insertAdjacentHTML("afterend",h); else card.insertAdjacentHTML("beforeend",h); };
+
+/* ---------- a finished book: the new house pops into the street ---------- */
+const _sStories117=sStories; sStories=function(g){ _sStories117(g); const R=UI.sr; if(!R || R.stage!=="done") return; const card=g.querySelector(".card"); if(!card) return;
+  card.querySelectorAll(".jfb").forEach(el=>{ if(/A new house/.test(el.textContent)) el.remove(); });
+  const C1=cityData(); const C0=Object.assign({},C1,{houses:Math.max(0,C1.houses-1)});
+  card.insertAdjacentHTML("beforeend",`<div class="buildpanel">${cityBuildSVG(C0,C1)}<div style="font-size:1.3rem">📚 🎉 <b>Your book built a new house</b> in your Learning City! (${C1.houses} now)</div><button class="btn soft sm" style="margin-top:6px" onclick="UI.sr=null;UI.tab='world';UI.sub.w='city';renderChild()">🏙️ See my city</button></div>`); };
+
+/* ---------- My World: "Now building" at the top ---------- */
+const _cWorld117=cWorld; cWorld=function(v){ _cWorld117(v); const sub=UI.sub.w||"house"; const card=v.querySelector(".card"); if(!card) return; const W=S.world||{};
+  if(sub==="house"){ const N=hoodState(); let id=W.last&&W.last.kind==="house"&&SKILL[W.last.id]?W.last.id:(N.near?N.near.id:null); if(!id) return;
+    const B=skillBricks()[id]||0; const fresh=W.last&&W.last.id===id&&W.last.B1===B&&Date.now()-W.last.at<36e5; const B0=fresh?W.last.B0:B;
+    card.insertAdjacentHTML("beforebegin",`<div class="buildpanel" style="margin:0 0 12px"><div style="font-weight:800;font-size:1.2rem">🏗️ Now building</div>${bigHouseSVG(id,B0,B)}${fresh?houseLine(id,B0,B):houseLine(id,B,B).replace(/<div class="bnum">[\s\S]*?<\/div>/,"")}<div class="row" style="gap:8px;justify-content:center;margin-top:6px"><button class="btn pink sm" onclick="startQuiz({skills:['${id}'],n:${id==="m.plus"||id==="m.minus"?8:5},title:SKILL['${id}'].kid})">➕ Add more bricks</button></div></div>`); }
+  else { const C=cityData(); const L=W.lastCity; const fresh=L&&Date.now()-L.at<36e5; const C0=fresh?Object.assign({},C,L.C0):C;
+    card.insertAdjacentHTML("beforebegin",`<div class="buildpanel" style="margin:0 0 12px"><div style="font-weight:800;font-size:1.2rem">🏗️ Now building</div>${cityBuildSVG(C0,C)}${fresh?cityLine(C0,C):`<div>Next house: <b>${C.B%CITY_BRICKS} / ${CITY_BRICKS}</b> bricks</div>`}</div>`); } };
+
+Object.assign(VI,{"Now building":"Đang xây","New floor!":"Tầng mới!","See my neighbourhood":"Xem khu phố","See my city":"Xem thành phố","Add more bricks":"Thêm gạch nữa","This house is finished!":"Ngôi nhà đã xây xong!","The foundation is finished!":"Xong phần móng rồi!","Your book built a new house":"Cuốn sách của con đã xây một ngôi nhà mới","in your Learning City!":"trong Thành phố Học tập!"});
+VI_RX.push([/^🧱 \+(\d+) bricks? for the (.*) house$/,"🧱 +$1 viên gạch cho nhà $2"],[/^🧱 \+(\d+) bricks? for your Learning City$/,"🧱 +$1 viên gạch cho Thành phố Học tập"],[/^(.*): (\d+) \/ (\d+) bricks · (\d+) more to go$/,"$1: $2 / $3 viên gạch · còn $4 viên"],
+ [/^Next house: (\d+) \/ (\d+) bricks · (\d+) more to go$/,"Nhà tiếp theo: $1 / $2 viên gạch · còn $3 viên"],[/^Next house: (\d+) \/ (\d+) bricks$/,"Nhà tiếp theo: $1 / $2 viên gạch"],[/^💡 \+(\d+) street lamps?$/,"💡 +$1 đèn đường"],[/^🛣️ \+(\d+) road pieces?$/,"🛣️ +$1 đoạn đường"]);
+</script>
+<script>
+/* =====================================================================================
+   V1.17 — HISTORY, EASY TO FIND AND MUCH RICHER (England KS1 history)
+   - Practice has its own "📜 History" button: the timeline, every history story, and quizzes.
+   - 7 stories became 24: events beyond living memory, people who changed the world, and
+     changes within living memory (homes, school, seaside, transport, phones).
+   - New question kinds: "which came first?", "how long ago?", old-or-new objects, time words.
+   ===================================================================================== */
+HISTORY.push(
+ {id:"hastings", skill:"h.events", emo:"⚔️", title:"1066: the Battle of Hastings", year:1066, noTL:true, text:["In 1066, Harold was the King of England.","William, a duke from Normandy in France, said that he should be king instead.","William sailed across the sea with his army, and the two armies fought near Hastings.","King Harold was killed and William won. People called him William the Conqueror.","William built strong castles, like the Tower of London. The Bayeux Tapestry is a very long piece of cloth that tells the story in pictures."],
+  qs:[["In which year was the Battle of Hastings?","1066",["1966","1666"]],["Who won the Battle of Hastings?","William the Conqueror",["King Harold","Guy Fawkes"]],["Where did William come from?","Normandy in France",["Scotland","America"]],["What tells the story of the battle in pictures?","The Bayeux Tapestry",["A newspaper","A television film"]],["Which castle did William build in London?","The Tower of London",["Buckingham Palace","Edinburgh Castle"]]]},
+ {id:"gunpowder", skill:"h.events", emo:"🎆", title:"The Gunpowder Plot", year:1605, text:["In 1605, James I was the King of England.","A group of men made a secret plan to blow up the Houses of Parliament while the king was inside.","They hid barrels of gunpowder in a cellar under the building.","On the night of 4 November, Guy Fawkes was caught guarding the gunpowder, and the plot failed.","Every year on 5 November, people in Britain remember it on Bonfire Night with bonfires and fireworks."],
+  qs:[["Who was caught guarding the gunpowder?","Guy Fawkes",["King James I","Samuel Pepys"]],["What did the plotters want to blow up?","The Houses of Parliament",["The Tower of London","A bakery on Pudding Lane"]],["Which king were they trying to kill?","King James I",["King Harold","Queen Victoria"]],["On which date is Bonfire Night?","5 November",["25 December","1 January"]],["In which year was the Gunpowder Plot?","1605",["1905","2005"]]]},
+ {id:"rocket", skill:"h.events", emo:"🚂", title:"Rocket and the first railways", year:1829, text:["Long ago, people travelled on foot, on horses, or in carts and coaches pulled by horses.","George Stephenson and his son Robert built a steam train called Rocket.","In 1829, Rocket won a competition to find the best engine for a new railway.","In 1830, the railway between Liverpool and Manchester opened. Trains carried people and goods much faster than horses.","Soon railways were built all over Britain, and people could visit the seaside for the day."],
+  qs:[["Who built the steam train called Rocket?","George and Robert Stephenson",["The Wright brothers","Tim Berners-Lee"]],["What made Rocket go?","Steam",["Electricity","Petrol"]],["How did most people travel before railways?","On foot or by horse",["By aeroplane","By car"]],["Which two cities did the early railway join?","Liverpool and Manchester",["London and Paris","Hastings and York"]],["In which year did Rocket win the competition?","1829",["1066","1969"]]]},
+ {id:"titanic", skill:"h.events", emo:"🚢", title:"The Titanic", year:1912, text:["The Titanic was the biggest ship in the world when it was built.","In April 1912, it sailed from Southampton in England towards New York in America.","Late at night on 14 April, the ship hit an iceberg in the cold Atlantic Ocean.","There were not enough lifeboats for everyone, and the ship sank. More than 1,500 people died.","After this, new rules said every ship must carry enough lifeboats for everybody on board."],
+  qs:[["What did the Titanic hit?","An iceberg",["A whale","Another ship"]],["Where did the Titanic start its journey?","Southampton",["New York","Pudding Lane"]],["Where was the Titanic going?","New York",["The Moon","Normandy"]],["Why did so many people die?","There were not enough lifeboats",["The ship was too small","It sank in a river"]],["In which year did the Titanic sink?","1912",["1066","2012"]]]},
+ {id:"grace", skill:"h.people", emo:"🚣", title:"Grace Darling", year:1838, text:["Grace Darling lived in a lighthouse on the Farne Islands, off the coast of Northumberland.","Her father was the lighthouse keeper.","In September 1838, during a terrible storm, a ship called the Forfarshire hit the rocks.","Grace saw people clinging to the rocks. She and her father rowed a small boat through the huge waves to save them.","They rescued nine people. Grace became famous all over Britain for her courage."],
+  qs:[["Where did Grace Darling live?","In a lighthouse",["In a castle","On a farm"]],["What did Grace and her father do?","Rowed a boat to rescue people",["Built a railway","Flew an aeroplane"]],["What was the weather like?","A terrible storm",["Hot and sunny","Snowy and calm"]],["How many people did they rescue?","Nine",["Ninety","One"]],["Why do we remember Grace Darling?","She was very brave",["She invented the web","She was a queen"]]]},
+ {id:"anning", skill:"h.people", emo:"🦕", title:"Mary Anning, fossil hunter", year:1811, text:["Mary Anning was born in 1799 in Lyme Regis, a town by the sea in Dorset.","She searched the cliffs and beaches for fossils, the remains of animals that lived millions of years ago.","When she was about 12, she and her brother found the skeleton of an ichthyosaur, a sea reptile that looked a bit like a dolphin.","Later she found a plesiosaur, a sea reptile with a very long neck.","At that time, many scientists would not let women join them, but today Mary Anning is remembered as a great scientist."],
+  qs:[["What did Mary Anning hunt for?","Fossils",["Gold","Seashells to sell as toys"]],["Where did Mary Anning live?","Lyme Regis, by the sea",["The Moon","New York"]],["What is a fossil?","The remains of a plant or animal from long ago",["A new toy","A kind of boat"]],["About how old was Mary when she found the ichthyosaur?","12",["2","60"]],["Why was life hard for Mary as a scientist?","Many scientists would not let women join them",["She could not swim","She lived in a lighthouse"]]]},
+ {id:"rosa", skill:"h.people", emo:"🚌", title:"Rosa Parks", year:1955, text:["Rosa Parks lived in Montgomery, Alabama, in the United States.","At that time, there were unfair rules that kept Black people and white people apart, even on buses.","In 1955, Rosa was told to give up her bus seat for a white passenger. She said no.","She was arrested. Many people then stopped riding the buses for more than a year.","In the end the unfair bus rules were changed. Rosa Parks is remembered for standing up for fairness."],
+  qs:[["What did Rosa Parks refuse to do?","Give up her seat on the bus",["Go to school","Pay for a ticket"]],["Where did Rosa Parks live?","Montgomery, in the United States",["London","Lyme Regis"]],["Why were the rules unfair?","They kept Black people and white people apart",["They made buses free","They said buses must be red"]],["What happened after Rosa was arrested?","Many people stopped riding the buses",["The buses got faster","Nothing changed"]],["Why do we remember Rosa Parks?","She stood up for fairness",["She found fossils","She flew to the Moon"]]]},
+ {id:"pankhurst", skill:"h.people", emo:"🗳️", title:"Emmeline Pankhurst and votes for women", year:1903, text:["Long ago in Britain, only men could vote to choose who ran the country.","Emmeline Pankhurst thought this was unfair. In 1903 she started a group to fight for women to vote.","Women who fought for the vote were called suffragettes. They marched, made speeches and held up banners.","In 1918, some women were allowed to vote for the first time.","In 1928, women could vote at the same age as men."],
+  qs:[["What did Emmeline Pankhurst fight for?","Votes for women",["Faster trains","More castles"]],["What were women who fought for the vote called?","Suffragettes",["Astronauts","Lighthouse keepers"]],["Long ago, who was allowed to vote?","Only men",["Only children","Everybody"]],["When could women vote at the same age as men?","1928",["1066","1666"]],["How did the suffragettes share their message?","Marches, speeches and banners",["Phone messages","Websites"]]]},
+ {id:"earhart", skill:"h.people", emo:"🛩️", title:"Amelia Earhart, pilot", year:1932, text:["Amelia Earhart was an American pilot who loved flying.","In 1932, she flew alone across the Atlantic Ocean, from America to Northern Ireland.","She was the first woman to do this, and the flight took about 15 hours.","She wanted to show that women could do anything men could do.","In 1937, she tried to fly all the way around the world, but her plane disappeared over the Pacific Ocean."],
+  qs:[["What was Amelia Earhart's job?","A pilot",["A nurse","A baker"]],["Which ocean did she fly across alone?","The Atlantic Ocean",["The Arctic Ocean","The river Thames"]],["What was special about her flight?","She was the first woman to fly across it alone",["She flew to the Moon","She flew a steam train"]],["What did she want to show?","Women could do anything men could do",["Planes are slow","Boats are better"]],["What happened on her flight around the world?","Her plane disappeared",["She landed on the Moon","She won a race"]]]},
+ {id:"brunel", skill:"h.people", emo:"🌉", title:"Isambard Kingdom Brunel, engineer", year:1838, text:["Isambard Kingdom Brunel was a famous British engineer. Engineers design and build things.","He built the Great Western Railway from London to Bristol.","He designed the Clifton Suspension Bridge, high above the river in Bristol.","He also built huge steam ships, like the SS Great Britain, which you can still visit in Bristol today.","People often saw him in a tall black top hat."],
+  qs:[["What was Brunel's job?","An engineer",["A pilot","A king"]],["Which bridge did Brunel design?","The Clifton Suspension Bridge",["Tower Bridge","The Golden Gate Bridge"]],["Which railway did Brunel build?","The Great Western Railway",["The Moon railway","The Titanic railway"]],["Which ship of his can you still visit in Bristol?","The SS Great Britain",["The Titanic","Apollo 11"]],["What did Brunel often wear?","A tall top hat",["A space suit","A crown"]]]},
+ {id:"elizabeth2", skill:"h.people", emo:"👑", title:"Queen Elizabeth II", year:1953, text:["Elizabeth became queen in 1952, when her father, King George VI, died. She was 25 years old.","Her coronation, when she was crowned, was in 1953. Many families watched it on television for the first time.","She was queen for 70 years, longer than any other British king or queen.","She met people from all over the world and visited many countries.","She died in 2022, and her son became King Charles III."],
+  qs:[["How long was Elizabeth II queen?","70 years",["7 years","700 years"]],["Who became king after Queen Elizabeth II?","King Charles III",["King Harold","King James I"]],["What did many families do for the first time in 1953?","Watched the coronation on television",["Flew in a plane","Went on a steam train"]],["What is a coronation?","When a king or queen is crowned",["A kind of fossil","A boat race"]],["Which queen was on the throne the longest?","Elizabeth II",["Elizabeth I","Victoria"]]]},
+ {id:"homes", skill:"h.chrono", emo:"🏠", title:"Homes: then and now", year:1920, noTL:true, text:["About 100 years ago, many homes had no electricity. People used candles and oil lamps for light.","Homes were heated by coal fires, and somebody had to carry the coal and clean out the ashes.","Clothes were washed by hand with a washboard and squeezed dry in a mangle.","Many houses had the toilet outside in the yard.","Today most homes have electric lights, central heating, washing machines and an indoor bathroom."],
+  qs:[["How did people light their homes 100 years ago?","Candles and oil lamps",["Electric lights","Phone screens"]],["How did people wash clothes long ago?","By hand with a washboard",["In a washing machine","At the launderette on the Moon"]],["Where was the toilet in many old houses?","Outside in the yard",["On the roof","In the kitchen"]],["What heated homes long ago?","Coal fires",["Central heating","Solar panels"]],["Which is from a modern home?","A washing machine",["A mangle","A washboard"]]]},
+ {id:"school", skill:"h.chrono", emo:"🏫", title:"School: then and now", year:1890, noTL:true, text:["In Victorian times, more than 100 years ago, classes could have 60 or more children.","Children wrote on small slates with chalk, so they could wipe their work off.","Teachers were very strict. Children sat in rows and had to be silent.","They chanted their times tables out loud again and again.","Today schools have computers, interactive whiteboards and smaller classes, and children often work in groups."],
+  qs:[["What did Victorian children write on?","Slates with chalk",["Tablets","Whiteboards"]],["What were Victorian teachers like?","Very strict",["Very silly","Not there at all"]],["How many children could be in a Victorian class?","60 or more",["5","2"]],["Which do schools have today?","Computers",["Slates only","No books"]],["How did Victorian children learn times tables?","They chanted them out loud",["They used an app","They watched videos"]]]},
+ {id:"seaside", skill:"h.chrono", emo:"🏖️", title:"Seaside holidays: then and now", year:1890, noTL:true, text:["In Victorian times, the new railways took families to the seaside for the very first time.","People wore swimming costumes that covered most of their body.","Some went into the sea from bathing machines: little huts on wheels pulled into the water.","Children enjoyed Punch and Judy shows, donkey rides and walks along the pier.","Today we still have donkey rides and piers, but many people fly abroad for holidays too."],
+  qs:[["How did Victorian families get to the seaside?","By train",["By aeroplane","By rocket"]],["What was a bathing machine?","A hut on wheels pulled into the sea",["A washing machine","A kind of boat engine"]],["What show did Victorian children watch at the seaside?","Punch and Judy",["Cartoons on TV","Films on a tablet"]],["What were Victorian swimming costumes like?","They covered most of the body",["They were very tiny","They were made of metal"]],["What can you still do at the seaside today, like long ago?","Ride a donkey",["Use a bathing machine","Write on a slate"]]]},
+ {id:"transport", skill:"h.chrono", emo:"🚲", title:"Getting about: then and now", year:1900, noTL:true, text:["Long ago, people walked or rode horses, and carts and coaches were pulled by horses.","Then came steam trains and bicycles.","About 120 years ago the first cars appeared on the roads. They were slow and noisy.","The first aeroplane flew in 1903. Today big planes carry hundreds of people across the world.","Now there are electric cars, buses and trains that do not need petrol."],
+  qs:[["What pulled carts and coaches long ago?","Horses",["Engines","Electric motors"]],["Which is the newest kind of transport?","An electric car",["A horse and cart","A steam train"]],["What were the first cars like?","Slow and noisy",["Very fast and silent","Able to fly"]],["Which came first?","The steam train",["The aeroplane","The electric car"]],["When did the first aeroplane fly?","1903",["1066","2020"]]]},
+ {id:"phones", skill:"h.chrono", emo:"☎️", title:"Talking to people far away: then and now", year:1950, noTL:true, text:["Long ago, the only way to talk to someone far away was to write a letter, and it could take days or weeks to arrive.","Later, people used telephones joined to the wall by a wire. Old phones had a dial you turned with your finger.","Many homes did not have a phone, so people used a phone box in the street.","Today we use mobile phones that fit in a pocket. We can send messages and photos in seconds and even see each other on video calls.","Your grandparents probably remember phone boxes and dial phones!"],
+  qs:[["How did people talk to someone far away long ago?","They wrote a letter",["They sent a video","They used a mobile"]],["What did old telephones have to choose a number?","A dial you turned",["A touch screen","A keyboard"]],["Where could people make a call if they had no phone at home?","A phone box in the street",["A lighthouse","A castle"]],["Which is newest?","A mobile phone",["A dial phone","A letter"]],["How long can a letter take?","Days or weeks",["One second","One minute"]]]}
+);
+TIMELINE.push(["William the Conqueror wins at Hastings",1066],["The Gunpowder Plot",1605],["Rocket wins the railway competition",1829],["Grace Darling's rescue",1838],["The Titanic sinks",1912],["Women vote at the same age as men",1928],["Queen Elizabeth II is crowned",1953],["Rosa Parks keeps her bus seat",1955]);
+
+/* time words and old-or-new objects */
+const H_WORDS=[["What does “past” mean?","Things that have already happened",["Things happening now","Things that will happen"]],["What does “present” mean?","What is happening now",["What happened long ago","What will happen next year"]],["What does “future” mean?","What has not happened yet",["What happened yesterday","What is happening now"]],["How many years are in a century?","100",["10","1,000"]],["How many years are in a decade?","10",["100","7"]],["What is “living memory”?","Things people alive today can remember",["Things nobody remembers","Things in the future"]],["Which is the longest time ago?","A hundred years ago",["Last week","Yesterday"]],["Which is the shortest time ago?","Yesterday",["Last year","When Grandma was little"]],["What is a timeline?","A line that shows when things happened, in order",["A washing line","A train line"]],["What do we call things left from long ago, like old coins and pots?","Artefacts",["Fossils","Futures"]]];
+const OLDNEW=[["A slate and chalk","A tablet"],["A candle","An electric lamp"],["A mangle","A washing machine"],["A dial telephone","A smartphone"],["A horse and cart","A car"],["A steam train","An electric train"],["A wooden spinning top","A video game"],["A letter","A text message"],["A coal fire","Central heating"],["A gramophone","A music app"],["A quill pen","A felt-tip pen"],["A film camera","A phone camera"]];
+function histExtraGen(d){ const r=RNG();
+  if(r<.3){ const [q,a,w]=pick(H_WORDS); return MC(q,a,w.map(x=>[x,"knowledge"]),{hint:"Think about time words.",explain:`${a}.`}); }
+  if(r<.6){ const [o,n]=pick(OLDNEW); const askOld=RNG()<.5; const other=pick(OLDNEW.filter(x=>x[0]!==o)); const opts=askOld?[[n,"knowledge"],[other[1],"knowledge"]]:[[o,"knowledge"],[other[0],"knowledge"]];
+    return MC(askOld?"Which one is from long ago?":"Which one is from today?", askOld?o:n, opts, {hint:"Which one would your grandparents' grandparents have used?", explain:`${o} is old. ${n} is from today.`}); }
+  const ev=shuffle(TIMELINE).slice(0,2); const s=ev.slice().sort((a,b)=>a[1]-b[1]); if(s[0][1]===s[1][1]) return histExtraGen(d);
+  if(d>=2 && RNG()<.5){ const e=s[0]; const ago=new Date().getFullYear()-e[1]; const r100=Math.round(ago/100)*100||ago; return MC(`About how long ago was this: ${e[0]}?`, r100<100?`About ${Math.round(ago/10)*10} years ago`:`About ${r100} years ago`, [[r100<100?`About ${Math.round(ago/10)*10+300} years ago`:`About ${r100+300} years ago`,"knowledge"],["About 10 years ago","knowledge"]].filter(x=>!x[0].startsWith(r100<100?`About ${Math.round(ago/10)*10} `:`About ${r100} `)), {hint:`It was in ${e[1]}. This year is ${new Date().getFullYear()}.`, explain:`${e[0]}: ${e[1]}, about ${ago} years ago.`}); }
+  return MC("Which happened first?", s[0][0], [[s[1][0],"knowledge"]], {hint:"Look at the timeline.", explain:`${s[0][0]} (${s[0][1]}) came before ${s[1][0]} (${s[1][1]}).`}); }
+{ const k=SKILL["h.chrono"]; if(k){ const g=k.gen; k.gen=function(d){ return RNG()<.45?histExtraGen(d):g.call(this,d); }; } }
+
+/* the timeline leaves out the "then and now" topics and anything before 1500 */
+timelineSVG=(function(orig){ return function(focus){ const keep=HISTORY.slice(); const shown=HISTORY.filter(h=>!h.noTL); HISTORY.length=0; HISTORY.push(...shown); try{ return orig(focus); } finally{ HISTORY.length=0; HISTORY.push(...keep); } }; })(timelineSVG);
+
+/* ---------- 📜 History in Practice ---------- */
+PRACTICE_GROUPS.splice(2,0,["History","📜",["__history"]]);
+const H_GROUPS=[["h.events","🔥","Long ago: big events"],["h.people","👑","People who changed the world"],["h.chrono","⏳","Then and now"]];
+const _cPractice117=cPractice; cPractice=function(v){ const g=UI.sub.pg; const G=g!==undefined?PRACTICE_GROUPS[g]:null;
+  if(!G || G[2][0]!=="__history") return _cPractice117(v);
+  if(UI.hs){ sHist(v); v.insertAdjacentHTML("afterbegin",`<button class="btn ghost sm" onclick="UI.hs=null;renderChild()">⬅ History</button>`); return; }
+  const read=new Set((S.historyRead||[]).map(r=>r.id));
+  v.innerHTML=`<button class="btn ghost sm" onclick="UI.sub.pg=undefined;renderChild()">⬅ Back</button><h1>📜 History</h1>
+   <div class="card">${timelineSVG()}</div>
+   <p class="muted" style="margin:10px 0">Read a story (or press 🔊 to hear it), then answer 3 questions. ✅ = read. Every history question also builds the 🏰 History Quarter in your City.</p>
+   ${H_GROUPS.map(([id,e,name])=>`<h2 style="margin:16px 0 6px">${e} ${name}</h2><div class="bigchoice">${HISTORY.filter(h=>h.skill===id).map(h=>`<button onclick="UI.hs='${h.id}';renderChild()"><span class="emo">${h.emo}</span>${esc(h.title)}<span class="small">${h.skill==="h.chrono"?"Then and now":h.year}${read.has(h.id)?" · ✅":""}</span></button>`).join("")}</div>`).join("")}
+   <h2 style="margin:16px 0 6px">❓ History quizzes</h2><div class="bigchoice">${H_GROUPS.map(([id])=>SKILL[id]?`<button onclick="startQuiz({skills:['${id}'],n:5,title:SKILL['${id}'].kid})"><span class="emo">${SKILL[id].emo}</span>${esc(SKILL[id].kid)}<span class="small">${levelStars(mastery(id).level)}</span></button>`:"").join("")}<button onclick="startQuiz({skills:['h.events','h.people','h.chrono'],n:6,title:'History mix'})"><span class="emo">🎲</span>History mix</button></div>
+   <p class="small muted" style="margin-top:12px">${read.size} of ${HISTORY.length} stories read.</p>`; };
+
+Object.assign(VI,{"History":"Lịch sử","Long ago: big events":"Ngày xưa: sự kiện lớn","People who changed the world":"Những người thay đổi thế giới","Then and now":"Xưa và nay","History quizzes":"Câu đố lịch sử","History mix":"Lịch sử tổng hợp",
+ "Read a story (or press 🔊 to hear it), then answer 3 questions. ✅ = read. Every history question also builds the 🏰 History Quarter in your City.":"Đọc một câu chuyện (hoặc bấm 🔊 để nghe), rồi trả lời 3 câu hỏi. ✅ = đã đọc. Mỗi câu hỏi lịch sử cũng xây Khu Lịch sử 🏰 trong Thành phố của con."});
+VI_RX.push([/^(\d+) of (\d+) stories read\.$/,"Đã đọc $1 / $2 câu chuyện."]);
+</script>
+<script>
+/* =====================================================================================
+   V1.17 — ONE BIG CITY, A DISTRICT FOR EVERY SUBJECT, DRAWN IN HALF-3D (isometric)
+   The parent's design: the child's world is one City. Every subject is a district (Maths
+   Town, English Town, Science Park, History Quarter …) and every skill is a house in its
+   district. A house grows floor by floor with the bricks earned on that skill (1 per
+   question, 2 if right first time); books read add bricks to the Reading house. Physics,
+   Chemistry and Biology are fenced plots that open at secondary school.
+   Drawn as light SVG (no 3-D library), so it stays smooth on a tablet and works offline.
+   ===================================================================================== */
+const DISTRICTS=[
+ {id:"maths",emo:"🔢",name:"Maths Town",col:"#f2a07b",test:k=>["maths","problem"].includes(k.subj)},
+ {id:"english",emo:"📖",name:"English Town",col:"#f7a1c4",test:k=>["phonics","writing","reading","speaking","communication"].includes(k.subj)},
+ {id:"science",emo:"🔬",name:"Science Park",col:"#7fdbda",test:k=>k.subj==="science"},
+ {id:"history",emo:"🏰",name:"History Quarter",col:"#d9b57a",test:k=>k.subj==="humanities"&&k.id.startsWith("h.")},
+ {id:"geo",emo:"🗺️",name:"Geography Harbour",col:"#8ec5ff",test:k=>k.subj==="humanities"&&!k.id.startsWith("h.")},
+ {id:"think",emo:"🧩",name:"Thinking Hill",col:"#c3a6ff",test:k=>["reasoning","critical","creativity","independent","research"].includes(k.subj)},
+ {id:"money",emo:"🪙",name:"Money Market",col:"#ffd166",test:k=>["finance","economics"].includes(k.subj)},
+ {id:"arts",emo:"🎨",name:"Arts Corner",col:"#ffb38a",test:k=>["music","art"].includes(k.subj)},
+ {id:"tech",emo:"💻",name:"Tech Hub",col:"#a0e7a0",test:k=>k.subj==="tech"},
+ {id:"physics",emo:"⚛️",name:"Physics Lab",locked:"Opens at secondary school"},
+ {id:"chem",emo:"⚗️",name:"Chemistry Lab",locked:"Opens at secondary school"},
+ {id:"bio",emo:"🧬",name:"Biology Garden",locked:"Opens at secondary school"}];
+function districtOf(id){ const k=SKILL[id]; if(!k) return null; return DISTRICTS.find(d=>d.test&&d.test(k))||null; }
+function allBricks(){ const o={}; for(const a of S.attempts){ if(!SKILL[a.skill]) continue; if(!["quiz","worksheet","app"].includes(a.src)) continue; o[a.skill]=(o[a.skill]||0)+1+((a.ok&&!a.helped)?1:0); }
+  const books=(S.readingSessions||[]).filter(r=>!r.coach).length; if(SKILL["e.read"]) o["e.read"]=(o["e.read"]||0)+books*6; return o; }
+function districtState(d, br){ br=br||allBricks(); if(d.locked) return {d, houses:[], floors:0, built:0, people:0, stars:0};
+  const houses=SKILLS.filter(k=>d.test(k)).map(k=>houseOf(k.id,br));
+  return {d, houses, floors:houses.reduce((x,h)=>x+h.floors,0), built:houses.filter(h=>h.started).length, people:houses.reduce((x,h)=>x+h.people,0), stars:houses.filter(h=>h.lv>=3&&h.started).length}; }
+
+/* ---------- isometric drawing helpers ---------- */
+function isoP(o,gx,gy,z){ return [o.ox+(gx-gy)*o.tw/2, o.oy+(gx+gy)*o.th/2-(z||0)]; }
+function isoPoly(pts,fill,stroke,extra){ return `<polygon points="${pts.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(" ")}" fill="${fill}" stroke="${stroke||"rgba(0,0,0,.35)"}" stroke-width="1" ${extra||""}/>`; }
+function shade(hex,f){ const n=parseInt(hex.slice(1),16); let r=n>>16,g=(n>>8)&255,b=n&255; r=Math.round(Math.min(255,r*f)); g=Math.round(Math.min(255,g*f)); b=Math.round(Math.min(255,b*f)); return "#"+((1<<24)+(r<<16)+(g<<8)+b).toString(16).slice(1); }
+function isoBox(o,gx,gy,w,d,z0,h,col,extra){ const A=[gx,gy],B=[gx+w,gy],C=[gx+w,gy+d],D=[gx,gy+d]; const P=(p,z)=>isoP(o,p[0],p[1],z);
+  return `<g ${extra||""}>${isoPoly([P(D,z0),P(C,z0),P(C,z0+h),P(D,z0+h)],shade(col,.82))}${isoPoly([P(B,z0),P(C,z0),P(C,z0+h),P(B,z0+h)],shade(col,.66))}${isoPoly([P(A,z0+h),P(B,z0+h),P(C,z0+h),P(D,z0+h)],shade(col,1.08))}</g>`; }
+function isoTile(o,gx,gy,w,d,col,stroke){ return isoPoly([isoP(o,gx,gy),isoP(o,gx+w,gy),isoP(o,gx+w,gy+d),isoP(o,gx,gy+d)],col,stroke||"none"); }
+function isoRoof(o,gx,gy,w,d,z,rh,col){ const ap=isoP(o,gx+w/2,gy+d/2,z+rh); const B=isoP(o,gx+w,gy,z),C=isoP(o,gx+w,gy+d,z),D=isoP(o,gx,gy+d,z);
+  return isoPoly([D,C,ap],shade(col,.9))+isoPoly([B,C,ap],shade(col,.72)); }
+/* one house: floors, windows (lit when the skill is known), the floor being built, roof, star */
+function isoHouse(o,gx,gy,h,col,fh){ const w=.62,d=.62,x=gx+.19,y=gy+.19; let s=""; let z=0;
+  if(!h.started){ // empty plot with a sign and a brick pile growing
+    s+=isoTile(o,x,y,w,d,"#d8c7a8","#b29c76");
+    if(h.B>0) s+=isoBox(o,x+.08,y+.08,.25,.25,0,Math.min(10,2+h.B*2),"#e98a5f");
+    const p=isoP(o,gx+.5,gy+.5,0); s+=`<text x="${p[0].toFixed(1)}" y="${(p[1]-8).toFixed(1)}" text-anchor="middle" font-size="${Math.round(fh*1.1)}">${SKILL[h.id]?SKILL[h.id].emo:"🏠"}</text>`; return s; }
+  s+=isoBox(o,x-.04,y-.04,w+.08,d+.08,0,3,"#9c8f84"); z=3; let lit=Math.min(h.floors*2, h.lv>=3?99:h.lv*2);
+  for(let f=0;f<h.floors;f++){ s+=isoBox(o,x,y,w,d,z,fh,col);
+    for(const u of [.18,.58]){ const on=lit-->0; const a=isoP(o,x+u*w,y+d,z+fh*.3), b=isoP(o,x+(u+.22)*w,y+d,z+fh*.3), c=isoP(o,x+(u+.22)*w,y+d,z+fh*.75), e=isoP(o,x+u*w,y+d,z+fh*.75); s+=isoPoly([a,b,c,e],on?"#ffe066":"#e8f4ff","#555"); }
+    const a=isoP(o,x+w,y+d*.35,z+fh*.3), b=isoP(o,x+w,y+d*.6,z+fh*.3), c=isoP(o,x+w,y+d*.6,z+fh*.75), e=isoP(o,x+w,y+d*.35,z+fh*.75); s+=isoPoly([a,b,c,e],lit>0?"#ffe066":"#d6e9fb","#555");
+    if(f===0){ const a=isoP(o,x+w*.42,y+d,z), b=isoP(o,x+w*.6,y+d,z), c=isoP(o,x+w*.6,y+d,z+fh*.8), e=isoP(o,x+w*.42,y+d,z+fh*.8); s+=isoPoly([a,b,c,e],"#6b4226"); }
+    z+=fh; }
+  if(h.next){ const hh=Math.max(2,fh*h.prog); s+=isoBox(o,x,y,w,d,z,hh,"#e98a5f"); z+=hh; const p=isoP(o,x+w,y,z); s+=`<text x="${(p[0]+2).toFixed(1)}" y="${(p[1]-2).toFixed(1)}" font-size="${Math.round(fh*.9)}">🏗️</text>`; }
+  else s+=isoRoof(o,x-.04,y-.04,w+.08,d+.08,z,fh*.9,"#d9534f");
+  if(h.lv>=3){ const p=isoP(o,gx+.5,gy+.5,z+fh*1.1); s+=`<text x="${p[0].toFixed(1)}" y="${p[1].toFixed(1)}" text-anchor="middle" font-size="${Math.round(fh*.9)}">⭐</text>`; }
+  for(let k=0;k<h.people;k++){ const p=isoP(o,gx+.95,gy+.35+k*.22,0); s+=`<text x="${p[0].toFixed(1)}" y="${p[1].toFixed(1)}" font-size="${Math.round(fh*.75)}">${["🧒","👩","👨"][k]}</text>`; }
+  return s; }
+function isoTree(o,gx,gy,fh){ const p=isoP(o,gx,gy,0); return `<text x="${p[0].toFixed(1)}" y="${p[1].toFixed(1)}" text-anchor="middle" font-size="${Math.round(fh*1.6)}">${(gx*7+gy*3)%2?"🌳":"🌲"}</text>`; }
+/* blocks = [{emo,name,col,houses,locked}] laid out in rows, with roads between them */
+function isoMapSVG(blocks, opt){ opt=opt||{}; const per=opt.per||3, hc=opt.houseCols||4, tw=opt.tw||64, th=tw/2, fh=opt.fh||16;
+  const L=blocks.map(b=>{ const n=Math.max(1,b.houses.length); const c=Math.min(hc,n); return {b, w:(b.locked?3:c)+1, d:(b.locked?2:Math.ceil(n/c))+1.4}; });
+  const rows=[]; for(let i=0;i<L.length;i+=per) rows.push(L.slice(i,i+per));
+  const colW=[]; rows.forEach(r=>r.forEach((l,i)=>colW[i]=Math.max(colW[i]||0,l.w)));
+  let gy=0; const placed=[]; rows.forEach(r=>{ const rd=Math.max(...r.map(l=>l.d)); let gx=0; r.forEach((l,i)=>{ placed.push(Object.assign(l,{gx:gx+1,gy:gy+1,rd})); gx+=colW[i]+1; }); gy+=rd+1; });
+  const GW=colW.reduce((a,b)=>a+b+1,0)+1, GD=gy+1;
+  const mf=Math.max(1,...blocks.flatMap(b=>b.houses.map(h=>h.floors+(h.next?1:0)))); const maxH=fh*(mf+2.5)+20; const o={tw,th,ox:GD*tw/2+10,oy:maxH+10};
+  const out=[]; out.push(isoTile(o,0,0,GW,GD,"#8a8f99")); // the city's roads
+  for(const p of placed){ const b=p.b; out.push(isoTile(o,p.gx-.15,p.gy-.15,p.w-.7,p.rd-.7, b.locked?"#cfcfcf":"#a6dd8f", b.locked?"#9a9a9a":"#86c06c")); }
+  // road markings
+  for(let x=0;x<GW;x+=.6) for(const rg of [0]) {}
+  const items=[]; // painter's order: back to front
+  for(const p of placed){ const b=p.b;
+    if(b.locked){ for(let k=0;k<6;k++) items.push({k:p.gx+p.gy+k*.3, s:isoBox(o,p.gx+k*.45,p.gy+p.rd-1.05,.08,.08,0,14,"#8d6e4f")});
+      const q=isoP(o,p.gx+(p.w-.8)/2,p.gy+(p.rd-.8)/2,30); items.push({k:p.gx+p.gy+p.rd+5,s:`<text x="${q[0].toFixed(1)}" y="${q[1].toFixed(1)}" text-anchor="middle" font-size="${fh*2}">${b.emo}</text><text x="${q[0].toFixed(1)}" y="${(q[1]+fh*1.4).toFixed(1)}" text-anchor="middle" font-size="${fh*1.3}">🔒</text>`}); continue; }
+    const n=b.houses.length, c=Math.min(hc,Math.max(1,n));
+    b.houses.forEach((h,i)=>{ const hx=p.gx+(i%c), hy=p.gy+Math.floor(i/c); items.push({k:hx+hy, s:isoHouse(o,hx,hy,h,b.col,fh)}); });
+    const fl=b.houses.reduce((x,h)=>x+h.floors,0); for(let t=0;t<Math.min(3,Math.floor(fl/5));t++) items.push({k:p.gx+p.w+p.gy+t, s:isoTree(o,p.gx+p.w-1.25,p.gy+.4+t*.8,fh)}); }
+  items.sort((a,b)=>a.k-b.k); out.push(...items.map(i=>i.s));
+  for(const p of placed){ const b=p.b; const q=isoP(o,p.gx+(p.w-.7)/2+.35,p.gy+p.rd-.5,0); const label=`${b.emo} ${b.name}`; const wpx=label.length*fh*.62+16;
+    out.push(`<g ${opt.click?`onclick="${opt.click(b)}" style="cursor:pointer"`:""}><rect x="${(q[0]-wpx/2).toFixed(1)}" y="${(q[1]+4).toFixed(1)}" width="${wpx.toFixed(1)}" height="${fh*1.6}" rx="${fh*.8}" fill="#fff" stroke="#2b2340" stroke-width="1.5" opacity=".95"/><text x="${q[0].toFixed(1)}" y="${(q[1]+4+fh*1.15).toFixed(1)}" text-anchor="middle" font-size="${fh}" font-weight="800" fill="#2b2340">${esc(label)}</text></g>`); }
+  const VW=(GW+GD)*tw/2+20, VH=(GW+GD)*th/2+maxH+20+fh*2;
+  return `<svg viewBox="0 0 ${VW.toFixed(0)} ${VH.toFixed(0)}" style="width:100%;border-radius:20px;background:linear-gradient(#cfeaff,#eef8ff)" role="img" aria-label="${esc(opt.label||"My City")}">${out.join("")}</svg>`; }
+
+function cityBlocks(br){ br=br||allBricks(); return DISTRICTS.map(d=>{ const st=districtState(d,br); return {id:d.id, emo:d.emo, name:d.name, col:d.col||"#ccc", houses:st.houses, locked:d.locked}; }); }
+function mathsTownBlocks(){ const br=allBricks(); const cl=["#f7a1c4","#8ec5ff","#ffd166","#a0e7a0","#c3a6ff","#ffb38a","#7fdbda"]; return mathAreas().map((a,i)=>({id:a[0], emo:a[1], name:a[2], col:cl[i%cl.length], houses:a[3].map(id=>houseOf(id,br))})); }
+
+/* ---------- the big house in half-3D: one slot per brick on top of the house ---------- */
+bigHouseSVG=function(id, B0, B1){ const h=houseOf(id,{[id]:B1}), h0=houseOf(id,{[id]:B0}); const d=districtOf(id); const col=d&&d.col?d.col:"#f7a1c4";
+  const tw=200, fh=34, o={tw,th:tw/2,ox:200,oy:fh*9+70}; const w=.8,x=.1,y=.1; const out=[]; let z=0;
+  out.push(isoTile(o,-.4,-.4,1.8,1.8,"#a6dd8f","#86c06c"));
+  if(h.started){ out.push(isoBox(o,x-.04,y-.04,w+.08,w+.08,0,8,"#9c8f84",!h0.started?`class="bk-pop" style="animation-delay:.3s"`:"")); z=8;
+    for(let f=0;f<h.floors;f++){ const isNew=f>=h0.floors; let g=isoBox(o,x,y,w,w,z,fh,col);
+      for(const u of [.12,.42,.72]){ const on=h.lv>=2||f<h.lv; const a=isoP(o,x+u*w,y+w,z+fh*.25), b=isoP(o,x+(u+.16)*w,y+w,z+fh*.25), c=isoP(o,x+(u+.16)*w,y+w,z+fh*.75), e=isoP(o,x+u*w,y+w,z+fh*.75); g+=isoPoly([a,b,c,e],on?"#ffe066":"#e8f4ff","#555"); }
+      if(f===0){ const a=isoP(o,x+w*.75,y+w,z), b=isoP(o,x+w*.9,y+w,z), c=isoP(o,x+w*.9,y+w,z+fh*.8), e=isoP(o,x+w*.75,y+w,z+fh*.8); g+=isoPoly([a,b,c,e],"#6b4226"); }
+      out.push(`<g class="${isNew?"bk-pop":""}" style="animation-delay:${isNew?0.3+(f-h0.floors)*0.4:0}s">${g}</g>`); z+=fh; } }
+  if(h.next){ const prevT=h.started?FLOOR_AT[h.floors]:0, slots=h.next-prevT, laid=B1-prevT, old=Math.max(0,Math.min(laid,B0-prevT));
+    const cols=Math.min(10,slots), rows=Math.ceil(slots/cols); const cw=w/cols, cd=w/rows;
+    const cells=[]; for(let k=0;k<slots;k++){ const c=k%cols, r=rows-1-Math.floor(k/cols); cells.push({k,c,r}); }
+    cells.sort((a,b)=>(a.c+a.r)-(b.c+b.r)).forEach(({k,c,r})=>{ const gx=x+c*cw+cw*.08, gy=y+r*cd+cd*.08;
+      if(k<old) out.push(isoBox(o,gx,gy,cw*.84,cd*.84,z,7,"#e98a5f"));
+      else if(k<laid) out.push(isoBox(o,gx,gy,cw*.84,cd*.84,z,7,"#ff7a00",`class="bk-new" style="animation-delay:${(0.4+(k-old)*0.15).toFixed(2)}s"`));
+      else out.push(isoTile(o,gx,gy,cw*.84,cd*.84,"rgba(255,255,255,.55)","#9aa5b1")); });
+    const p=isoP(o,x+w,y,z+30); out.push(`<text x="${p[0]}" y="${p[1]}" font-size="40">🏗️</text>`); }
+  else if(h.floors>=1) out.push(isoRoof(o,x-.04,y-.04,w+.08,w+.08,z,fh*1.1,"#d9534f"));
+  if(h.lv>=3){ const p=isoP(o,.5,.5,z+fh*1.6); out.push(`<text x="${p[0]}" y="${p[1]}" text-anchor="middle" font-size="30">⭐</text>`); }
+  const lab=isoP(o,.5,1.2,0); out.push(`<text x="${lab[0]}" y="${lab[1]+28}" text-anchor="middle" font-size="26">${SKILL[id].emo}</text>`);
+  const top=o.oy-z-fh*2.2-40; const H=o.oy+tw/2*1.4+40-Math.max(0,top);
+  return `<svg viewBox="0 ${Math.max(0,top).toFixed(0)} 400 ${H.toFixed(0)}" style="width:100%;max-width:340px" role="img" aria-label="house being built">${out.join("")}</svg>`; };
+houseLine=(function(orig){ return function(id,B0,B1){ const d=districtOf(id); return orig(id,B0,B1).replace(" house</div>",` house${d?` in ${d.emo} ${esc(d.name)}`:""}</div>`); }; })(houseLine);
+
+/* ---------- after a quiz: the house that grew most, for any subject ---------- */
+const _startQuiz117b=startQuiz; startQuiz=function(o){ const r=_startQuiz117b.apply(this,arguments); if(UI.quiz) UI.quiz.snap.abr=allBricks(); return r; };
+buildPanel=function(Q){ if(!Q.snap||!Q.snap.abr) return ""; const br=allBricks(), b0=Q.snap.abr; const ids=[...new Set(Q.results.map(r=>r.skill))].filter(id=>(br[id]||0)>(b0[id]||0)); if(!ids.length) return "";
+  const id=ids.sort((a,b)=>(br[b]-(b0[b]||0))-(br[a]-(b0[a]||0)))[0]; const d=districtOf(id);
+  const W=S.world||(S.world={}); W.last={kind:"house",id,B0:b0[id]||0,B1:br[id],at:Date.now()}; save();
+  return `<div class="buildpanel">${bigHouseSVG(id,b0[id]||0,br[id])}${houseLine(id,b0[id]||0,br[id])}${ids.slice(1).map(x=>`<div class="small">🧱 +${br[x]-(b0[x]||0)} for ${SKILL[x].emo} ${esc(SKILL[x].kid)}</div>`).join("")}<button class="btn soft sm" style="margin-top:6px" onclick="UI.quiz=null;UI.tab='world';UI.sub.w='${d?"d:"+d.id:"city"}';renderChild()">🏙️ See it in my City</button></div>`; };
+const _sStories117b=sStories; sStories=function(g){ _sStories117b(g); const R=UI.sr; if(!R || R.stage!=="done" || !SKILL["e.read"]) return; const card=g.querySelector(".card"); if(!card) return;
+  card.querySelectorAll(".buildpanel").forEach(el=>el.remove()); const B1=allBricks()["e.read"]||0, B0=Math.max(0,B1-6);
+  const W=S.world||(S.world={}); if(!W.last||W.last.id!=="e.read"||W.last.B1!==B1){ W.last={kind:"house",id:"e.read",B0,B1,at:Date.now()}; save(); }
+  card.insertAdjacentHTML("beforeend",`<div class="buildpanel">${bigHouseSVG("e.read",B0,B1)}<div class="bnum">📚 Your book added 6 bricks to the ${SKILL["e.read"].emo} ${esc(SKILL["e.read"].kid)} house in 📖 English Town!</div>${houseLine("e.read",B0,B1).replace(/<div class="bnum">[\s\S]*?<\/div>/,"")}<button class="btn soft sm" style="margin-top:6px" onclick="UI.sr=null;UI.tab='world';UI.sub.w='d:english';renderChild()">🏙️ See it in my City</button></div>`); };
+
+/* ---------- My City (the "My world" tab) ---------- */
+function nowBuildingPanel(){ const W=S.world||{}; let id=W.last&&SKILL[W.last.id]?W.last.id:null; const br=allBricks();
+  if(!id){ const all=DISTRICTS.filter(d=>!d.locked).flatMap(d=>districtState(d,br).houses).filter(h=>h.next&&h.B>0).sort((a,b)=>(a.next-a.B)-(b.next-b.B)); if(all[0]) id=all[0].id; }
+  if(!id) return ""; const B=br[id]||0; const fresh=W.last&&W.last.id===id&&W.last.B1===B&&Date.now()-W.last.at<36e5; const B0=fresh?W.last.B0:B;
+  return `<div class="buildpanel" style="margin:0 0 12px"><div style="font-weight:800;font-size:1.2rem">🏗️ Now building</div>${bigHouseSVG(id,B0,B)}${fresh?houseLine(id,B0,B):houseLine(id,B,B).replace(/<div class="bnum">[\s\S]*?<\/div>/,"")}<button class="btn pink sm" style="margin-top:6px" onclick="startQuiz({skills:['${id}'],n:${id==="m.plus"||id==="m.minus"?8:5},title:SKILL['${id}'].kid})">➕ Add more bricks</button></div>`; }
+function skillRows(houses){ return houses.map(h=>{ const k=SKILL[h.id]; const can=!!k.gen; return `<div class="row" style="gap:8px;align-items:center;margin:4px 0"><button class="btn soft sm" style="min-width:200px;justify-content:flex-start" ${can?`onclick="startQuiz({skills:['${h.id}'],n:${h.id==="m.plus"||h.id==="m.minus"?8:5},title:SKILL['${h.id}'].kid})"`:"disabled"}>${k.emo} ${esc(k.kid)}</button><span class="small">${h.started?`🏢 ${h.floors}`:"🚧"}${h.lv>=3&&h.started?" ⭐":""}</span><div style="flex:1;min-width:60px">${wBar(h.prog,"#e98a5f")}</div></div>`; }).join(""); }
+cWorld=function(v){ let sub=UI.sub.w||"city"; if(sub==="house") sub="d:maths"; const br=allBricks();
+  if(sub.startsWith("d:")){ const d=DISTRICTS.find(x=>x.id===sub.slice(2)); if(d && !d.locked){ const st=districtState(d,br);
+      const map=d.id==="maths"?isoMapSVG(mathsTownBlocks(),{per:3,houseCols:3,tw:60,fh:15,label:d.name}):isoMapSVG([{emo:d.emo,name:d.name,col:d.col,houses:st.houses}],{per:1,houseCols:5,tw:80,fh:20,label:d.name});
+      v.innerHTML=`<button class="btn ghost sm" onclick="UI.sub.w='city';renderChild()">⬅ My City</button><h1>${d.emo} ${esc(d.name)}</h1><div class="card" style="padding:8px">${map}</div>
+       <div class="card" style="margin-top:12px"><p style="font-size:1.15rem;margin:0 0 8px">🏠 ${st.built} of ${st.houses.length} houses started · 🏢 ${st.floors} floors · ⭐ ${st.stars} secure · 👨‍👩‍👧 ${st.people} people</p>
+       <p class="small muted">Every skill is a house. Every question = 1 brick, right first time = 2 bricks.${d.id==="english"?" Every book you read = 6 bricks for the Reading house.":""} Windows light up 💡 when you know the skill, and a ⭐ appears when it is secure.</p>${skillRows(st.houses)}</div>`; return; } sub="city"; }
+  const blocks=cityBlocks(br); const sts=DISTRICTS.filter(d=>!d.locked).map(d=>districtState(d,br));
+  const tot={houses:sts.reduce((a,s)=>a+s.built,0), all:sts.reduce((a,s)=>a+s.houses.length,0), floors:sts.reduce((a,s)=>a+s.floors,0), people:sts.reduce((a,s)=>a+s.people,0), stars:sts.reduce((a,s)=>a+s.stars,0)};
+  v.innerHTML=`<h1>🏙️ My City</h1>${nowBuildingPanel()}<div class="card" style="padding:8px">${isoMapSVG(blocks,{per:3,houseCols:4,tw:56,fh:14,click:b=>b.locked?"":`UI.sub.w='d:${b.id}';renderChild()`})}</div>
+   <div class="card" style="margin-top:12px"><p style="font-size:1.15rem;margin:0 0 8px">🏠 ${tot.houses} of ${tot.all} houses started · 🏢 ${tot.floors} floors · ⭐ ${tot.stars} secure · 👨‍👩‍👧 ${tot.people} people live here</p>
+   <p class="small muted">Each subject is a district, and each skill is a house in it. Tap a district to see it up close. Physics, Chemistry and Biology open when you go to secondary school.</p>
+   <div class="bigchoice" style="margin-top:8px">${DISTRICTS.map((d,i)=>{ if(d.locked) return `<button disabled style="opacity:.55"><span class="emo">${d.emo}</span>${esc(d.name)}<span class="small">🔒 ${esc(d.locked)}</span></button>`; const s=sts.find(x=>x.d===d); return `<button onclick="UI.sub.w='d:${d.id}';renderChild()"><span class="emo">${d.emo}</span>${esc(d.name)}<span class="small">🏠 ${s.built}/${s.houses.length} · 🏢 ${s.floors}</span></button>`; }).join("")}</div></div>`; };
+CHILD_TABS.forEach(t=>{ if(t[0]==="world"){ t[1]="🏙️"; t[2]="My City"; } });
+const _renderChild117=renderChild; renderChild=function(){ const r=_renderChild117.apply(this,arguments); if(UI.tab==="world") $$("#child .childnav button").forEach(b=>b.classList.toggle("on", b.getAttribute("aria-label")==="My City")); return r; };
+
+Object.assign(VI,{"My City":"Thành phố của con","Maths Town":"Thị trấn Toán","English Town":"Thị trấn Tiếng Anh","Science Park":"Công viên Khoa học","History Quarter":"Khu Lịch sử","Geography Harbour":"Bến cảng Địa lý","Thinking Hill":"Đồi Tư duy","Money Market":"Chợ Tiền","Arts Corner":"Góc Nghệ thuật","Tech Hub":"Khu Công nghệ","Physics Lab":"Phòng thí nghiệm Vật lý","Chemistry Lab":"Phòng thí nghiệm Hóa học","Biology Garden":"Vườn Sinh học","Opens at secondary school":"Mở khi lên cấp 2","See it in my City":"Xem trong Thành phố","My City":"Thành phố của con",
+ "Each subject is a district, and each skill is a house in it. Tap a district to see it up close. Physics, Chemistry and Biology open when you go to secondary school.":"Mỗi môn học là một khu, mỗi kỹ năng là một ngôi nhà trong khu đó. Bấm vào một khu để xem gần. Vật lý, Hóa học và Sinh học sẽ mở khi con lên cấp 2."});
+VI_RX.push([/^🏠 (\d+) of (\d+) houses started · 🏢 (\d+) floors · ⭐ (\d+) secure · 👨‍👩‍👧 (\d+) people(?: live here)?$/,"🏠 $1 / $2 nhà đã khởi công · 🏢 $3 tầng · ⭐ $4 vững · 👨‍👩‍👧 $5 người"],[/^📚 Your book added 6 bricks to the (.*) house in 📖 English Town!$/,"📚 Cuốn sách của con thêm 6 viên gạch cho nhà $1 ở Thị trấn Tiếng Anh!"],[/^🧱 \+(\d+) bricks? for the (.*) house in (.*)$/,"🧱 +$1 viên gạch cho nhà $2 ở $3"]);
+</script>
+<script>
 "use strict";
 /* =====================================================================================
    Guide, architecture, test report (Section 25) — shown in Parent → Guide & Test Report.
@@ -6074,7 +6406,7 @@ VI_RX.push([/^Step (\d+) \/ (\d+)$/,"Bậc $1 / $2"],[/^Step (\d+) of (\d+): (.*
 const TEST_RESULTS = /*TEST_RESULTS*/[];
 function pGuide(m){
   const T=(t,b)=>`<div class="card" style="margin-bottom:14px"><h3>${t}</h3>${b}</div>`;
-  m.innerHTML=H("❓ Guide, Architecture & Test Report", `Magnolia Learning Deck V${APP_VERSION} — single self-contained HTML file, offline-first prototype.`)+
+  m.innerHTML=H("❓ Guide, Architecture & Test Report", `Magnolia Learning World V${APP_VERSION} — single self-contained HTML file, offline-first prototype.`)+
   T("1. Architecture overview", `<p class="small">One HTML file containing CSS and plain JavaScript, no libraries. Logical modules (search the source for the banners):</p><table class="small">${[
     ["Student application","[CHILD-UI] Today, My week, Practice, Garden, Me"],["Reading Garden","[READING] + gardenSVG / journal / library — same state as everything else"],["Parent Control Centre","[PARENT-UI] 17 sections behind a demonstration PIN"],
     ["Curriculum database","[CURRICULUM] SKILLS, SUBJECTS, SKILL_MAPS, ROADMAP, YEAR_PLAN, SOURCES"],["Student learning profile","state.profile (+ derived evidence)"],["Assessment database","state.attempts (quiz, worksheet, parent observation) with evidence type + error type"],
