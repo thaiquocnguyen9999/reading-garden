@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Magnolia">
 <meta name="theme-color" content="#fbf6f1">
-<title>Magnolia Learning Deck V1.15.1</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2b2340">
+<title>Magnolia Learning Deck V1.15.2</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2b2340">
 <!--
   MAGNOLIA LEARNING DECK V1.1  —  single-file, offline-first prototype.
   No external libraries, fonts, CDNs or APIs. Everything below is HTML, CSS and plain JavaScript.
@@ -221,7 +221,7 @@ details>summary{cursor:pointer;font-weight:700}
    No real names, schools or personal details. Dated history is generated relative to
    the day the app is first opened, so the sample always looks "current".
    ===================================================================================== */
-const APP_VERSION = "1.15.1";
+const APP_VERSION = "1.15.2";
 const VERIFIED_ON = "2026-12-18"; // date the web sources marked "verified" were checked while building V1.0
 
 const SOURCES = {
@@ -431,7 +431,7 @@ const ERR = {
 function MC(q, ans, wrong, extra={}){
   const seen = new Set([String(ans)]); const opts=[{t:String(ans),ok:true}];
   for(const [t,e] of wrong){ const s=String(t); if(!seen.has(s) && opts.length<4){ seen.add(s); opts.push({t:s,err:e||"knowledge"}); } }
-  let k=1; while(opts.length<3){ const s=String((Number(ans)||0)+k+2); if(!seen.has(s)){seen.add(s);opts.push({t:s,err:"careless"});} k++; }
+  let k=1; while(opts.length<3 && /^\d+$/.test(String(ans))){ const s=String((Number(ans)||0)+k+2); if(!seen.has(s)){seen.add(s);opts.push({t:s,err:"careless"});} k++; }
   return Object.assign({q, ans:String(ans), opts:shuffle(opts)}, extra);
 }
 /* ---------- tiny SVG visual builders for 6-year-olds ---------- */
@@ -521,7 +521,7 @@ const SKILLS = [
    methods:["Shape hunt around the house","Making shapes with straws","Sorting cards"], prereq:[],
    gen(d){ const S=[["triangle",3],["square",4],["pentagon",5],["hexagon",6],["octagon",8]]; const [n,k]=pick(S);
      if(d===1) return MC(`What is this shape called?`, n, S.filter(x=>x[0]!==n).slice(0,3).map(x=>[x[0],"knowledge"]), {visual:V.poly(k), hint:"Count the sides.", explain:`It has ${k} sides, so it is a ${n}.`});
-     if(d===2) return MC(`How many sides does a ${n} have?`, k, [[k+1,"careless"],[k-1,"careless"],[k*2,"knowledge"]], {hint:"Imagine drawing it.", explain:`A ${n} has ${k} straight sides.`});
+     if(d===2) return MC(`How many sides does ${/^[aeiou]/.test(n)?"an":"a"} ${n} have?`, k, [[k+1,"careless"],[k-1,"careless"],[k*2,"knowledge"]], {hint:"Imagine drawing it.", explain:`${/^[aeiou]/.test(n)?"An":"A"} ${n} has ${k} straight sides.`});
      return MC(`A shape has 6 vertices (corners). How many sides does it have?`, 6, [[5,"apply"],[12,"method"],[4,"careless"]], {unfamiliar:true, hint:"Draw it and count.", explain:"A 2-D shape with straight sides has the same number of sides as vertices."}); }},
   {id:"m.time", subj:"maths", title:"Telling the time to 5 minutes", kid:"Clocks", emo:"⏰", term:"sum", src:"NC_MATHS",
    obj:"Tell and write the time to five minutes, including quarter past/to the hour and draw the hands on a clock face to show these times.", method:"Real analogue clock, routines", outcome:"Reads analogue clocks to five minutes.",
@@ -547,7 +547,7 @@ const SKILLS = [
   {id:"e.phonics", subj:"phonics", title:"Phonics: alternative spellings", kid:"Sound spelling", emo:"🔤", term:"aut", src:"NC_ENGLISH",
    obj:"Read accurately by blending the sounds in words that contain the graphemes taught so far, especially recognising alternative sounds for graphemes.", method:"School's validated systematic synthetic phonics programme (name not yet provided)", outcome:"Chooses the correct grapheme for common words.",
    methods:["Sound buttons and sound mats","Word sorts by grapheme","Magnetic letters","Sentence dictation"], prereq:[],
-   gen(d){ const W=[["rain",["rane","rayn"]],["play",["plai","plaey"]],["light",["lite","liet"]],["boat",["bote","bowt"]],["snow",["snoe","sno"]],["green",["grean","grene"]],["night",["nite","niyt"]],["blue",["bloo","blew"]],["chair",["chare","chear"]],["phone",["fone","phoan"]],["knee",["nee","kne"]],["write",["rite","wright"]]];
+   gen(d){ const W=[["rain",["rane","rayn"]],["play",["plai","plaey"]],["light",["lyte","liet"]],["boat",["bote","bowt"]],["snow",["snoe","sno"]],["green",["grean","grene"]],["night",["nite","niyt"]],["blue",["bloo","bluu"]],["chair",["chare","chear"]],["phone",["fone","phoan"]],["knee",["nee","kne"]],["write",["rite","wright"]]];
      const [w,ws]=pick(d===1?W.slice(0,6):W); return MC(`Which spelling is right?`, w, ws.map(x=>[x,"knowledge"]), {hint:"Say it slowly. Which letters make that sound in this word?", explain:`We write it "${w}".`}); }},
   {id:"e.cew", subj:"phonics", title:"Year 2 common exception words", kid:"Tricky words", emo:"🦄", term:"aut", src:"NC_ENGLISH",
    obj:"Read and spell common exception words (English Appendix 1, Year 2).", method:"Look, say, cover, write, check; spot the tricky part", outcome:"Spells Y2 exception words correctly.",
@@ -577,7 +577,7 @@ const SKILLS = [
    obj:"Learn how to use sentences with different forms: statement, question, exclamation, command.", method:"Sorting sentences; punctuation clues", outcome:"Identifies and writes each sentence type.",
    methods:["Sorting cards","Bossy verbs game for commands","Question word hunt"], prereq:["w.punct"],
    gen(d){ const S=[["Shut the door.","command"],["Where is my hat?","question"],["What a huge cake that is!","exclamation"],["The dog is asleep.","statement"],["Put your shoes on.","command"],["How old are you?","question"]]; const [s,a]=pick(S);
-     return MC(`What kind of sentence is this? "${s}"`, a, ["command","question","exclamation","statement"].filter(x=>x!==a).map(x=>[x,"knowledge"]), {hint:"Is it telling, asking, ordering, or showing surprise?", explain:`"${s}" is a ${a}.`}); }},
+     return MC(`What kind of sentence is this? "${s}"`, a, ["command","question","exclamation","statement"].filter(x=>x!==a).map(x=>[x,"knowledge"]), {hint:"Is it telling, asking, ordering, or showing surprise?", explain:`"${s}" is ${a==="exclamation"?"an":"a"} ${a}.`}); }},
   {id:"w.punct", subj:"writing", title:"Capital letters, full stops, question marks", kid:"Capital letters and full stops", emo:"⏺️", term:"aut", src:"NC_ENGLISH",
    obj:"Use capital letters, full stops, question marks and exclamation marks to demarcate sentences; capital letters for names and the personal pronoun 'I'.", method:"Editing practice", outcome:"Writes correctly punctuated sentences.",
    methods:["Editing detective","Traffic-light punctuation","Read aloud and pause"], prereq:[],
@@ -620,7 +620,7 @@ const SKILLS = [
   {id:"t.algo", subj:"tech", title:"Algorithms: following precise instructions", kid:"Robot steps", emo:"🤖", term:"spr", src:"NC_COMP",
    obj:"Understand what algorithms are; that they are implemented as programs on digital devices; and that programs execute by following precise and unambiguous instructions.", method:"Unplugged robot games", outcome:"Predicts the result of a short algorithm.",
    methods:["Be the robot (floor game)","Arrow cards","Recipe steps"], prereq:["m.count"],
-   gen(d){ const s=rint(0,3), f=rint(2,4), b=d===1?0:rint(1,2); const ans=s+f-b; return MC(`The robot is on ${s}. It moves forward ${f}${b?` then back ${b}`:""}. Where is it now?`, ans, [[s+f+b,"misread"],[ans+1,"careless"],[s+f,"method"]], {visual:V.track(9,s), unfamiliar:d===3, hint:"Move your finger like the robot.", explain:`${s} + ${f}${b?` − ${b}`:""} = ${ans}.`}); }},
+   gen(d){ const s=rint(0,3), f=rint(2,4), b=d===1?0:rint(1,2); const ans=s+f-b; return MC(`The robot is on ${s}. It moves forward ${f}${b?` then back ${b}`:""}. Where is it now?`, ans, (b?[[s+f+b,"misread"],[ans+1,"careless"],[s+f,"method"]]:[[ans+1,"careless"],[f,"method"],...(ans>1?[[ans-1,"careless"]]:[[ans+2,"careless"]])]), {visual:V.track(9,s), unfamiliar:d===3, hint:"Move your finger like the robot.", explain:`${s} + ${f}${b?` − ${b}`:""} = ${ans}.`}); }},
   // ---------------- REASONING / CRITICAL THINKING / FINANCE ----------------
   {id:"r.pattern", subj:"reasoning", title:"Patterns and sequences", kid:"Patterns", emo:"🔁", term:"dev", src:"MAGNOLIA",
    obj:"Internal skill (supports NC Year 2 'order and arrange combinations of mathematical objects in patterns and sequences').", method:"Pattern play with objects", outcome:"Continues and explains repeating and growing patterns.",
@@ -2896,7 +2896,7 @@ function saveReadAloud(){ const T=READ_TEXTS.find(x=>x.id===UI.ph.t); const tick
 /* ---------- [NEW SKILLS] visual builders ---------- */
 const V14={
   ruler(n){ const W=40; let s=`<svg viewBox="0 0 ${16*W+40} 120" width="${Math.min(620,16*W+40)}" role="img" aria-label="ruler">`;
-    s+=`<rect x="14" y="14" width="${n*W}" height="26" rx="10" fill="#f2a600" stroke="#8a5d00" stroke-width="2"/><polygon points="${14+n*W},14 ${14+n*W+18},27 ${14+n*W},40" fill="#e9c46a" stroke="#8a5d00" stroke-width="2"/>`;
+    s+=`<rect x="14" y="14" width="${n*W-18}" height="26" rx="10" fill="#f2a600" stroke="#8a5d00" stroke-width="2"/><polygon points="${14+n*W-18},14 ${14+n*W},27 ${14+n*W-18},40" fill="#e9c46a" stroke="#8a5d00" stroke-width="2"/>`;
     s+=`<rect x="10" y="52" width="${16*W+10}" height="56" fill="#fff7d6" stroke="#2b2340" stroke-width="2"/>`;
     for(let i=0;i<=16;i++){ s+=`<line x1="${14+i*W}" y1="52" x2="${14+i*W}" y2="${i%5?72:80}" stroke="#2b2340" stroke-width="2"/><text x="${14+i*W}" y="100" text-anchor="middle" font-size="16" font-weight="700" fill="#2b2340">${i}</text>`; if(i<16) s+=`<line x1="${14+i*W+W/2}" y1="52" x2="${14+i*W+W/2}" y2="64" stroke="#2b2340"/>`; }
     return s+`<text x="${16*W+14}" y="70" font-size="14" fill="#2b2340">cm</text></svg>`; },
@@ -3032,6 +3032,8 @@ function compassGen(d){ const P=["North","East","South","West"];
 
 /* computing */
 const ARROW={up:"⬆️",right:"➡️",down:"⬇️",left:"⬅️"}, STEP={up:[0,-1],right:[1,0],down:[0,1],left:[-1,0]};
+/* [V1.15.2] a child does not know a step may not leave the grid, so a fix is a fix wherever the path goes */
+function runFree(start,prog){ let x=start.x,y=start.y; for(const s of prog){ x+=STEP[s][0]; y+=STEP[s][1]; } return {x,y}; }
 function runProg(start,prog,cols,rows){ let x=start.x,y=start.y; for(const s of prog){ x+=STEP[s][0]; y+=STEP[s][1]; if(x<0||y<0||x>=cols||y>=rows) return null; } return {x,y}; }
 function debugGen(d){ const cols=5, rows=4;
   for(let g=0;g<400;g++){ const G=gridScene(cols,rows); const len=d===1?2:d===2?3:4; const OPP={up:"down",down:"up",left:"right",right:"left"}; const prog=[]; while(prog.length<len){ const c=pick(DIRS); if(prog.length && OPP[c]===prog[prog.length-1]) continue; prog.push(c); } const end=runProg(G.robot,prog,cols,rows); if(!end || (end.x===G.robot.x&&end.y===G.robot.y)) continue;
@@ -3039,7 +3041,7 @@ function debugGen(d){ const cols=5, rows=4;
     if(d<3){ if(!target) continue; return MC(`The ladybird follows these steps: ${prog.map(s=>ARROW[s]).join(" ")}. Where does it stop?`, target.n, G.items.filter(i=>i!==target).slice(0,3).map(i=>[i.n,"method"]), {visual:V14.grid(cols,rows,G.items,G.robot), hint:"Move one square for each arrow.", explain:`${prog.map(s=>ARROW[s]).join(" ")} ends at the ${target.n}.`, noType:true}); }
     if(!target) continue; const k=rint(0,len-1); const bugDir=pick(DIRS.filter(x=>x!==prog[k])); if(prog.some((s,j)=>j!==k&&s===bugDir)) continue; const bug=prog.slice(); bug[k]=bugDir;
     const bend=runProg(G.robot,bug,cols,rows); if(!bend||(bend.x===end.x&&bend.y===end.y)) continue;
-    let fixes=0; for(let j=0;j<len;j++) for(const dd of DIRS){ if(dd===bug[j]) continue; const t=bug.slice(); t[j]=dd; const e=runProg(G.robot,t,cols,rows); if(e&&e.x===end.x&&e.y===end.y) fixes+= (j===k?0:1); } if(fixes) continue;
+    let fixes=0; for(let j=0;j<len;j++) for(const dd of DIRS){ if(dd===bug[j]) continue; const t=bug.slice(); t[j]=dd; const e=runFree(G.robot,t); if(e&&e.x===end.x&&e.y===end.y) fixes+= (j===k?0:1); } if(fixes) continue;
     return MC(`The ladybird should get to the ${target.n}. The steps are: ${bug.map((s,j)=>`${j+1}:${ARROW[s]}`).join("  ")}. Which step is the bug?`, `Step ${k+1}`, Array.from({length:len},(_,j)=>j).filter(j=>j!==k).map(j=>[`Step ${j+1}`,"method"]), {visual:V14.grid(cols,rows,G.items,G.robot), unfamiliar:true, hint:"Follow the steps one at a time. Where does it go wrong?", explain:`Step ${k+1} should be ${ARROW[prog[k]]}.`, noType:true}); }
   return debugGen(d===3?2:1); }
 const SAFE_Q=[["A game asks for your home address. What should you do?","Ask a grown-up first",["Type it in","Guess one and type it"]],["Someone you don't know sends you a message online. What should you do?","Tell a grown-up you trust",["Reply and say hello","Keep it a secret"]],["Which of these is private and should be kept safe?","your password",["your favourite colour","a book you like"]],["You see something online that upsets you. What should you do?","Tell a grown-up",["Keep watching","Show it to younger children"]],["What is a kind thing to do online?","Say nice things, like you would face to face",["Send rude messages","Share other people's photos without asking"]],["Should you tell a friend your password?","No — only a trusted grown-up at home",["Yes, always","Yes, if they ask nicely"]],["A pop-up says you have won a prize. What should you do?","Don't click it, and tell a grown-up",["Click it quickly","Type in your name"]],["Why should we take breaks from screens?","To rest our eyes and move our bodies",["Screens are scary","We never need breaks"]]];
