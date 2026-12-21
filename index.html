@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Magnolia">
 <meta name="theme-color" content="#fbf6f1">
-<title>Magnolia Learning Deck V1.14</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2b2340">
+<title>Magnolia Learning Deck V1.15</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2b2340">
 <!--
   MAGNOLIA LEARNING DECK V1.1  —  single-file, offline-first prototype.
   No external libraries, fonts, CDNs or APIs. Everything below is HTML, CSS and plain JavaScript.
@@ -221,7 +221,7 @@ details>summary{cursor:pointer;font-weight:700}
    No real names, schools or personal details. Dated history is generated relative to
    the day the app is first opened, so the sample always looks "current".
    ===================================================================================== */
-const APP_VERSION = "1.14";
+const APP_VERSION = "1.15";
 const VERIFIED_ON = "2026-12-18"; // date the web sources marked "verified" were checked while building V1.0
 
 const SOURCES = {
@@ -5680,6 +5680,138 @@ const _cToday114=cToday; cToday=function(v){ const P=planRefresh(); _cToday114(v
 // a card that is already done still opens, so the child can do it again
 Object.assign(VI,{"Done ✓":"Xong ✓"});
 VI_RX.push([/^Done (\d+) times today! 🌟$/,"Hôm nay làm $1 lần! 🌟"],[/^Today you have done (\d+) activit(y|ies) so far\.$/,"Hôm nay con đã làm $1 hoạt động."]);
+</script>
+<script>
+"use strict";
+/* =====================================================================================
+   [V1.15]  MY WORLD — pictures that grow with the work, like the Garden (chosen by the
+   parent on 21 Dec 2026):
+     🏘️ Maths Neighbourhood: one house per maths topic, grouped in areas. Every question on a
+        topic is a brick for its house (right first time = 2). Houses grow floor by floor,
+        windows light up as the topic gets secure, people move in, trees appear in each area.
+     🏙️ Word City: every book read is a new house; every key idea found in an answer or book
+        talk is a street lamp; English questions, words read aloud, writing and handwriting
+        build the road. Special buildings arrive as the city grows (park, library, school…).
+   Everything is worked out from the saved history, so earlier work already counts.
+   ===================================================================================== */
+const W_MATHS=["maths","problem"], W_ENG=["writing","phonics","reading"];
+function wSubj(id){ return (SKILL[id]||{}).subj; }
+/* Maths is a NEIGHBOURHOOD (the parent's choice): every maths skill is its own house, in an
+   area of maths (numbers, calculating, fractions, measures, shapes, data). Each house grows
+   floor by floor with the bricks earned on that skill; its windows light up as the skill
+   gets secure; people move in. New skills (next school years) arrive as new plots. */
+const M_AREAS=[["num","🔢","Number Street",["m.pv","m.count","m.compare"]],["calc","➕","Calculation Lane",["m.bonds20","m.add2d","m.times","m.commute"]],["frac","🍕","Fraction Corner",["m.fractions"]],["meas","📏","Measure & Money Row",["m.money","m.measure","m.time"]],["shape","🔷","Shape Park",["m.shape","m.shape3d","m.position"]],["data","📊","Data & Problem Hill",["m.stats","ps.word"]]];
+const FLOOR_AT=[5,15,35,60,90,130,180,240];   // bricks for: foundation, floor 1 … floor 7
+function mathSkills(){ return SKILLS.filter(s=>W_MATHS.includes(s.subj)); }
+function mathAreas(){ const known=new Set(M_AREAS.flatMap(a=>a[3])); const extra=mathSkills().map(s=>s.id).filter(id=>!known.has(id));
+  return M_AREAS.map(a=>[a[0],a[1],a[2],a[3].filter(id=>SKILL[id])]).concat(extra.length?[["new","🌟","New Town",extra]]:[]).filter(a=>a[3].length); }
+function skillBricks(){ const o={}; for(const a of S.attempts){ if(!W_MATHS.includes(wSubj(a.skill))) continue; if(!["quiz","worksheet","app"].includes(a.src)) continue; o[a.skill]=(o[a.skill]||0)+1+((a.ok&&!a.helped)?1:0); } return o; }
+function mathBricks(){ return Object.values(skillBricks()).reduce((a,b)=>a+b,0); }
+function mathLights(){ return mathSkills().filter(s=>mastery(s.id).level>=2).length; }
+function houseOf(id, br){ const B=br[id]||0; let f=-1; FLOOR_AT.forEach((t,i)=>{ if(B>=t) f=i; }); // -1 empty plot, 0 foundation, 1..7 floors
+  const next=FLOOR_AT.find(t=>B<t); const prev=f>=0?FLOOR_AT[f]:0; const lv=mastery(id).level;
+  return {id, B, floors:Math.max(0,f), started:f>=0, next, prog:next?(B-prev)/(next-prev):1, lv, people:f>=2?Math.min(3,f-1):0}; }
+function hoodState(){ const br=skillBricks(); const areas=mathAreas().map(a=>({id:a[0],emo:a[1],name:a[2],houses:a[3].map(id=>houseOf(id,br))}));
+  const all=areas.flatMap(a=>a.houses); const floors=all.reduce((x,h)=>x+h.floors,0); const built=all.filter(h=>h.floors>=1).length; const people=all.reduce((x,h)=>x+h.people,0);
+  const near=all.filter(h=>h.next).sort((a,b)=>(a.next-a.B)-(b.next-b.B))[0];
+  return {areas, all, floors, built, people, B:all.reduce((x,h)=>x+h.B,0), lights:mathLights(), near}; }
+function hoodSVG(N){ const cols=3, bw=320, bh=300, W=cols*bw+40; const rows=Math.ceil(N.areas.length/cols); const H=rows*bh+40; const out=[];
+  out.push(`<defs><pattern id="brick" width="16" height="8" patternUnits="userSpaceOnUse"><rect width="16" height="8" fill="#e98a5f"/><path d="M0 0H16M0 4H16M8 0V4M0 4V8M16 4V8" stroke="#c96a43" stroke-width="1"/></pattern></defs><rect width="${W}" height="${H}" fill="#cfeaff"/>`);
+  const cl=["#f7a1c4","#8ec5ff","#ffd166","#a0e7a0","#c3a6ff","#ffb38a"];
+  N.areas.forEach((A,ai)=>{ const bx=20+(ai%cols)*bw, by=20+Math.floor(ai/cols)*bh, G=by+bh-60;
+    out.push(`<rect x="${bx+6}" y="${by+6}" width="${bw-12}" height="${bh-12}" rx="18" fill="#eaf6e4" stroke="#b9dca9" stroke-width="3"/><rect x="${bx+6}" y="${G}" width="${bw-12}" height="22" fill="#7fcf6a"/><rect x="${bx+6}" y="${G+22}" width="${bw-12}" height="26" fill="#5a5a66"/><rect x="${bx+20}" y="${G+33}" width="${bw-40}" height="4" fill="#fff" stroke-dasharray="12 10" stroke="#fff"/>`);
+    out.push(`<text x="${bx+20}" y="${by+36}" font-size="20" font-weight="800" fill="#3a3550">${A.emo} ${esc(A.name)}</text>`);
+    const n=A.houses.length, hw=Math.min(66,(bw-40)/n-10);
+    A.houses.forEach((h,i)=>{ const x=bx+20+i*(hw+10)+((bw-40)-(n*(hw+10)))/2, fh=26; const col=cl[(ai+i)%cl.length];
+      if(!h.started){ out.push(`<rect x="${x}" y="${G-6}" width="${hw}" height="6" fill="#c8b79e"/><line x1="${x+hw/2}" y1="${G-6}" x2="${x+hw/2}" y2="${G-44}" stroke="#8a6b4a" stroke-width="3"/><rect x="${x+hw/2-18}" y="${G-62}" width="36" height="24" rx="4" fill="#fff" stroke="#8a6b4a"/><text x="${x+hw/2}" y="${G-44}" text-anchor="middle" font-size="16">${SKILL[h.id].emo}</text>`); return; }
+      out.push(`<rect x="${x-3}" y="${G-6}" width="${hw+6}" height="6" fill="#8d8d8d"/>`); let top=G-6; let lit=Math.min(h.floors*2, h.lv>=3?99:h.lv*2);
+      for(let f=0;f<h.floors;f++){ const y=top-fh; out.push(`<rect x="${x}" y="${y}" width="${hw}" height="${fh}" fill="${col}" stroke="#555" stroke-width="1.5"/>`);
+        for(const wx of [x+6, x+hw-18]){ const on=lit-->0; out.push(`<rect x="${wx}" y="${y+7}" width="12" height="12" fill="${on?"#ffe066":"#e8f4ff"}" stroke="#555" stroke-width="1"/>`); }
+        if(f===0) out.push(`<rect x="${x+hw/2-6}" y="${y+10}" width="12" height="16" fill="#6b4226"/>`);
+        top=y; }
+      // floor being built: bricks + crane
+      if(h.next){ const rows=Math.floor(h.prog*3); for(let r=0;r<rows;r++) out.push(`<rect x="${x}" y="${top-8*(r+1)}" width="${hw}" height="8" fill="url(#brick)" stroke="#b3593a" stroke-width=".5"/>`); }
+      if(h.floors>=1){ const ry=top-(h.next?8*Math.floor(h.prog*3)+4:0); out.push(`<polygon points="${x-6},${ry} ${x+hw/2},${ry-22} ${x+hw+6},${ry}" fill="#d9534f" stroke="#a93a36" stroke-width="2"/>`); if(h.lv>=3) out.push(`<text x="${x+hw/2}" y="${ry-24}" text-anchor="middle" font-size="18">⭐</text>`); }
+      out.push(`<text x="${x+hw/2}" y="${G+17}" text-anchor="middle" font-size="16">${SKILL[h.id].emo}</text>`);
+      for(let k=0;k<h.people;k++) out.push(`<text x="${x+k*16-6}" y="${G+2}" font-size="15">${["🧒","👩","👨"][k]}</text>`); });
+    const tot=A.houses.reduce((x,h)=>x+h.floors,0); for(let t=0;t<Math.min(4,Math.floor(tot/4));t++) out.push(`<text x="${bx+bw-46-t*30}" y="${by+70}" font-size="26">${["🌳","🌲","🌷","⛲"][t]}</text>`); });
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;border-radius:20px" role="img" aria-label="Maths neighbourhood">${out.join("")}</svg>`; }
+// kept for compatibility with the quiz-end line
+function houseState(){ const N=hoodState(); return {B:N.B, next:N.near?[N.near.next,"",SKILL[N.near.id].kid]:null, got:[], floors:N.floors}; }
+
+/* ---------- Word City ---------- */
+function cityData(){ const houses=S.readingSessions.filter(r=>!r.coach).length;
+  const lamps=(S.storyReads||[]).reduce((a,r)=>a+(r.answers||[]).filter(x=>x.key).length,0) + (S.bookTalks||[]).filter(b=>(b.ticks||[]).includes("because")).length;
+  let road=0; for(const a of S.attempts){ if(!W_ENG.includes(wSubj(a.skill))) continue; if(!["quiz","worksheet","app"].includes(a.src)) continue; road+=1; if(a.ok && !a.helped) road+=1; }
+  road += Math.floor((S.storyReads||[]).reduce((a,r)=>a+(r.pages||[]).filter(Boolean).reduce((x,p)=>x+(p.ok||0),0),0)/10);
+  road += 5*(S.writing||[]).filter(w=>!w.sample).length + (S.handwriting||[]).length;
+  return {houses, lamps, road, seg:Math.floor(road/10), segProg:(road%10)/10}; }
+const CITY_SPECIAL=[[3,"🌳","Park"],[5,"📚","Library"],[8,"🏪","Bookshop"],[12,"🏫","School"],[16,"⛲","Fountain"],[20,"🎡","Big wheel"],[25,"🏰","Castle"],[30,"🗼","Tower"],[40,"🚉","Train station"],[50,"🌉","Bridge"],[70,"🏟️","Stadium"],[100,"🚀","Space port"]];
+function citySVG(C){ const W=1000, G=380; const out=[];
+  out.push(`<defs><linearGradient id="csky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd6a8"/><stop offset="1" stop-color="#fff1dc"/></linearGradient></defs><rect width="${W}" height="${G}" fill="url(#csky)"/><rect y="${G-30}" width="${W}" height="110" fill="#9bd88a"/>`);
+  const specials=CITY_SPECIAL.filter(s=>C.houses>=s[0]);
+  specials.forEach((s,i)=>{ out.push(`<text x="${40+((i*157)%900)}" y="${170+(i%2)*40}" font-size="${70+(i%3)*10}">${s[1]}</text>`); });
+  const cols=["#f7a1c4","#8ec5ff","#ffd166","#a0e7a0","#c3a6ff","#ffb38a","#7fdbda"]; const n=Math.min(C.houses,36);
+  for(let i=0;i<n;i++){ const row=i<18?0:1; const k=i%18; const x=20+k*54, base=row?G-80:G-30, w=46, h=46+((i*37)%5)*12; const col=cols[i%cols.length];
+    out.push(`<rect x="${x}" y="${base-h}" width="${w}" height="${h}" fill="${col}" stroke="#555" stroke-width="2"/><polygon points="${x-4},${base-h} ${x+w/2},${base-h-22} ${x+w+4},${base-h}" fill="#7a5c58"/><rect x="${x+16}" y="${base-20}" width="14" height="20" fill="#6b4226"/><rect x="${x+6}" y="${base-h+10}" width="12" height="12" fill="#fff6b0"/><rect x="${x+28}" y="${base-h+10}" width="12" height="12" fill="#fff6b0"/>`); }
+  if(C.houses>36) out.push(`<text x="${W-150}" y="${G-140}" font-size="22" font-weight="700" fill="#555">+${C.houses-36} more houses</text>`);
+  // road
+  const segW=50, segs=Math.min(C.seg,20); out.push(`<rect y="${G}" width="${W}" height="80" fill="#cdbfa8"/>`);
+  if(segs) out.push(`<rect y="${G}" width="${segs*segW}" height="80" fill="#4b4b55"/>`);
+  for(let s=0;s<segs;s++) out.push(`<rect x="${s*segW+10}" y="${G+37}" width="28" height="6" fill="#fff"/>`);
+  if(segs<20){ out.push(`<rect x="${segs*segW}" y="${G}" width="${segW*C.segProg}" height="80" fill="#6d6d78"/><text x="${segs*segW+8}" y="${G+60}" font-size="40">🚧</text>`); }
+  else if(C.seg>20) out.push(`<text x="${W-210}" y="${G+50}" font-size="22" font-weight="700" fill="#fff">${C.seg} road pieces!</text>`);
+  // lamps
+  const L=Math.min(C.lamps,20); for(let i=0;i<L;i++){ const x=25+i*50; out.push(`<circle cx="${x}" cy="${G-62}" r="18" fill="#ffe066" opacity=".35"/><line x1="${x}" y1="${G}" x2="${x}" y2="${G-58}" stroke="#333" stroke-width="4"/><circle cx="${x}" cy="${G-62}" r="8" fill="#ffd400"/>`); }
+  if(!C.houses && !C.seg) out.push(`<text x="${W/2}" y="${G-150}" text-anchor="middle" font-size="30" fill="#7a5c58">Read a book to build your first house! 📚</text>`);
+  return `<svg viewBox="0 0 ${W} ${G+80}" style="width:100%;border-radius:20px" role="img" aria-label="Word city">${out.join("")}</svg>`; }
+
+/* ---------- the tab ---------- */
+function wBar(p,col){ return `<div style="height:16px;border-radius:9px;background:var(--line);overflow:hidden;max-width:420px"><div style="height:100%;width:${Math.round(Math.max(0,Math.min(1,p))*100)}%;background:${col}"></div></div>`; }
+function cWorld(v){ const H=null, C=cityData(); const sub=UI.sub.w||"house";
+  const nextSpecial=CITY_SPECIAL.find(s=>C.houses<s[0]);
+  const tabs=`<div class="row" style="gap:8px;margin-bottom:12px"><button class="btn ${sub==="house"?"":"soft"}" onclick="UI.sub.w='house';renderChild()">🏘️ Maths Neighbourhood</button><button class="btn ${sub==="city"?"":"soft"}" onclick="UI.sub.w='city';renderChild()">🏙️ Word City</button></div>`;
+  if(sub==="house"){ const N=hoodState(); const tot=N.all.length;
+    v.innerHTML=`<h1>🏗️ My World</h1>${tabs}<div class="card" style="padding:10px">${hoodSVG(N)}</div>
+     <div class="card" style="margin-top:12px"><h2 style="margin:0 0 6px">🏘️ My Maths Neighbourhood</h2><p style="font-size:1.2rem;margin:4px 0">🧱 ${N.B} bricks · 🏠 ${N.built} of ${tot} houses · 🏢 ${N.floors} floors · 💡 ${N.lights} houses with lights on · 👨‍👩‍👧 ${N.people} people live here</p>
+      ${N.near?`<p style="margin:8px 0 4px">Next: ${SKILL[N.near.id].emo} ${esc(SKILL[N.near.id].kid)} — ${N.near.next-N.near.B} more bricks for ${N.near.started?"a new floor":"the foundation"}</p>${wBar(N.near.prog,"#e98a5f")}`:""}
+      <p class="small muted" style="margin-top:10px">Every maths topic has its own house. Every question on that topic = 1 brick, right first time = 2 bricks. The windows light up 💡 when you know the topic well, and a ⭐ goes on the roof when it is secure. Each school year brings new topics — new houses to build!</p>
+      <div class="grid g2" style="margin-top:10px">${N.areas.map(A=>`<div><b>${A.emo} ${esc(A.name)}</b>${A.houses.map(h=>`<div class="row" style="gap:8px;align-items:center;margin:4px 0"><button class="btn soft sm" style="min-width:190px;justify-content:flex-start" onclick="startQuiz({skills:['${h.id}'],n:5,title:SKILL['${h.id}'].kid})">${SKILL[h.id].emo} ${esc(SKILL[h.id].kid)}</button><span class="small">${h.started?`🏢 ${h.floors}`:"🚧"}</span><div style="flex:1;min-width:60px">${wBar(h.prog,"#e98a5f")}</div></div>`).join("")}</div>`).join("")}</div></div>`; }
+  else { v.innerHTML=`<h1>🏗️ My World</h1>${tabs}<div class="card" style="padding:10px">${citySVG(C)}</div>
+     <div class="card" style="margin-top:12px"><h2 style="margin:0 0 6px">🏙️ My Word City</h2><p style="font-size:1.2rem;margin:4px 0">🏠 <b>${C.houses}</b> houses · 💡 <b>${C.lamps}</b> street lamps · 🛣️ <b>${C.seg}</b> road pieces</p>
+      ${nextSpecial?`<p style="margin:8px 0 4px">Next: ${nextSpecial[1]} <b>${esc(nextSpecial[2])}</b> at ${nextSpecial[0]} houses — ${nextSpecial[0]-C.houses} more book${nextSpecial[0]-C.houses===1?"":"s"} to read</p>${wBar(C.houses/nextSpecial[0],"#f7a1c4")}`:""}
+      <p style="margin:10px 0 4px">Next road piece: ${10-Math.round(C.segProg*10)} more</p>${wBar(C.segProg,"#6d6d78")}
+      <p class="small muted" style="margin-top:10px">📚 Every book you read = a new house. 💡 Every key idea in an answer or book talk = a street lamp. 🛣️ English questions, words read aloud, writing and handwriting build the road.</p>
+      <button class="btn pink" onclick="UI.tab='garden';UI.sub.g='stories';UI.sr=null;renderChild()">📚 Read a book to build more</button></div>`; }
+  wCelebrate(H,C); }
+function wCelebrate(H,C){ const W=S.world||(S.world={}); const N=hoodState(); const hf={}; N.all.forEach(h=>hf[h.id]=h.floors); const ck=CITY_SPECIAL.filter(s=>C.houses>=s[0]).length;
+  if(!W.hf){ W.hf=hf; W.c=ck; save(); return; }
+  const up=N.all.filter(h=>h.floors>(W.hf[h.id]||0)); const newC=CITY_SPECIAL.filter(s=>C.houses>=s[0]).slice(W.c||0);
+  if(up.length||newC.length){ W.hf=hf; W.c=ck; save(); setTimeout(()=>modal(`<div style="text-align:center"><div style="font-size:4rem">🎉</div><h2>Something new in My World!</h2>${up.map(h=>`<p style="font-size:1.3rem">${SKILL[h.id].emo} ${esc(SKILL[h.id].kid)} house: floor ${h.floors}!</p>`).join("")}${newC.map(s=>`<p style="font-size:1.3rem">${s[1]} ${esc(s[2])}</p>`).join("")}<button class="btn pink" onclick="closeModal()">Wow!</button></div>`),300); } }
+CHILD_TABS.splice(CHILD_TABS.findIndex(t=>t[0]==="garden")+1,0,["world","🏗️","My world"]);
+const _renderChild115=renderChild; renderChild=function(){
+  if(UI.tab==="world" && !UI.quiz){ const real=cToday; cToday=function(v){ cWorld(v); }; UI.tab="today";
+    try{ _renderChild115(); } finally{ cToday=real; UI.tab="world"; }
+    $$("#child .childnav button").forEach(b=>b.classList.toggle("on", b.getAttribute("aria-label")==="My world")); return; }
+  return _renderChild115(); };
+
+/* ---------- after each quiz and each book: show what was built ---------- */
+const _renderQuizEnd115=renderQuizEnd; renderQuizEnd=function(v){ _renderQuizEnd115(v); const Q=UI.quiz; if(!Q) return;
+  let m=0,e=0; Q.results.forEach(r=>{ const s=wSubj(r.skill); const n=1+(r.ok?1:0); if(W_MATHS.includes(s)) m+=n; else if(W_ENG.includes(s)) e+=n; });
+  const card=v.querySelector(".card"); if(!card || (!m && !e)) return;
+  const ms=[...new Set(Q.results.map(r=>r.skill).filter(id=>W_MATHS.includes(wSubj(id))))]; const br=skillBricks(); const hh=ms.map(id=>houseOf(id,br));
+  card.insertAdjacentHTML("beforeend",`<div class="jfb" style="margin-top:10px;font-size:1.2rem">${m?`🧱 <b>+${m} bricks</b> for the ${ms.map(id=>SKILL[id].emo+" "+esc(SKILL[id].kid)).join(", ")} house!${hh[0]&&hh[0].next?` <span class="small">(${hh[0].next-hh[0].B} more to ${hh[0].started?"the next floor":"the foundation"})</span>`:""}`:""}${e?`🛣️ <b>+${e}</b> for the road in your Word City!`:""} <button class="btn soft sm" onclick="UI.quiz=null;UI.tab='world';UI.sub.w='${m?"house":"city"}';renderChild()">🏗️ See it</button></div>`); };
+const _sStories115=sStories; sStories=function(g){ _sStories115(g); const R=UI.sr; if(!R || R.stage!=="done") return; const C=cityData(); const card=g.querySelector(".card"); if(!card) return;
+  card.insertAdjacentHTML("beforeend",`<div class="jfb" style="margin-top:10px;font-size:1.2rem">🏠 <b>A new house</b> in your Word City! You have ${C.houses} now. <button class="btn soft sm" onclick="UI.sr=null;UI.tab='world';UI.sub.w='city';renderChild()">🏙️ See my city</button></div>`); };
+
+Object.assign(VI,{"My world":"Thế giới của con","My World":"Thế giới của con","Maths Neighbourhood":"Khu dân cư Toán","My Maths Neighbourhood":"Khu dân cư Toán của con","Number Street":"Phố Số","Calculation Lane":"Ngõ Tính toán","Fraction Corner":"Góc Phân số","Measure & Money Row":"Dãy Đo lường & Tiền","Shape Park":"Công viên Hình","Data & Problem Hill":"Đồi Dữ liệu & Bài toán","New Town":"Khu mới","Word City":"Thành phố Chữ","My Maths House":"Ngôi nhà Toán của con","My Word City":"Thành phố Chữ của con",
+ "Every maths topic has its own house. Every question on that topic = 1 brick, right first time = 2 bricks. The windows light up 💡 when you know the topic well, and a ⭐ goes on the roof when it is secure. Each school year brings new topics — new houses to build!":"Mỗi chủ đề toán có một ngôi nhà riêng. Mỗi câu của chủ đề đó = 1 viên gạch, đúng ngay lần đầu = 2 viên. Cửa sổ sáng đèn 💡 khi con hiểu chủ đề, và có ⭐ trên mái khi con đã vững. Mỗi năm học có chủ đề mới — thêm nhà mới để xây!",
+ "Do maths to build more":"Làm toán để xây tiếp","Read a book to build more":"Đọc sách để xây tiếp","Something new in My World!":"Thế giới của con có cái mới!","Wow!":"Tuyệt quá!","See it":"Xem nào","See my city":"Xem thành phố",
+ "Your house is finished — amazing!":"Nhà đã xây xong — tuyệt vời!","Read a book to build your first house! 📚":"Đọc một cuốn sách để xây ngôi nhà đầu tiên! 📚",
+ "📚 Every book you read = a new house. 💡 Every key idea in an answer or book talk = a street lamp. 🛣️ English questions, words read aloud, writing and handwriting build the road.":"📚 Mỗi cuốn sách con đọc = một ngôi nhà mới. 💡 Mỗi ý chính con tìm ra khi trả lời hay nói về sách = một cây đèn đường. 🛣️ Câu hỏi tiếng Anh, từ đọc to, bài viết và tập viết xây nên con đường.",
+ "Foundation":"Móng nhà","Ground floor and a door":"Tầng trệt và cửa ra vào","A roof":"Mái nhà","Grass and flowers":"Cỏ và hoa","A tree":"Một cái cây","A fence":"Hàng rào","Second floor":"Tầng hai","A chimney":"Ống khói","Third floor":"Tầng ba","A flag on top":"Lá cờ trên nóc","A swing in the garden":"Cầu trượt trong vườn","Fourth floor":"Tầng bốn","A pond with a duck":"Ao có vịt","Fifth floor":"Tầng năm","Solar panels":"Pin mặt trời","Sixth floor":"Tầng sáu","A rooftop telescope":"Kính thiên văn trên mái",
+ "Park":"Công viên","Library":"Thư viện","Bookshop":"Hiệu sách","School":"Trường học","Fountain":"Đài phun nước","Big wheel":"Vòng đu quay","Castle":"Lâu đài","Tower":"Tháp","Train station":"Nhà ga","Bridge":"Cây cầu","Stadium":"Sân vận động","Space port":"Sân bay vũ trụ"});
+VI_RX.push([/^Next road piece: (\d+) more$/,"Đoạn đường tiếp theo: còn $1"],[/^\+(\d+) more houses$/,"+$1 nhà nữa"],[/^(\d+) road pieces!$/,"$1 đoạn đường!"]);
 </script>
 <script>
 "use strict";
