@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Magnolia">
 <meta name="theme-color" content="#fbf6f1">
-<title>Magnolia Learning Deck V1.15</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2b2340">
+<title>Magnolia Learning Deck V1.15.1</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2b2340">
 <!--
   MAGNOLIA LEARNING DECK V1.1  —  single-file, offline-first prototype.
   No external libraries, fonts, CDNs or APIs. Everything below is HTML, CSS and plain JavaScript.
@@ -221,7 +221,7 @@ details>summary{cursor:pointer;font-weight:700}
    No real names, schools or personal details. Dated history is generated relative to
    the day the app is first opened, so the sample always looks "current".
    ===================================================================================== */
-const APP_VERSION = "1.15";
+const APP_VERSION = "1.15.1";
 const VERIFIED_ON = "2026-12-18"; // date the web sources marked "verified" were checked while building V1.0
 
 const SOURCES = {
@@ -5812,6 +5812,22 @@ Object.assign(VI,{"My world":"Thế giới của con","My World":"Thế giới c
  "Foundation":"Móng nhà","Ground floor and a door":"Tầng trệt và cửa ra vào","A roof":"Mái nhà","Grass and flowers":"Cỏ và hoa","A tree":"Một cái cây","A fence":"Hàng rào","Second floor":"Tầng hai","A chimney":"Ống khói","Third floor":"Tầng ba","A flag on top":"Lá cờ trên nóc","A swing in the garden":"Cầu trượt trong vườn","Fourth floor":"Tầng bốn","A pond with a duck":"Ao có vịt","Fifth floor":"Tầng năm","Solar panels":"Pin mặt trời","Sixth floor":"Tầng sáu","A rooftop telescope":"Kính thiên văn trên mái",
  "Park":"Công viên","Library":"Thư viện","Bookshop":"Hiệu sách","School":"Trường học","Fountain":"Đài phun nước","Big wheel":"Vòng đu quay","Castle":"Lâu đài","Tower":"Tháp","Train station":"Nhà ga","Bridge":"Cây cầu","Stadium":"Sân vận động","Space port":"Sân bay vũ trụ"});
 VI_RX.push([/^Next road piece: (\d+) more$/,"Đoạn đường tiếp theo: còn $1"],[/^\+(\d+) more houses$/,"+$1 nhà nữa"],[/^(\d+) road pieces!$/,"$1 đoạn đường!"]);
+</script>
+<style>
+/* [V1.15.1] clearer marking: wrong choices are red with ✗, the right answer is green with ✓ */
+.answers button.wrongpick{background:#ffe1e1;border-color:#e5484d;opacity:1;position:relative}
+.answers button.wrongpick::after{content:"✗";position:absolute;top:6px;right:12px;font-size:1.6rem;font-weight:900;color:#e5484d}
+.answers button.right{position:relative}
+.answers button.right::after{content:"✓";position:absolute;top:6px;right:12px;font-size:1.6rem;font-weight:900;color:#2f9e44}
+</style>
+<script>
+"use strict";
+/* [V1.15.1] After two wrong tries the message names what was chosen and the right answer,
+   so it is clear the yellow/red cards were the child's choices, not the answer. */
+const _answer1151=answer; answer=function(k){ const Q=UI.quiz; const q=Q&&Q.q; _answer1151(k);
+  if(!Q||!q||!Q.locked||q.opts[k].ok) return; const fb=$("#fbk"); if(!fb) return; const bar=fb.querySelector(".feedbackbar"); if(!bar) return;
+  const chosen=Q.picked.map(i=>q.opts[i].t); bar.innerHTML=`That's a tricky one — let's learn it together. 🤗<br><span class="small">You chose: ${chosen.map(t=>`<b style="color:#e5484d">✗ ${esc(t)}</b>`).join(", ")}</span><br>The right answer is <b style="color:#2f9e44">✓ ${esc(q.ans)}</b><br><span class="small">${esc(q.explain||"")}</span>`; };
+Object.assign(VI,{"You chose:":"Con đã chọn:","The right answer is":"Đáp án đúng là"});
 </script>
 <script>
 "use strict";
