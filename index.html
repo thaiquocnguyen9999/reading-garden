@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Magnolia">
 <meta name="theme-color" content="#fbf6f1">
-<title>Magnolia Learning World V1.18</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2b2340">
+<title>Magnolia Learning World V1.19</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2b2340">
 <!--
   MAGNOLIA LEARNING DECK V1.1  —  single-file, offline-first prototype.
   No external libraries, fonts, CDNs or APIs. Everything below is HTML, CSS and plain JavaScript.
@@ -221,7 +221,7 @@ details>summary{cursor:pointer;font-weight:700}
    No real names, schools or personal details. Dated history is generated relative to
    the day the app is first opened, so the sample always looks "current".
    ===================================================================================== */
-const APP_VERSION = "1.18";
+const APP_VERSION = "1.19";
 const VERIFIED_ON = "2026-12-18"; // date the web sources marked "verified" were checked while building V1.0
 
 const SOURCES = {
@@ -6447,6 +6447,98 @@ gardenSVG=function(){ const tw=110, th=55, GW=9.4, GD=5.6, o={tw,th,ox:40+GD*tw/
   out.push(`<g class="fly f1"><text x="0" y="0" font-size="30">🦋</text></g><g class="fly f2"><text x="0" y="0" font-size="26">🐝</text></g><g class="fly f3"><text x="0" y="0" font-size="26">🦋</text></g>`);
   { const a=isoP(o,.6,GD-.3,0); out.push(`<text x="${a[0]-10}" y="${a[1]}" font-size="40">${S.profile.avatar||"🦉"}</text>`); }
   return `<svg viewBox="0 0 ${VW} ${VH}" role="img" aria-label="Reading garden" class="garden2">${out.join("")}</svg>`; };
+</script>
+<script>
+/* =====================================================================================
+   V1.19 — QUESTIONS THAT DON'T RUN OUT (the parent chose all three ways)
+   1. Questions made fresh by the app for every kind that allows it: capital letters and
+      full stops, patterns, odd one out, money choices, fractions of a number, needs and wants.
+   2. Much bigger question banks for the smallest sets (plants, animals, materials, the UK,
+      continents, fact or opinion, joining words, kinds of sentences).
+   3. Parent page: "Question supply" card — how much of each skill's questions the child has
+      already answered, with ⚠️ when it is nearly used up (so the parent can ask for more).
+   A weekly scheduled job adds more questions to the smallest banks.
+   ===================================================================================== */
+function poolAdd(id, gen, p){ const k=SKILL[id]; if(!k||!k.gen) return; const old=k.gen; k.gen=function(d){ return RNG()<p ? gen.call(this,d) : old.call(this,d); }; }
+function bankMC(bank, hint){ return function(){ const [q,a,w]=pick(bank); return MC(q,a,w.map(x=>[x,"knowledge"]),{hint, explain:`Answer: ${a}.`}); }; }
+
+/* ---------- made fresh: capital letters and full stops ---------- */
+const PN_NAMES=["Sam","Mia","Leo","Ava","Tom","Zara","Ali","Ruby","Noah","Isla","Finn","Grace"], PN_PLACES=["London","Leeds","Wales","Paris","Scotland","Bristol","York","Spain"], PN_DAYS=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+function punctFresh(d){ const n=pick(PN_NAMES), p=pick(PN_PLACES), day=pick(PN_DAYS); const lc=s=>s.toLowerCase(); const t=RNG();
+  let good, bad;
+  if(t<.4){ good=`On ${day} ${n} went to ${p}.`; bad=[`on ${day} ${n} went to ${p}.`,`On ${lc(day)} ${n} went to ${lc(p)}.`,`On ${day} ${n} went to ${p}`]; }
+  else if(t<.7){ const v=pick(["the park","school","the shop","the beach"]); good=`Can ${n} come to ${v} with me?`; bad=[`Can ${n} come to ${v} with me.`,`can ${lc(n)} come to ${v} with me?`,`Can ${lc(n)} come to ${v} with me?`]; }
+  else { good=`${n} and I live in ${p}.`; bad=[`${n} and i live in ${p}.`,`${lc(n)} and I live in ${lc(p)}.`,`${n} and I live in ${p}`]; }
+  return MC("Which is written correctly?", good, bad.map(x=>[x,"knowledge"]), {hint:"Capital letters for the start, for names, places, days and 'I'. A full stop or ? at the end.", explain:good}); }
+poolAdd("w.punct", punctFresh, .75);
+
+/* ---------- made fresh: patterns ---------- */
+const PAT_SETS=[["🔴","🔵","🟡","🟢"],["🍎","🍌","🍇","🍓"],["⭐","🌙","☀️","☁️"],["🐶","🐱","🐭","🐰"],["🔺","🟥","🔵","🔶"],["🚗","🚌","🚲","✈️"]];
+function patternFresh(d){ if(RNG()<.5){ const set=shuffle(pick(PAT_SETS)); const unit=pick([[0,1],[0,0,1],[0,1,1],[0,1,2],[0,0,1,1]]).map(i=>set[i]); const len=unit.length*2+(d>1?1:0)+rint(0,unit.length-1);
+    const seq=Array.from({length:len},(_,i)=>unit[i%unit.length]); const ans=unit[len%unit.length]; const wrong=set.filter(x=>x!==ans).slice(0,2);
+    return MC(`What comes next?  ${seq.join(" ")} …`, ans, wrong.map(x=>[x,"apply"]), {hint:"Find the part that repeats.", explain:`The pattern repeats ${unit.join(" ")}, so next is ${ans}.`}); }
+  const step=pick(d===1?[2,5,10]:[2,3,4,5,10,-2,-10]); let a=step<0?rint(40,90):rint(0,20); if(step===10||step===-10) a=Math.round(a/10)*10||10; const seq=[a,a+step,a+2*step,a+3*step]; const ans=a+4*step;
+  return MC(`What comes next?  ${seq.join(", ")}, …`, ans, [[ans+step,"careless"],[ans-1,"careless"],[seq[3]+1,"apply"]].filter(x=>x[0]>=0), {hint:`How much does it ${step>0?"grow":"go down"} each time?`, explain:`It ${step>0?"adds":"takes away"} ${Math.abs(step)} each time: ${seq[3]} ${step>0?"+":"−"} ${Math.abs(step)} = ${ans}.`}); }
+poolAdd("r.pattern", patternFresh, .75);
+
+/* ---------- made fresh: odd one out ---------- */
+const ODD_CATS={fruit:["🍎","🍌","🍇","🍓","🍐","🍊","🍒","🍑"],animals:["🐶","🐱","🐮","🐷","🐴","🐑","🐰","🐻"],vehicles:["🚗","🚌","🚲","🚂","✈️","🚁","🛵","🚜"],clothes:["👕","👖","🧦","🧢","👗","🧤","🧣","👟"],weather:["☀️","🌧️","❄️","🌈","⛅","🌪️"],sea:["🐟","🐙","🦀","🐬","🐳","🦈"],music:["🎸","🥁","🎺","🎻","🎹"]};
+function oddFresh(d){ if(RNG()<.65){ const cats=Object.keys(ODD_CATS); const A=pick(cats); let B=pick(cats); while(B===A) B=pick(cats);
+    const three=shuffle(ODD_CATS[A]).slice(0,3), odd=pick(ODD_CATS[B]); const all=shuffle([...three,odd]);
+    return MC(`Which is the odd one out?  ${all.join(" ")}`, odd, three.slice(0,2).map(x=>[x,"apply"]), {unfamiliar:d===3, hint:"What do most of them have in common?", explain:`${odd} is not like the others (they are all ${A}).`}); }
+  const kind=pick(d===1?["even","tens"]:["even","odd","tens","fives"]); const ok=n=>kind==="even"?n%2===0:kind==="odd"?n%2===1:kind==="tens"?n%10===0:n%5===0;
+  const S=new Set(); while(S.size<3){ const n=rint(1,99); if(ok(n)) S.add(n); } let odd; do{ odd=rint(1,99); }while(ok(odd)||S.has(odd)); const three=[...S]; const all=shuffle([...three,odd]);
+  return MC(`Which is the odd one out?  ${all.join("  ")}`, odd, three.slice(0,2).map(x=>[x,"apply"]), {unfamiliar:d===3, hint:"Look at the last digit.", explain:`${odd} is the odd one out: the others are all ${({even:"even numbers",odd:"odd numbers",tens:"tens (end in 0)",fives:"in the 5 times table"})[kind]}.`}); }
+poolAdd("r.oddone", oddFresh, .8);
+
+/* ---------- made fresh: money choices ---------- */
+const SHOP=[["a sticker","🌟"],["a pencil","✏️"],["a cookie","🍪"],["an apple","🍎"],["a comic","📰"],["a ball","⚽"],["a rubber","🧽"],["a toy car","🚗"],["a lolly","🍭"],["a notebook","📓"]];
+function choiceFresh(d){ const [A,B]=shuffle(SHOP).slice(0,2); const have=pick([20,30,40,50,60,80,100]); const a=rint(1,have/10-1)*10, b=rint(1,have/10)*10;
+  if(RNG()<.5){ const both=a+b<=have; return MC(`You have ${have}p. ${A[1]} ${A[0]} costs ${a}p and ${B[1]} ${B[0]} costs ${b}p. Can you buy both?`, both?"Yes":"No", [[both?"No":"Yes","apply"]], {unfamiliar:true, hint:`Add the prices: ${a}p + ${b}p.`, explain:`${a}p + ${b}p = ${a+b}p. ${both?`That is not more than ${have}p, so yes.`:`That is more than ${have}p, so no.`}`}); }
+  return MC(`You have ${have}p. You buy ${A[1]} ${A[0]} for ${a}p. How much money is left?`, `${have-a}p`, [[`${have+a}p`,"misread"],[`${a}p`,"apply"],[`${have-a+10}p`,"careless"]].filter(x=>x[0]!==`${have-a}p`), {hint:"Take the price away from what you have.", explain:`${have}p − ${a}p = ${have-a}p.`}); }
+poolAdd("ec.choice", choiceFresh, .85);
+
+/* ---------- made fresh: fractions of a number ---------- */
+function fracOfFresh(d){ const f=pick(d===1?[[1,2]]:d===2?[[1,2],[1,4],[1,3]]:[[1,2],[1,4],[3,4],[1,3],[2,3]]); const [n,m]=f; const whole=m*rint(1,d===1?6:8)*(m===2&&d>1?2:1); const ans=whole/m*n;
+  const name={"1/2":"half","1/4":"a quarter","3/4":"three quarters","1/3":"a third","2/3":"two thirds"}[`${n}/${m}`];
+  return MC(`What is ${n}/${m} (${name}) of ${whole}?`, ans, [[whole/m,"method"],[whole-ans,"method"],[ans+1,"careless"],[whole*n,"knowledge"]].filter(x=>x[0]!==ans), {hint:`Share ${whole} into ${m} equal groups${n>1?`, then take ${n} groups`:""}.`, explain:`${whole} ÷ ${m} = ${whole/m}${n>1?`, × ${n} = ${ans}`:""}.`}); }
+poolAdd("m.fractions", fracOfFresh, .5);
+
+/* ---------- made fresh: needs and wants ---------- */
+const NEEDS=["water","food","a home","warm clothes in winter","medicine when you are ill","a bed to sleep in","clean air","a coat when it rains"];
+const WANTS=["a new toy","sweets","a video game","a bigger TV","a trip to a theme park","a new football","fancy trainers","a second ice cream","a toy robot","more stickers","a pet dragon costume","a new bike bell"];
+const MONEY_Q=[["Why do people save money?","To buy something they want later",["To throw it away","Because money grows on trees"]],["What is a bank?","A safe place to keep money",["A shop for toys","A place to play"]],["If you spend all your pocket money today, what happens?","You have none left for later",["You get more for free","It comes back tomorrow"]],["What is a piggy bank for?","Saving coins",["Feeding pigs","Cooking"]],["What do people do to earn money?","Go to work",["Go to sleep","Watch TV"]],["Which is a sensible thing to do with birthday money?","Save some and spend some",["Lose it","Give it all to a stranger"]]];
+function needsFresh(d){ if(RNG()<.25){ const [q,a,w]=pick(MONEY_Q); return MC(q,a,w.map(x=>[x,"knowledge"]),{hint:"Think about keeping money safe and using it wisely.", explain:`${a}.`}); }
+  const need=RNG()<.45; const it=pick(need?NEEDS:WANTS); return MC(`Is ${it} a need or a want?`, need?"need":"want", [[need?"want":"need","knowledge"]], {hint:"Need = you must have it to live and be safe. Want = nice to have.", explain:`${it[0].toUpperCase()+it.slice(1)} is a ${need?"need":"want"}.`}); }
+poolAdd("f.needs", needsFresh, .85);
+
+/* ---------- bigger banks ---------- */
+poolAdd("sc.plants", bankMC([["What do roots do?","Take in water and hold the plant in the soil",["Make the flowers smell","Catch insects"]],["Which part of a plant makes seeds?","The flower",["The root","The stem"]],["What does the stem do?","Carries water up and holds the plant up",["Makes the plant sleep","Eats the soil"]],["What do leaves need to make food for the plant?","Sunlight",["Darkness","Sweets"]],["What grows from a seed?","A new plant",["A stone","A bird"]],["What do we call a tree that keeps its leaves all year?","Evergreen",["Deciduous","Autumn"]],["What do we call a tree that loses its leaves in autumn?","Deciduous",["Evergreen","A bulb"]],["Which part do we eat when we eat a carrot?","The root",["The flower","The leaf"]],["Which part do we eat when we eat lettuce?","The leaves",["The root","The seeds"]],["What happens to a plant with no water?","It wilts and can die",["It grows faster","It turns blue"]],["What do bees carry from flower to flower?","Pollen",["Water","Soil"]],["Which of these is a seed?","An acorn",["A leaf","A petal"]],["What grows from a bulb, like a daffodil?","A new plant",["A fish","A stone"]],["Where is the best place for a seed to grow?","In soil with water and light",["In a dark freezer","On a dry plate in a cupboard"]],["Which of these is a wild flower?","A daisy",["A plastic rose","A paper flower"]],["Which tree grows from an acorn?","An oak tree",["A pine tree","An apple tree"]]],"Think about a plant on the windowsill."),.85);
+poolAdd("sc.animals", bankMC([["What is a baby horse called?","A foal",["A calf","A cub"]],["What is a baby dog called?","A puppy",["A kitten","A lamb"]],["What is a baby frog called?","A tadpole",["A duckling","A chick"]],["What is a baby duck called?","A duckling",["A puppy","A foal"]],["Which animal is a mammal?","A dog",["A goldfish","A robin"]],["Which animal is a bird?","An owl",["A bat","A bee"]],["Which animal is a fish?","A shark",["A dolphin","A crab"]],["Which animal is a reptile?","A snake",["A frog","A mouse"]],["Which animal is an amphibian?","A frog",["A snake","A goldfish"]],["A carnivore eats…","Meat",["Only plants","Only sand"]],["A herbivore eats…","Plants",["Only meat","Stones"]],["An omnivore eats…","Plants and meat",["Only meat","Only water"]],["How many legs does an insect have?","6",["8","4"]],["What does a tadpole grow into?","A frog",["A fish","A snail"]],["What covers a bird's body?","Feathers",["Fur","Scales"]],["What covers a fish's body?","Scales",["Feathers","Fur"]]],"Think about animals you know."),.85);
+poolAdd("sc.materials", bankMC([["Which material is made by people, not found in nature?","Plastic",["Wood","Wool"]],["Where does wool come from?","Sheep",["Trees","Rocks"]],["Where does wood come from?","Trees",["Sheep","The sea"]],["Which material is soft and bendy?","Fabric",["Stone","Glass"]],["Which is best for a saucepan?","Metal",["Paper","Ice"]],["Which object can be squashed?","A sponge",["A brick","A metal spoon"]],["Which object can be stretched?","An elastic band",["A glass","A stone"]],["Which object can be bent?","A pipe cleaner",["A brick","A glass bottle"]],["Which material is see-through?","Clear plastic",["Wood","Metal"]],["Why is a teapot not made of chocolate?","It would melt",["It is too heavy","It is see-through"]],["Which of these floats on water?","A piece of wood",["A stone","A metal coin"]],["Which material is best for a football?","Rubber",["Glass","Stone"]],["Which material feels rough?","Sandpaper",["Glass","Silk"]],["Which material is waterproof?","Rubber",["Paper","Cotton wool"]]],"Think: what does the object need to do?"),.85);
+poolAdd("g.uk", bankMC([["How many countries are in the United Kingdom?","4",["2","10"]],["Which of these is a country in the UK?","Wales",["France","Spain"]],["Which river flows through London?","The Thames",["The Severn","The Nile"]],["What is the longest river in the UK?","The River Severn",["The River Thames","The River Nile"]],["What is the highest mountain in the UK?","Ben Nevis",["Mount Everest","Snowdon"]],["In which country is Ben Nevis?","Scotland",["Wales","England"]],["Which flower is a symbol of Wales?","The daffodil",["The rose","The thistle"]],["Which plant is a symbol of Scotland?","The thistle",["The daffodil","The rose"]],["Which flower is a symbol of England?","The rose",["The thistle","The daffodil"]],["What is all around the UK?","Sea",["Desert","Jungle"]],["Which sea is to the east of England?","The North Sea",["The Irish Sea","The Dead Sea"]],["Which sea is between Britain and Ireland?","The Irish Sea",["The North Sea","The Red Sea"]],["What is the flag of the UK called?","The Union Flag",["The Star Flag","The Sun Flag"]]],"Think of the map of the UK."),.8);
+poolAdd("g.continents", bankMC([["How many oceans are there?","5",["7","2"]],["Which is the biggest ocean?","The Pacific",["The Atlantic","The Arctic"]],["Which ocean is between the UK and America?","The Atlantic",["The Pacific","The Indian"]],["In which continent is Egypt?","Africa",["Europe","South America"]],["In which continent is China?","Asia",["Africa","Europe"]],["In which continent is Brazil?","South America",["Asia","Europe"]],["In which continent is Canada?","North America",["Africa","Asia"]],["In which continent is France?","Europe",["Asia","Africa"]],["In which continent is Kenya?","Africa",["Europe","North America"]],["Which is the biggest continent?","Asia",["Europe","Antarctica"]],["Which continent is covered in ice and has penguins?","Antarctica",["Africa","Europe"]],["Which ocean is the coldest, around the North Pole?","The Arctic Ocean",["The Indian Ocean","The Pacific Ocean"]],["In which continent is India?","Asia",["Africa","South America"]]],"Think of the globe."),.8);
+poolAdd("ct.factop", function(){ const F=["A spider has eight legs.","London is in England.","Water freezes when it is very cold.","The Sun is a star.","A week has seven days.","Fish live in water.","Snow is cold.","Cows give milk.","The sky looks blue on a sunny day.","A triangle has three sides.","Bees make honey.","Penguins are birds."], O=["Cats are the best pets.","Broccoli is yummy.","Football is boring.","Pink is the prettiest colour.","Winter is the best season.","Dogs are cuter than rabbits.","Reading is more fun than swimming.","Pizza is the best food.","Maths is easy.","Rainy days are horrible.","Dinosaurs are scary.","Blue is a nicer colour than green."];
+  const isF=RNG()<.5; const s=pick(isF?F:O); const a=isF?"fact":"opinion"; return MC(`Fact or opinion? "${s}"`, a, [[isF?"opinion":"fact","knowledge"]], {hint:"Can everyone check it is true? Or could people disagree?", explain:`"${s}" is ${isF?"a fact — we can check it":"an opinion — people can disagree"}.`}); }, .85);
+poolAdd("w.conj", function(){ const S=[["I stayed inside ___ it was raining.","because",["but","or"]],["Would you like a banana ___ an apple?","or",["because","when"]],["I can swim ___ I can't dive.","but",["because","or"]],["You can have a sweet ___ you finish your dinner.","if",["but","or"]],["The birds sang ___ the sun came up.","when",["or","but"]],["I brushed my teeth ___ went to bed.","and",["because","or"]],["We ran home ___ it started to snow.","when",["or","if"]],["She was tired ___ she kept walking.","but",["or","if"]],["Shall we paint ___ play a game?","or",["because","but"]],["I wear a hat ___ it is sunny.","when",["or","but"]],["He laughed ___ the joke was funny.","because",["or","if"]],["I like dogs ___ cats.","and",["because","if"]]]; const [q,a,w]=pick(S);
+  return MC(`Which joining word fits? ${q}`, a, w.map(x=>[x,"knowledge"]), {hint:"Read it with each word. Which makes sense?", explain:q.replace("___",a)}); }, .75);
+poolAdd("w.sentence", function(){ const S=[["Close the window.","command"],["Stir the soup slowly.","command"],["Sit down, please.","command"],["Wash your hands.","command"],["Where do you live?","question"],["What time is it?","question"],["Can you help me?","question"],["Why is the sky blue?","question"],["What a lovely day it is!","exclamation"],["How tall you have grown!","exclamation"],["What a mess this is!","exclamation"],["How fast that car is!","exclamation"],["The cat is on the mat.","statement"],["It is raining today.","statement"],["My sister likes horses.","statement"],["We went to the zoo.","statement"]]; const [s,a]=pick(S);
+  return MC(`What kind of sentence is this? "${s}"`, a, ["command","question","exclamation","statement"].filter(x=>x!==a).map(x=>[x,"knowledge"]), {hint:"Is it telling, asking, ordering, or showing surprise?", explain:`"${s}" is ${a==="exclamation"?"an":"a"} ${a}.`}); }, .75);
+
+/* ---------- parent page: how much of each skill's questions has been used ---------- */
+let POOL_CACHE=null;
+function poolSizes(){ if(POOL_CACHE) return POOL_CACHE; const o={}; const st=RNG; for(const k of SKILLS){ if(!k.gen) continue; if(k.id==="sp.list") continue; const s=new Set(); for(let i=0;i<500;i++){ try{ const q=k.gen.call(k,1+i%3); s.add(q.q+"|"+q.ans); }catch(e){} } o[k.id]=s.size; } POOL_CACHE=o; return o; }
+function poolUsage(){ const P=poolSizes(); const seen={}; for(const a of S.attempts){ if(a.src!=="quiz"||!P[a.skill]) continue; (seen[a.skill]=seen[a.skill]||new Set()).add(a.q+"|"+a.answer); }
+  return Object.keys(P).map(id=>{ const n=P[id], u=seen[id]?seen[id].size:0; const fresh=n>=400||id==="m.plus"||id==="m.minus"; return {id, n, u, fresh, pct:fresh?0:Math.min(100,Math.round(u/n*100))}; }).sort((a,b)=>b.pct-a.pct||a.n-b.n); }
+function poolCard(){ const L=poolUsage(); const warn=L.filter(x=>!x.fresh&&x.pct>=70);
+  return `<div class="card" style="margin-top:14px"><h3>📦 Question supply</h3><p class="small muted">How many of each skill's questions your child has already answered. "Made fresh" means the app makes new questions every time, so they never run out. When a line shows ⚠️, message Claude to add more; new questions are also added every week.</p>
+   ${warn.length?`<p style="font-weight:800;color:#b3261e">⚠️ Nearly used up: ${warn.map(x=>`${SKILL[x.id].emo} ${esc(SKILL[x.id].kid)} (${x.pct}%)`).join(", ")}</p>`:`<p>✅ No skill is close to running out.</p>`}
+   <div class="tablewrap" style="max-height:360px"><table><tr><th>Skill</th><th>Questions</th><th>Answered</th><th>Used</th></tr>${L.map(x=>`<tr><td>${SKILL[x.id].emo} ${esc(SKILL[x.id].kid)}</td><td>${x.fresh?"♾️ made fresh":"about "+x.n}</td><td>${x.u}</td><td>${x.fresh?"—":`${x.pct>=70?"⚠️ ":""}${x.pct}%`}</td></tr>`).join("")}</table></div></div>`; }
+const _pStudio119=pStudio; pStudio=function(m){ _pStudio119(m); try{ m.insertAdjacentHTML("beforeend",poolCard()); }catch(e){} };
+
+Object.assign(VI,{"📦 Question supply":"📦 Kho câu hỏi","Skill":"Kỹ năng","Questions":"Số câu","Answered":"Đã làm","Used":"Đã dùng","✅ No skill is close to running out.":"✅ Chưa phần nào sắp hết câu.",
+ "How many of each skill's questions your child has already answered. \"Made fresh\" means the app makes new questions every time, so they never run out. When a line shows ⚠️, message Claude to add more; new questions are also added every week.":"Con đã làm bao nhiêu câu trong mỗi kỹ năng. \"Made fresh\" nghĩa là app tự tạo câu mới mỗi lần nên không bao giờ hết. Khi thấy ⚠️, anh nhắn Claude để thêm câu; mỗi tuần cũng tự có thêm câu mới."});
+VI_RX.push([/^about (\d+)$/,"khoảng $1"],[/^♾️ made fresh$/,"♾️ tự tạo mới"]);
 </script>
 <script>
 "use strict";
