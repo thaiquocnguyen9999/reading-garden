@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Magnolia">
 <meta name="theme-color" content="#fbf6f1">
-<title>Magnolia Learning World V1.19</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2b2340">
+<title>Magnolia Learning World V1.19.1</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2b2340">
 <!--
   MAGNOLIA LEARNING DECK V1.1  —  single-file, offline-first prototype.
   No external libraries, fonts, CDNs or APIs. Everything below is HTML, CSS and plain JavaScript.
@@ -221,7 +221,7 @@ details>summary{cursor:pointer;font-weight:700}
    No real names, schools or personal details. Dated history is generated relative to
    the day the app is first opened, so the sample always looks "current".
    ===================================================================================== */
-const APP_VERSION = "1.19";
+const APP_VERSION = "1.19.1";
 const VERIFIED_ON = "2026-12-18"; // date the web sources marked "verified" were checked while building V1.0
 
 const SOURCES = {
@@ -6318,7 +6318,7 @@ function isoMapSVG(blocks, opt){ opt=opt||{}; const per=opt.per||3, hc=opt.house
   const GW=colW.reduce((a,b)=>a+b+1,0)+1, GD=gy+1;
   const mf=Math.max(1,...blocks.flatMap(b=>b.houses.map(h=>h.floors+(h.next?1:0)))); const maxH=fh*(mf+2.5)+20; const o={tw,th,ox:GD*tw/2+10,oy:maxH+10};
   const out=[]; out.push(isoTile(o,0,0,GW,GD,"#8a8f99")); // the city's roads
-  for(const p of placed){ const b=p.b; out.push(isoTile(o,p.gx-.15,p.gy-.15,p.w-.7,p.rd-.7, b.locked?"#cfcfcf":"#a6dd8f", b.locked?"#9a9a9a":"#86c06c")); }
+  for(const p of placed){ const b=p.b; const ck=opt.click&&!b.locked?opt.click(b):""; out.push(`<g ${ck?`onclick="${ck}" style="cursor:pointer"`:""}>${isoTile(o,p.gx-.15,p.gy-.15,p.w-.7,p.rd-.7, b.locked?"#cfcfcf":"#a6dd8f", b.locked?"#9a9a9a":"#86c06c")}</g>`); }
   // road markings
   for(let x=0;x<GW;x+=.6) for(const rg of [0]) {}
   const items=[]; // painter's order: back to front
@@ -6326,11 +6326,11 @@ function isoMapSVG(blocks, opt){ opt=opt||{}; const per=opt.per||3, hc=opt.house
     if(b.locked){ for(let k=0;k<6;k++) items.push({k:p.gx+p.gy+k*.3, s:isoBox(o,p.gx+k*.45,p.gy+p.rd-1.05,.08,.08,0,14,"#8d6e4f")});
       const q=isoP(o,p.gx+(p.w-.8)/2,p.gy+(p.rd-.8)/2,30); items.push({k:p.gx+p.gy+p.rd+5,s:`<text x="${q[0].toFixed(1)}" y="${q[1].toFixed(1)}" text-anchor="middle" font-size="${fh*2}">${b.emo}</text><text x="${q[0].toFixed(1)}" y="${(q[1]+fh*1.4).toFixed(1)}" text-anchor="middle" font-size="${fh*1.3}">🔒</text>`}); continue; }
     const n=b.houses.length, c=Math.min(hc,Math.max(1,n));
-    b.houses.forEach((h,i)=>{ const hx=p.gx+(i%c), hy=p.gy+Math.floor(i/c); items.push({k:hx+hy, s:isoHouse(o,hx,hy,h,b.col,fh)}); });
+    b.houses.forEach((h,i)=>{ const hx=p.gx+(i%c), hy=p.gy+Math.floor(i/c); items.push({k:hx+hy, s:`<g class="isohouse" onclick="event.stopPropagation();buildAsk('${h.id}')" style="cursor:pointer"><title>${esc(SKILL[h.id].kid)}</title>${isoHouse(o,hx,hy,h,b.col,fh)}</g>`}); });
     const fl=b.houses.reduce((x,h)=>x+h.floors,0); for(let t=0;t<Math.min(3,Math.floor(fl/5));t++) items.push({k:p.gx+p.w+p.gy+t, s:isoTree(o,p.gx+p.w-1.25,p.gy+.4+t*.8,fh)}); }
   items.sort((a,b)=>a.k-b.k); out.push(...items.map(i=>i.s));
   for(const p of placed){ const b=p.b; const q=isoP(o,p.gx+(p.w-.7)/2+.35,p.gy+p.rd-.5,0); const label=`${b.emo} ${b.name}`; const wpx=label.length*fh*.62+16;
-    out.push(`<g ${opt.click?`onclick="${opt.click(b)}" style="cursor:pointer"`:""}><rect x="${(q[0]-wpx/2).toFixed(1)}" y="${(q[1]+4).toFixed(1)}" width="${wpx.toFixed(1)}" height="${fh*1.6}" rx="${fh*.8}" fill="#fff" stroke="#2b2340" stroke-width="1.5" opacity=".95"/><text x="${q[0].toFixed(1)}" y="${(q[1]+4+fh*1.15).toFixed(1)}" text-anchor="middle" font-size="${fh}" font-weight="800" fill="#2b2340">${esc(label)}</text></g>`); }
+    out.push(`<g ${opt.click&&!b.locked?`onclick="${opt.click(b)}" style="cursor:pointer"`:""}><rect x="${(q[0]-wpx/2).toFixed(1)}" y="${(q[1]+4).toFixed(1)}" width="${wpx.toFixed(1)}" height="${fh*1.6}" rx="${fh*.8}" fill="#fff" stroke="#2b2340" stroke-width="1.5" opacity=".95"/><text x="${q[0].toFixed(1)}" y="${(q[1]+4+fh*1.15).toFixed(1)}" text-anchor="middle" font-size="${fh}" font-weight="800" fill="#2b2340">${esc(label)}</text></g>`); }
   const VW=(GW+GD)*tw/2+20, VH=(GW+GD)*th/2+maxH+20+fh*2;
   return `<svg viewBox="0 0 ${VW.toFixed(0)} ${VH.toFixed(0)}" style="width:100%;border-radius:20px;background:linear-gradient(#cfeaff,#eef8ff)" role="img" aria-label="${esc(opt.label||"My City")}">${out.join("")}</svg>`; }
 
@@ -6380,19 +6380,42 @@ function nowBuildingPanel(){ const W=S.world||{}; let id=W.last&&SKILL[W.last.id
 function skillRows(houses){ return houses.map(h=>{ const k=SKILL[h.id]; const can=!!k.gen; return `<div class="row" style="gap:8px;align-items:center;margin:4px 0"><button class="btn soft sm" style="min-width:200px;justify-content:flex-start" ${can?`onclick="startQuiz({skills:['${h.id}'],n:${h.id==="m.plus"||h.id==="m.minus"?8:5},title:SKILL['${h.id}'].kid})"`:"disabled"}>${k.emo} ${esc(k.kid)}</button><span class="small">${h.started?`🏢 ${h.floors}`:"🚧"}${h.lv>=3&&h.started?" ⭐":""}</span><div style="flex:1;min-width:60px">${wBar(h.prog,"#e98a5f")}</div></div>`; }).join(""); }
 cWorld=function(v){ let sub=UI.sub.w||"city"; if(sub==="house") sub="d:maths"; const br=allBricks();
   if(sub.startsWith("d:")){ const d=DISTRICTS.find(x=>x.id===sub.slice(2)); if(d && !d.locked){ const st=districtState(d,br);
-      const map=d.id==="maths"?isoMapSVG(mathsTownBlocks(),{per:3,houseCols:3,tw:60,fh:15,label:d.name}):isoMapSVG([{emo:d.emo,name:d.name,col:d.col,houses:st.houses}],{per:1,houseCols:5,tw:80,fh:20,label:d.name});
-      v.innerHTML=`<button class="btn ghost sm" onclick="UI.sub.w='city';renderChild()">⬅ My City</button><h1>${d.emo} ${esc(d.name)}</h1><div class="card" style="padding:8px">${map}</div>
+      const map=d.id==="maths"?isoMapSVG(mathsTownBlocks(),{per:3,houseCols:3,tw:60,fh:15,label:d.name,click:b=>`streetAsk('area','${b.id}')`}):isoMapSVG([{id:d.id,emo:d.emo,name:d.name,col:d.col,houses:st.houses}],{per:1,houseCols:5,tw:80,fh:20,label:d.name,click:b=>`streetAsk('district','${d.id}')`});
+      v.innerHTML=`<button class="btn ghost sm" onclick="UI.sub.w='city';renderChild()">⬅ My City</button><h1>${d.emo} ${esc(d.name)}</h1><p class="tapbuild">👆 Tap a house to build it, or tap a street name to build the whole street!</p><div class="card" style="padding:8px">${map}</div>
        <div class="card" style="margin-top:12px"><p style="font-size:1.15rem;margin:0 0 8px">🏠 ${st.built} of ${st.houses.length} houses started · 🏢 ${st.floors} floors · ⭐ ${st.stars} secure · 👨‍👩‍👧 ${st.people} people</p>
        <p class="small muted">Every skill is a house. Every question = 1 brick, right first time = 2 bricks.${d.id==="english"?" Every book you read = 6 bricks for the Reading house.":""} Windows light up 💡 when you know the skill, and a ⭐ appears when it is secure.</p>${skillRows(st.houses)}</div>`; return; } sub="city"; }
   const blocks=cityBlocks(br); const sts=DISTRICTS.filter(d=>!d.locked).map(d=>districtState(d,br));
   const tot={houses:sts.reduce((a,s)=>a+s.built,0), all:sts.reduce((a,s)=>a+s.houses.length,0), floors:sts.reduce((a,s)=>a+s.floors,0), people:sts.reduce((a,s)=>a+s.people,0), stars:sts.reduce((a,s)=>a+s.stars,0)};
-  v.innerHTML=`<h1>🏙️ My City</h1>${nowBuildingPanel()}<div class="card" style="padding:8px">${isoMapSVG(blocks,{per:3,houseCols:4,tw:56,fh:14,click:b=>b.locked?"":`UI.sub.w='d:${b.id}';renderChild()`})}</div>
+  v.innerHTML=`<h1>🏙️ My City</h1>${nowBuildingPanel()}<p class="tapbuild">👆 Tap a house to build it, or tap a district to go there!</p><div class="card" style="padding:8px">${isoMapSVG(blocks,{per:3,houseCols:4,tw:56,fh:14,click:b=>b.locked?"":`UI.sub.w='d:${b.id}';renderChild()`})}</div>
    <div class="card" style="margin-top:12px"><p style="font-size:1.15rem;margin:0 0 8px">🏠 ${tot.houses} of ${tot.all} houses started · 🏢 ${tot.floors} floors · ⭐ ${tot.stars} secure · 👨‍👩‍👧 ${tot.people} people live here</p>
    <p class="small muted">Each subject is a district, and each skill is a house in it. Tap a district to see it up close. Physics, Chemistry and Biology open when you go to secondary school.</p>
    <div class="bigchoice" style="margin-top:8px">${DISTRICTS.map((d,i)=>{ if(d.locked) return `<button disabled style="opacity:.55"><span class="emo">${d.emo}</span>${esc(d.name)}<span class="small">🔒 ${esc(d.locked)}</span></button>`; const s=sts.find(x=>x.d===d); return `<button onclick="UI.sub.w='d:${d.id}';renderChild()"><span class="emo">${d.emo}</span>${esc(d.name)}<span class="small">🏠 ${s.built}/${s.houses.length} · 🏢 ${s.floors}</span></button>`; }).join("")}</div></div>`; };
 CHILD_TABS.forEach(t=>{ if(t[0]==="world"){ t[1]="🏙️"; t[2]="My City"; } });
 const _renderChild117=renderChild; renderChild=function(){ const r=_renderChild117.apply(this,arguments); if(UI.tab==="world") $$("#child .childnav button").forEach(b=>b.classList.toggle("on", b.getAttribute("aria-label")==="My City")); return r; };
 
+/* [V1.19.1] tap to build: a house opens "build this house", a street or district opens its houses */
+(function(){ const st=document.createElement("style"); st.textContent=`.tapbuild{font-size:1.15rem;font-weight:800;margin:4px 0 8px;animation:tapPulse 1.6s ease-in-out infinite}@keyframes tapPulse{50%{transform:scale(1.04)}}.isohouse:hover,.isohouse:active{filter:brightness(1.15) drop-shadow(0 0 6px #ffb000)}`; document.head.appendChild(st); })();
+function qN(id){ return id==="m.plus"||id==="m.minus"?8:5; }
+function buildGo(id){ closeModal(); const k=SKILL[id];
+  if(id==="e.read"){ UI.tab="garden"; UI.sub.g="stories"; UI.sr=null; renderChild(); return; }
+  if(!k.gen){ UI.tab="studio"; renderChild(); return; }
+  startQuiz({skills:[id], n:qN(id), title:k.kid}); }
+function buildAsk(id){ const k=SKILL[id]; if(!k) return; const B=allBricks()[id]||0; const h=houseOf(id,{[id]:B}); const d=districtOf(id);
+  const prevT=h.started?FLOOR_AT[h.floors]:0; const need=h.next?h.next-B:0; const what=!h.started?"the foundation":`floor ${h.floors+1}`;
+  const btn=id==="e.read"?"📚 Read a book to build it":(!k.gen?"🎨 Build it in Studio":`🧱 Build it! (${qN(id)} questions)`);
+  modal(`<div style="text-align:center"><div class="small muted">${d?d.emo+" "+esc(d.name):""}</div><h2 style="margin:4px 0">${k.emo} The ${esc(k.kid)} house</h2>${bigHouseSVG(id,B,B)}
+   ${h.next?`<p style="font-size:1.2rem;margin:6px 0">${what}: <b>${B-prevT} / ${h.next-prevT}</b> bricks<br>Only <b>${need}</b> more brick${need===1?"":"s"} to finish ${what}!</p><p class="small muted">Every question = 1 brick. Right first time = 2 bricks!</p>`:`<p style="font-size:1.2rem">🏆 This house is finished! Keep practising to keep it strong.</p>`}
+   <div class="row" style="justify-content:center;gap:8px"><button class="btn pink big" onclick="buildGo('${id}')">${btn}</button><button class="btn ghost" onclick="closeModal()">Not now</button></div></div>`); }
+function streetAsk(kind,id){ let name, emo, ids;
+  if(kind==="area"){ const a=mathAreas().find(x=>x[0]===id); if(!a) return; emo=a[1]; name=a[2]; ids=a[3]; }
+  else { const d=DISTRICTS.find(x=>x.id===id); if(!d||d.locked) return; emo=d.emo; name=d.name; ids=SKILLS.filter(k=>d.test(k)).map(k=>k.id); }
+  const br=allBricks(); const hs=ids.map(x=>houseOf(x,br)); const can=ids.filter(x=>SKILL[x]&&SKILL[x].gen);
+  modal(`<div style="text-align:center"><h2 style="margin:4px 0">${emo} ${esc(name)}</h2><p>Which house do you want to build?</p></div>
+   ${hs.map(h=>`<div class="row" style="gap:8px;align-items:center;margin:6px 0"><button class="btn soft" style="min-width:210px;justify-content:flex-start" onclick="closeModal();buildAsk('${h.id}')">${SKILL[h.id].emo} ${esc(SKILL[h.id].kid)}</button><span class="small">${h.started?`🏢 ${h.floors}`:"🚧"}</span><div style="flex:1;min-width:60px">${wBar(h.prog,"#e98a5f")}</div></div>`).join("")}
+   <div class="row" style="justify-content:center;gap:8px;margin-top:10px">${can.length?`<button class="btn pink" onclick="closeModal();startQuiz({skills:shuffle(${JSON.stringify(can).replace(/"/g,"&quot;")}).slice(0,4),n:6,title:'${esc(name).replace(/'/g,"")}'})">🎲 Build the whole street (6 mixed questions)</button>`:""}<button class="btn ghost" onclick="closeModal()">Not now</button></div>`); }
+
+Object.assign(VI,{"👆 Tap a house to build it, or tap a street name to build the whole street!":"👆 Bấm vào một ngôi nhà để xây, hoặc bấm tên phố để xây cả phố!","👆 Tap a house to build it, or tap a district to go there!":"👆 Bấm vào một ngôi nhà để xây, hoặc bấm vào một khu để đến đó!","Which house do you want to build?":"Con muốn xây nhà nào?","Not now":"Để sau","📚 Read a book to build it":"📚 Đọc sách để xây","🎨 Build it in Studio":"🎨 Xây trong Studio","🎲 Build the whole street (6 mixed questions)":"🎲 Xây cả phố (6 câu trộn)","Every question = 1 brick. Right first time = 2 bricks!":"Mỗi câu = 1 viên gạch. Đúng ngay lần đầu = 2 viên!"});
+VI_RX.push([/^🧱 Build it! \((\d+) questions\)$/,"🧱 Xây nào! ($1 câu)"],[/^The (.*) house$/,"Nhà $1"]);
 Object.assign(VI,{"My City":"Thành phố của con","Maths Town":"Thị trấn Toán","English Town":"Thị trấn Tiếng Anh","Science Park":"Công viên Khoa học","History Quarter":"Khu Lịch sử","Geography Harbour":"Bến cảng Địa lý","Thinking Hill":"Đồi Tư duy","Money Market":"Chợ Tiền","Arts Corner":"Góc Nghệ thuật","Tech Hub":"Khu Công nghệ","Physics Lab":"Phòng thí nghiệm Vật lý","Chemistry Lab":"Phòng thí nghiệm Hóa học","Biology Garden":"Vườn Sinh học","Opens at secondary school":"Mở khi lên cấp 2","See it in my City":"Xem trong Thành phố","My City":"Thành phố của con",
  "Each subject is a district, and each skill is a house in it. Tap a district to see it up close. Physics, Chemistry and Biology open when you go to secondary school.":"Mỗi môn học là một khu, mỗi kỹ năng là một ngôi nhà trong khu đó. Bấm vào một khu để xem gần. Vật lý, Hóa học và Sinh học sẽ mở khi con lên cấp 2."});
 VI_RX.push([/^🏠 (\d+) of (\d+) houses started · 🏢 (\d+) floors · ⭐ (\d+) secure · 👨‍👩‍👧 (\d+) people(?: live here)?$/,"🏠 $1 / $2 nhà đã khởi công · 🏢 $3 tầng · ⭐ $4 vững · 👨‍👩‍👧 $5 người"],[/^📚 Your book added 6 bricks to the (.*) house in 📖 English Town!$/,"📚 Cuốn sách của con thêm 6 viên gạch cho nhà $1 ở Thị trấn Tiếng Anh!"],[/^🧱 \+(\d+) bricks? for the (.*) house in (.*)$/,"🧱 +$1 viên gạch cho nhà $2 ở $3"]);
