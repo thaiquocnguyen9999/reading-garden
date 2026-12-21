@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Magnolia">
 <meta name="theme-color" content="#fbf6f1">
-<title>Magnolia Learning Deck V1.11</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2b2340">
+<title>Magnolia Learning Deck V1.12</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2b2340">
 <!--
   MAGNOLIA LEARNING DECK V1.1  —  single-file, offline-first prototype.
   No external libraries, fonts, CDNs or APIs. Everything below is HTML, CSS and plain JavaScript.
@@ -221,7 +221,7 @@ details>summary{cursor:pointer;font-weight:700}
    No real names, schools or personal details. Dated history is generated relative to
    the day the app is first opened, so the sample always looks "current".
    ===================================================================================== */
-const APP_VERSION = "1.11";
+const APP_VERSION = "1.12";
 const VERIFIED_ON = "2026-12-18"; // date the web sources marked "verified" were checked while building V1.0
 
 const SOURCES = {
@@ -5187,10 +5187,341 @@ Object.assign(VI,{"Automatic backup file":"File dự phòng tự động","Every
 <script>
 "use strict";
 /* =====================================================================================
+   [V1.12]  GROWTH LADDER — every activity remembers what the child has done and builds the
+   next session from it (asked for by the parent on 21 Dec 2026: "the next time should be
+   newer or harder, built on what was already done").
+
+   One small engine, used by all activities:
+     • Item memory (handwriting letters, sound-button words): each item has a STAGE (how much
+       help it gets) and a review BOX (spaced repetition: 1, 2, 4, 7, 14, 30 days).
+         - 2 good results in a row  → the item moves up a stage (less help)
+         - 2 weak results in a row  → it moves down a stage (more help)
+         - a weak result            → it comes back next session ("still confusing")
+         - mastered items           → come back now and then for a short review
+     • Activity level (picture writing, big question, book talk, beat game): a ladder of
+       challenges. 2 challenges met in a row → next level; 2 clearly missed → one level down.
+     • Each session mixes: things still confusing first, then a review, then new or harder.
+     • Quizzes: the difficulty also follows how the last sessions and the last questions went,
+       and questions answered correctly in the last week are not asked again straight away.
+   Earlier work counts: the first time V1.12 opens, the ladder is rebuilt from the saved
+   handwriting, writing, talks, book talks, beat games and sound-button history.
+   Old data is never changed; the ladder lives in S.grow.
+   ===================================================================================== */
+const GROW_V=1;
+const GAP=[1,2,4,7,14,30];
+
+function growBlank(){ return {v:GROW_V, items:{}, lv:{}, log:[], seeded:false}; }
+function growItem(g, act, key){ const A=g.items[act]||(g.items[act]={}); return A[key]||(A[key]={st:1, box:0, due:null, n:0, hist:[], up:0, down:0, last:null}); }
+/* score: 0..1. maxSt: top stage. Returns {moved:+1|-1|0, it} */
+function growRateIn(g, act, key, score, maxSt, date){ date=date||today(); const it=growItem(g, act, key); it.n++; it.last=date; it.hist.push(+score.toFixed(2)); if(it.hist.length>6) it.hist.shift();
+  let moved=0;
+  if(score>=0.85){ it.up++; it.down=0; it.box=Math.min(GAP.length-1, it.box+1); it.due=addDays(date, GAP[it.box]);
+    if(it.up>=2 && it.st<maxSt){ it.st++; it.up=0; it.box=Math.max(0,it.box-2); it.due=addDays(date,1); moved=1; } }
+  else if(score<0.5){ it.down++; it.up=0; it.box=0; it.due=date;
+    if(it.down>=2 && it.st>1){ it.st--; it.down=0; moved=-1; } }
+  else { it.up=0; it.down=0; it.box=Math.max(0,it.box-1); it.due=addDays(date,1); }
+  if(moved) g.log.push({date, act, key, to:it.st}); if(g.log.length>300) g.log.splice(0,g.log.length-300);
+  return {moved, it}; }
+function growLevelIn(g, act, met, maxLv, date, weak){ const L=g.lv[act]||(g.lv[act]={lv:1, ok:0, miss:0, n:0, last:null}); L.n++; L.last=date||today(); let moved=0;
+  if(met){ L.ok++; L.miss=0; if(L.ok>=2 && L.lv<maxLv){ L.lv++; L.ok=0; moved=1; } }
+  else { L.ok=0; if(weak){ L.miss++; if(L.miss>=2 && L.lv>1){ L.lv--; L.miss=0; moved=-1; } } }
+  if(moved){ g.log.push({date:L.last, act, to:L.lv}); }
+  return {moved, L}; }
+function G(){ if(!S.grow) S.grow=growBlank(); return S.grow; }
+function growLv(act){ const L=G().lv[act]; return L?L.lv:1; }
+function growRate(act,key,score,maxSt){ return growRateIn(G(),act,key,score,maxSt); }
+function growLevel(act,met,maxLv,weak){ return growLevelIn(G(),act,met,maxLv,today(),weak); }
+/* item state for the session planner */
+function itemState(it){ if(!it||!it.n) return "new"; const lastS=it.hist[it.hist.length-1]; if(lastS<0.6) return "confused"; if(it.due && it.due<=today()) return "due"; return "fine"; }
+/* pick n items from an ordered pool: confusing first, then one review, then the ones still
+   climbing, then new ones (in the pool's order, easiest first). Mastered and not due: last. */
+function growPick(act, pool, n, maxSt, opt={}){ const A=G().items[act]||{}; const st=k=>itemState(A[k]);
+  const confused=pool.filter(k=>st(k)==="confused"), due=pool.filter(k=>st(k)==="due"), fresh=pool.filter(k=>st(k)==="new");
+  const climbing=pool.filter(k=>st(k)==="fine" && A[k].st<maxSt), done=pool.filter(k=>st(k)==="fine" && A[k].st>=maxSt);
+  const out=[]; const add=k=>{ if(k!==undefined && !out.includes(k) && out.length<n) out.push(k); };
+  confused.slice(0, Math.ceil(n/2)).forEach(add);
+  due.slice(0,2).forEach(add);
+  const nNew = confused.length? 1 : 2; fresh.slice(0,nNew).forEach(add);
+  climbing.forEach(add); fresh.forEach(add); due.forEach(add); confused.forEach(add);
+  done.sort((a,b)=>(A[a].last||"")<(A[b].last||"")?-1:1).forEach(add);
+  return opt.keepOrder? out : out; }
+
+/* =====================================================================================
+   ✍️ HANDWRITING — 4 stages per letter
+     1 Trace the grey letter          (as before)
+     2 Trace the dots                 (faint dotted guide, stricter check)
+     3 Copy it                        (model letter beside an empty writing area)
+     4 From memory                    (hear it, see it for 3 seconds, then write it)
+   ===================================================================================== */
+const HW_MAX=4;
+const HW_STAGE=[null,{emo:"✏️",name:"Trace",kid:"Trace the grey letter"},{emo:"🔘",name:"Trace the dots",kid:"Trace the faint dots"},{emo:"👀",name:"Copy it",kid:"Look, then write it in the box"},{emo:"🧠",name:"From memory",kid:"Write it from memory"}];
+const HW_ORDER=["curly","ladder","robot","zigzag","digits","caps","joins"];
+function hwPool(fam){ return (fam?[fam]:HW_ORDER).flatMap(id=>HW_FAMILIES.find(f=>f.id===id).letters); }
+function hwFamOf(L){ const f=HW_FAMILIES.find(f=>f.letters.includes(L)); return f?f.id:"curly"; }
+function hwStage(L){ const it=(G().items.hw||{})[L]; return it?it.st:1; }
+function hwStars2score(s){ return s>=3?1:s===2?0.6:0.2; }
+
+function sHand(w){ const H=UI.hw;
+  if(!H){ const plan=growPick("hw", hwPool(), 6, HW_MAX); const A=G().items.hw||{};
+    const conf=hwPool().filter(k=>itemState(A[k])==="confused"); const top=hwPool().filter(k=>A[k]&&A[k].st>=HW_MAX);
+    w.innerHTML=`<h1>✍️ Handwriting</h1>
+     <div class="card" style="background:linear-gradient(135deg,var(--leaf-soft),var(--sky-soft));margin-bottom:14px"><h2 style="margin:0 0 6px">🌱 My letters today</h2>
+      <p class="muted" style="margin:0 0 8px">Made from what you did last time: letters to fix first, then new and harder ones.</p>
+      <div class="row" style="flex-wrap:wrap;gap:8px;margin-bottom:10px">${plan.map(L=>{ const s=hwStage(L); const c=itemState(A[L]); return `<span class="pill" style="font-size:1.3rem;font-family:${HW_FONT.replace(/"/g,"'")}">${esc(L)} <span class="small">${HW_STAGE[s].emo}${c==="confused"?" 🔁":c==="new"?" 🆕":""}</span></span>`; }).join("")}</div>
+      <button class="btn leaf big" onclick="hwStart(null)">Start ➜</button></div>
+     <div class="row small muted" style="gap:14px;flex-wrap:wrap;margin-bottom:10px">${[1,2,3,4].map(s=>`<span>${HW_STAGE[s].emo} ${HW_STAGE[s].name}</span>`).join("")}<span>🔁 Try again</span><span>🆕 New</span></div>
+     ${conf.length||top.length?`<p class="small">${top.length?`🏆 From memory: <b>${top.length}</b> letters. `:""}${conf.length?`🔁 Still tricky: <b>${conf.map(esc).join(" ")}</b>`:""}</p>`:""}
+     <h3>Or choose a letter family</h3>
+     <div class="bigchoice">${HW_FAMILIES.map(f=>{ const st=f.letters.map(hwStage); const avg=st.reduce((a,b)=>a+b,0)/st.length; return `<button onclick="hwStart('${f.id}')"><span class="emo">${f.emo}</span>${f.name}<span class="small">${f.letters.slice(0,6).join(" ")}</span><span class="small">${"⭐".repeat(Math.round(avg))}</span></button>`; }).join("")}</div>
+     <p class="small muted" style="margin-top:12px">Practising on paper matters most. A grown-up can print sheets in the Parent area (Studio).</p>`; return; }
+  const L=H.list[H.i]; const s=hwStage(L); H.stage=s; const f=HW_FAMILIES.find(x=>x.id===hwFamOf(L)); 
+  w.innerHTML=`<h1>${f.emo} ${HW_STAGE[s].emo} ${HW_STAGE[s].kid}</h1><p class="muted">Letter ${H.i+1} of ${H.list.length} · Level ${s} of ${HW_MAX}</p>
+   ${s>=3?`<p style="margin:0 0 6px">${s===3?"Look at the letter, then write it on the lines.":"Look carefully — it hides in 3 seconds!"}</p>`:""}
+   <div style="display:flex;gap:12px;align-items:stretch;max-width:900px">${s>=3?`<div id="hwModel" class="card" data-noi18n style="flex:0 0 150px;display:flex;align-items:center;justify-content:center;font-family:${HW_FONT.replace(/"/g,"'")};font-size:${s===3?(L.length>1?"3.6rem":"6rem"):"1.4rem"};padding:4px">${s===3?esc(L):"👀"}</div>`:""}<div style="position:relative;flex:1;max-width:720px"><canvas id="hwC" width="720" height="320" style="width:100%;touch-action:none;background:#fff;border-radius:20px;border:3px solid var(--line)"></canvas></div></div>
+   <div class="row" style="margin-top:10px"><button class="btn soft" onclick="hwClear()">🧽 Clear</button><button class="btn leaf big" onclick="hwCheck()">Check ✔</button><button class="btn soft" onclick="speak('${L.length>1?L.split("").join(" "):L}')">🔊</button>${s===4?`<button class="btn ghost sm" onclick="hwPeek()">👀 Peek</button>`:""}</div><div id="hwR" style="font-size:1.4rem;margin-top:8px"></div>`;
+  hwSetup(L);
+  if(s===4){ UI.hw.peeked=false; hwShowModel(3000); if(speechOK()) setTimeout(()=>speak(L.length>1?L.split("").join(" "):L),300); } }
+function hwShowModel(ms){ const m=$("#hwModel"); if(!m) return; const L=HWS&&HWS.L; m.style.fontSize=(L&&L.length>1)?"3.6rem":"6rem"; m.textContent=L; clearTimeout(hwShowModel._t); hwShowModel._t=setTimeout(()=>{ const e=$("#hwModel"); if(e){ e.style.fontSize="1.4rem"; e.textContent="🙈"; } },ms); }
+function hwPeek(){ if(UI.hw) UI.hw.peeked=true; hwShowModel(1500); }
+function hwStart(fam){ const list = fam ? growPick("hw", hwPool(fam), 6, HW_MAX) : growPick("hw", hwPool(), 6, HW_MAX);
+  UI.hw={fam:fam||"mix", list, i:0, res:[]}; renderChild(); }
+
+function hwSetup(L){ const c=$("#hwC"); if(!c) return; const W=c.width,Hh=c.height; const size=L.length>2?150:L.length>1?190:230; const base=235;
+  const stage=(UI.hw&&UI.hw.stage)||1;
+  const mk=()=>{ const o=document.createElement("canvas"); o.width=W; o.height=Hh; return o; };
+  const mask=mk(), maskFat=mk(), ink=mk(), inkFat=mk();
+  const drawLetter=(cx,col,stroke)=>{ cx.font=`${size}px ${HW_FONT}`; cx.textAlign="center"; cx.textBaseline="alphabetic"; cx.fillStyle=col; cx.fillText(L,W/2,base); if(stroke){ cx.lineWidth=stroke; cx.strokeStyle=col; cx.lineJoin="round"; cx.strokeText(L,W/2,base);} };
+  drawLetter(mask.getContext("2d"),"#000",0); drawLetter(maskFat.getContext("2d"),"#000", stage===2?24:34);
+  HWS={c,ctx:c.getContext("2d"),mask,maskFat,ink,inkFat,L,draw:false,last:null,stage,strokes:[],size,base};
+  hwPaintGuide();
+  const pos=e=>{ const r=c.getBoundingClientRect(); return [(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*Hh/r.height]; };
+  c.onpointerdown=e=>{ HWS.draw=true; HWS.last=pos(e); HWS.strokes.push([HWS.last]); c.setPointerCapture&&c.setPointerCapture(e.pointerId); hwLine(HWS.last,HWS.last); };
+  c.onpointermove=e=>{ if(!HWS.draw) return; const p=pos(e); HWS.strokes[HWS.strokes.length-1].push(p); hwLine(HWS.last,p); HWS.last=p; };
+  c.onpointerup=c.onpointercancel=()=>{ HWS.draw=false; }; }
+function hwPaintGuide(){ const {c,ctx,L}=HWS; const W=c.width; ctx.clearRect(0,0,W,c.height);
+  ctx.strokeStyle="#f3b6c9"; ctx.lineWidth=2; [[60,[]],[130,[10,10]],[235,[]],[290,[10,10]]].forEach(([y,d])=>{ ctx.setLineDash(d); ctx.beginPath(); ctx.moveTo(10,y); ctx.lineTo(W-10,y); ctx.stroke(); }); ctx.setLineDash([]);
+  if(HWS.stage===1){ ctx.globalAlpha=.22; ctx.drawImage(HWS.mask,0,0); ctx.globalAlpha=1; }
+  else if(HWS.stage===2){ ctx.save(); ctx.font=`${HWS.size}px ${HW_FONT}`; ctx.textAlign="center"; ctx.textBaseline="alphabetic"; ctx.setLineDash([3,9]); ctx.lineCap="round"; ctx.lineWidth=5; ctx.strokeStyle="rgba(90,90,90,.55)"; ctx.strokeText(L,W/2,HWS.base); ctx.restore(); ctx.setLineDash([]); }
+  ctx.drawImage(HWS.ink,0,0); }
+function hwLine(a,b){ for(const [cv,wd,col] of [[HWS.ink,16,"#e0457b"],[HWS.inkFat,40,"#000"]]){ const x=cv.getContext("2d"); x.strokeStyle=col; x.lineWidth=wd; x.lineCap="round"; x.lineJoin="round"; x.beginPath(); x.moveTo(a[0],a[1]); x.lineTo(b[0]+.01,b[1]); x.stroke(); } hwPaintGuide(); }
+function hwClear(){ if(!HWS) return; for(const cv of [HWS.ink,HWS.inkFat]) cv.getContext("2d").clearRect(0,0,cv.width,cv.height); HWS.strokes=[]; hwPaintGuide(); const r=$("#hwR"); if(r) r.innerHTML=""; }
+function hwBox(data,W,H,thr=100){ let x0=W,y0=H,x1=-1,y1=-1; for(let y=0;y<H;y+=2) for(let x=0;x<W;x+=2){ if(data[(y*W+x)*4+3]>thr){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; } } return x1<0?null:{x0,y0,x1,y1,w:Math.max(1,x1-x0),h:Math.max(1,y1-y0)}; }
+/* copy / memory stages: the writing can be anywhere and any size, so it is moved and scaled
+   onto the model letter before it is compared (shape matters, place and size do not). */
+function hwScoreFree(P){ P=P||HW_FREE; const W=HWS.c.width,H=HWS.c.height; const pts=HWS.strokes.flat(); if(pts.length<2) return {cover:0,spill:1,stars:0};
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; for(const [x,y] of pts){ x0=Math.min(x0,x); y0=Math.min(y0,y); x1=Math.max(x1,x); y1=Math.max(y1,y); }
+  const iw=Math.max(8,x1-x0), ih=Math.max(8,y1-y0); const ref=hwBox(HWS.mask.getContext("2d").getImageData(0,0,W,H).data,W,H); if(!ref) return {cover:0,spill:1,stars:0};
+  let sx=ref.w/iw, sy=ref.h/ih; const k=1.5; if(sx>sy*k) sx=sy*k; if(sy>sx*k) sy=sx*k;
+  const cx=(x0+x1)/2, cy=(y0+y1)/2, rx=(ref.x0+ref.x1)/2, ry=(ref.y0+ref.y1)/2; const T=([x,y])=>[rx+(x-cx)*sx, ry+(y-cy)*sy];
+  const mk=()=>{ const o=document.createElement("canvas"); o.width=W; o.height=H; return o; }; const ink=mk(), inkFat=mk();
+  for(const [cv,wd] of [[ink,16],[inkFat,P.ink]]){ const x=cv.getContext("2d"); x.strokeStyle="#000"; x.lineWidth=wd; x.lineCap="round"; x.lineJoin="round";
+    for(const s of HWS.strokes){ x.beginPath(); const p0=T(s[0]); x.moveTo(p0[0],p0[1]); if(s.length===1) x.lineTo(p0[0]+.01,p0[1]); for(const p of s.slice(1)){ const q=T(p); x.lineTo(q[0],q[1]); } x.stroke(); } }
+  const mfC=document.createElement("canvas"); mfC.width=W; mfC.height=H; const mx=mfC.getContext("2d"); mx.font=`${HWS.size}px ${HW_FONT}`; mx.textAlign="center"; mx.textBaseline="alphabetic"; mx.fillText(HWS.L,W/2,HWS.base); mx.lineWidth=P.mask; mx.lineJoin="round"; mx.strokeText(HWS.L,W/2,HWS.base);
+  const g=cv=>cv.getContext("2d").getImageData(0,0,W,H).data; const m=g(HWS.mask), mf=g(mfC), ik=g(ink), iF=g(inkFat);
+  let mN=0,mHit=0,iN=0,iOut=0; for(let y=0;y<H;y+=3) for(let x=0;x<W;x+=3){ const q=(y*W+x)*4+3; if(m[q]>100){ mN++; if(iF[q]>100) mHit++; } if(ik[q]>100){ iN++; if(mf[q]<50) iOut++; } }
+  const cover=mN?mHit/mN:0, spill=iN?iOut/iN:1; const stars=!iN?0:(cover>=P.c3&&spill<=P.s3)?3:(cover>=P.c2&&spill<=P.s2)?2:1; return {cover:+cover.toFixed(2), spill:+spill.toFixed(2), stars}; }
+const HW_FREE={ink:28,mask:16,c3:.88,s3:.18,c2:.6,s2:.4};
+function hwScoreStage(){ const s=HWS.stage||1; if(s>=3) return hwScoreFree();
+  const r=hwScore(); if(s===2 && r.stars){ r.stars=(r.cover>=.8&&r.spill<=.2)?3:(r.cover>=.55&&r.spill<=.4)?2:1; } return r; }
+function hwCheck(){ if(!HWS) return; const H=UI.hw; const r=hwScoreStage();
+  if(!r.stars){ $("#hwR").innerHTML= HWS.stage>=3 ? "Write the letter on the lines first ✍️" : "Trace the grey letter with your finger first ✍️"; return; }
+  if(HWS.stage===4 && H.peeked) r.stars=Math.min(r.stars,2);
+  H.res.push(r.stars); S.handwriting.push({date:today(), fam:hwFamOf(HWS.L), letter:HWS.L, stars:r.stars, cover:r.cover, spill:r.spill, stage:HWS.stage});
+  const g=growRate("hw", HWS.L, hwStars2score(r.stars), HW_MAX); H.moves=H.moves||[]; if(g.moved) H.moves.push([HWS.L, g.moved, g.it.st]);
+  const up=g.moved>0?`<div class="small" style="margin-top:4px">🎉 <b>${esc(HWS.L)}</b> moves up! Next time: ${HW_STAGE[g.it.st].emo} ${HW_STAGE[g.it.st].name}</div>`:g.moved<0?`<div class="small" style="margin-top:4px">🤗 Next time <b>${esc(HWS.L)}</b> gets a little more help.</div>`:"";
+  $("#hwR").innerHTML=`${"⭐".repeat(r.stars)}${"☆".repeat(3-r.stars)} ${r.stars===3?"Super writing!":r.stars===2?(HWS.stage>=3?"Good! Look at the shape again.":"Good! Stay on the line."):"Nice try! Go slowly."}${up}`;
+  setTimeout(()=>{ if(!UI.hw) return; if(H.i+1<H.list.length){ H.i++; renderChild(); } else hwFinish(); }, g.moved?2000:1100); save(); }
+function hwFinish(){ const H=UI.hw; const avg=H.res.reduce((a,b)=>a+b,0)/H.res.length; const fam=H.fam==="mix"?"My letters today":HW_FAMILIES.find(x=>x.id===H.fam).name;
+  recordAttempt({skill:"hw.letters", ok:avg>=2, src:"app", q:`Handwriting: ${fam}`, note:`average ${avg.toFixed(1)} stars over ${H.res.length} letters (levels ${[...new Set(H.list.map(hwStage))].join(", ")}; the app cannot see starting points — check on paper)`});
+  earn(POINTS.activity,"Handwriting practice","effort"); studioDone("Handwriting",6,["hw.letters"]); const moves=H.moves||[]; UI.hw=null; UI.sub.st=null; renderChild();
+  const ups=moves.filter(m=>m[1]>0);
+  modal(`<div style="text-align:center"><div style="font-size:4rem">✍️</div><h2>Lovely letters!</h2><p>${"⭐".repeat(Math.round(avg))} · +${POINTS.activity} ⭐</p>${ups.length?`<p>🎉 Level up: <b style="font-size:1.4rem">${ups.map(m=>esc(m[0])).join(" ")}</b></p>`:""}<p class="small muted">Next time I'll start with the tricky ones and add something new.</p><button class="btn pink" onclick="closeModal()">Hooray!</button></div>`); }
+/* paper sheet: fewer grey letters as a letter climbs */
+const _printHw12=printHandwriting; printHandwriting=function(famId){ const f=HW_FAMILIES.find(x=>x.id===famId);
+  const row=l=>{ const s=hwStage(l); const grey=[0,7,4,1,0][s]; const gn=l.length>1?Math.ceil(grey/2):grey; return `<div style="position:relative;height:22mm;border-bottom:1px solid #999;margin:3mm 0;font-family:${HW_FONT.replace(/"/g,"'")};font-size:18mm;line-height:22mm;white-space:nowrap;overflow:hidden"><div style="position:absolute;left:0;right:0;top:9mm;border-top:1px dashed #ccc"></div><span style="color:#000">${esc(l)}</span>&nbsp;&nbsp;${Array(gn).fill(`<span style="color:#d4d4d4">${esc(l)}</span>`).join("&nbsp;&nbsp;")}</div>`; };
+  printHTML(`<h2 style="margin:0 0 4mm">${esc(f.name)} — handwriting practice</h2><p style="margin:0 0 4mm;font-size:10pt">Start each letter at the right place. Trace the grey letters, then write your own. Letters with fewer grey copies are ones your child already writes well on the tablet. Little and often (5 minutes).</p>${f.letters.slice(0,9).map(row).join("")}`, "Handwriting "+f.name); };
+
+/* =====================================================================================
+   ✏️ PICTURE WRITING — 5 levels of challenge
+   ===================================================================================== */
+const TIME_W=["first","then","next","after","later","finally","suddenly","one day","in the end"];
+const WOW={dragon:["enormous","whispered","sparkling","roared","gentle"],space:["gigantic","floated","glowing","mysterious","landed"],rain:["drenched","soggy","stomped","grey","giggled"],beach:["golden","crashing","scuttled","salty","gleaming"],party:["delicious","giggled","sparkly","shouted","wrapped"],forest:["ancient","rustled","hooted","scampered","shadowy"],pirate:["gleaming","stormy","buried","shouted","wooden"],snow:["freezing","sparkling","shivered","crunchy","whizzed"]};
+const W_LEVELS=[null,
+ {n:2, kid:"Write 2 sentences. Capital letter at the start, full stop at the end.", checks:["sent","caps"]},
+ {n:3, kid:"Write 3 sentences. Use “and” to join two ideas.", checks:["sent","caps","and"]},
+ {n:4, kid:"Write 4 sentences. Use “because” or “so”, and a word from the word bank.", checks:["sent","caps","because","bank"]},
+ {n:5, kid:"Write 5 sentences. Use a time word (First, Then, Finally) and a new joining word: when, if or but.", checks:["sent","caps","time","newjoin"]},
+ {n:6, kid:"Write 6 sentences with a beginning, middle and end. Use a wow word, and a ? or ! — or someone talking (“…”).", checks:["sent","caps","wow","voice"]}];
+const W_MAX=5;
+function wCheckDefs(lv, sc){ const L=W_LEVELS[lv]; const bank=(sc&&sc.words)||[], wow=(sc&&WOW[sc.id])||[];
+  const D={sent:[`${L.n} sentences`, (t,A)=>A.sentences>=L.n], caps:["Capital letters and full stops", (t,A)=>A.sentences>0 && A.capStarts>=A.sentences && A.stops>=A.sentences-0 && !A.lowerI],
+   and:["Used “and”", (t,A)=>A.joins.includes("and")], because:["Used “because” or “so”", (t,A)=>A.joins.includes("because")||A.joins.includes("so")],
+   bank:["A word from the word bank", t=>bank.some(w=>new RegExp("\\b"+w+"\\b","i").test(t))],
+   time:["A time word (First, Then, Finally…)", t=>TIME_W.some(w=>new RegExp("\\b"+w+"\\b","i").test(t))],
+   newjoin:["“when”, “if” or “but”", (t,A)=>["when","if","but"].some(j=>A.joins.includes(j))],
+   wow:["A wow word", t=>wow.concat(["enormous","tiny","sparkling","whispered","shouted","terrified","delighted","suddenly"]).some(w=>new RegExp("\\b"+w+"\\b","i").test(t))],
+   voice:["A ? or ! or someone talking", t=>/[?!]|[“"][^”"]+[”"]/.test(t)]};
+  return L.checks.map(k=>({k, label:D[k][0], test:D[k][1]})); }
+function wEvaluate(lv, sc, text){ const A=analyseWriting(text||""); return wCheckDefs(lv,sc).map(c=>({k:c.k, label:c.label, ok:!!(text && c.test(text,A))})); }
+function wPickScene(){ const used={}; S.writing.forEach(w=>{ used[w.scene]=w.date; }); const fresh=SCENES.filter(s=>!used[s.id]); if(fresh.length) return fresh[0].id;
+  return SCENES.slice().sort((a,b)=>used[a.id]<used[b.id]?-1:1)[0].id; }
+const _sWrite12=sWrite; sWrite=function(w){ if(!UI.wr){ UI.wr={scene:wPickScene(), step:1, mode:null, text:"", image:null, self:[], ch:[]}; } const W=UI.wr; W.ch=W.ch||[]; const lv=growLv("write"); const sc=SCENES.find(s=>s.id===W.scene);
+  _sWrite12(w);
+  if(W.step===1){ const card=`<div class="card" style="margin-top:12px;border-left:6px solid var(--pink)"><h3 style="margin:0 0 4px">🎯 Today's challenge · Level ${lv} of ${W_MAX}</h3><p style="font-size:1.2rem;margin:0">${esc(W_LEVELS[lv].kid)}</p>${lv>=3?`<p style="margin:8px 0 0"><b>Wow words:</b> ${(WOW[sc.id]||[]).map(x=>`<span class="pill" style="font-size:1.05rem;background:var(--sun-soft)">${esc(x)}</span>`).join(" ")}</p>`:""}</div>`;
+    const h2=w.querySelector("h2"); if(h2) h2.insertAdjacentHTML("afterend",card); }
+  if(W.step===2){ const c=w.querySelector(".card"); if(c) c.insertAdjacentHTML("afterbegin",`<p style="margin:0 0 8px;font-weight:700">🎯 ${esc(W_LEVELS[lv].kid)}</p>`); }
+  if(W.step===3){ const ev=wEvaluate(lv, sc, W.text); const hasText=!!(W.text||"").trim();
+    const html=`<div class="card" style="margin:12px 0;border-left:6px solid var(--pink)"><h3 style="margin:0 0 6px">🎯 Challenge · Level ${lv}</h3>${ev.map(c=>{ const ok=c.ok||W.ch.includes(c.k); return hasText && W.mode!=="paper" ? `<div style="font-size:1.15rem;margin:4px 0">${ok?"✅":"⬜"} ${esc(c.label)}</div>` : `<button class="btn ${ok?"leaf":"soft"} sm" style="margin:3px" onclick="const s=UI.wr.ch;const i=s.indexOf('${c.k}');i<0?s.push('${c.k}'):s.splice(i,1);renderChild()">${ok?"✅":"⬜"} ${esc(c.label)}</button>`; }).join("")}${hasText && W.mode!=="paper" && ev.some(c=>!c.ok)?`<p class="small muted" style="margin:6px 0 0">Not quite yet? You can go ⬅ Back and add to your writing.</p>`:""}</div>`;
+    const h3=w.querySelector("h3"); if(h3) h3.insertAdjacentHTML("beforebegin",html); else w.insertAdjacentHTML("beforeend",html); } };
+const _saveWriting12=saveWriting; saveWriting=function(){ const W=UI.wr; const lv=growLv("write"); const sc=SCENES.find(s=>s.id===W.scene);
+  const ev=wEvaluate(lv, sc, W.text).map(c=>Object.assign(c,{ok:c.ok||(W.ch||[]).includes(c.k)})); const got=ev.filter(c=>c.ok).length; const met=got===ev.length;
+  const n0=S.writing.length; _saveWriting12();
+  const x=S.writing[n0]; if(x){ x.level=lv; x.challenge=ev.map(c=>c.k+(c.ok?"+":"-")).join(" "); }
+  const r=growLevel("write", met, W_MAX, got<ev.length/2); save();
+  if(r.moved>0) setTimeout(()=>toast(`🎉 Writing Level ${r.L.lv}! Next time: a new challenge`),400);
+  else if(met) setTimeout(()=>toast("🎯 Challenge done! One more and you go up a level."),400); };
+
+/* =====================================================================================
+   🗣️ BIG QUESTION — 4 levels; new questions first; harder questions from level 3
+   ===================================================================================== */
+const T_LEVELS=[null,{need:["opinion","because"],kid:"Say what you think and give a reason with “because”."},{need:["opinion","because","two"],kid:"Give TWO different reasons."},{need:["opinion","because","two","other"],kid:"Two reasons — and what someone on the other side might say."},{need:["opinion","because","two","other","listen"],kid:"Listen to the grown-up's idea and answer it: “I see your point, but…”"}];
+const T_MAX=4;
+const BIG_QS_HARD=["Is it ever OK to break a rule?","Should children be allowed to vote?","Should robots do all the boring jobs?","Is it fair that some people have much more money than others?","Should every child learn two languages?","Would the world be better without cars?","Is it more important to be clever or to be kind?","Should people be allowed to keep wild animals as pets?"];
+function bigQuestion(){ if(UI.tkQ) return UI.tkQ; const lv=growLv("talk"); const pool=BIG_QS.concat(lv>=3?BIG_QS_HARD:[]); const done=new Set(S.talks.map(t=>t.q));
+  const wk=Math.floor(parseYmd(today()).getTime()/6048e5); const order=pool.map((q,i)=>pool[(i+wk)%pool.length]);
+  let list=order.filter(q=>!done.has(q)); if(lv>=3){ const hard=list.filter(q=>BIG_QS_HARD.includes(q)); if(hard.length) list=hard.concat(list.filter(q=>!hard.includes(q))); }
+  if(!list.length) list=order; const q=list[(UI.bqOff||0)%list.length]; return q; }
+const _sTalk12=sTalk; sTalk=function(w){ UI.tkQ=null; UI.tkQ=bigQuestion(); _sTalk12(w); const lv=growLv("talk"); const need=T_LEVELS[lv].need;
+  const card=w.querySelector(".card"); if(card) card.insertAdjacentHTML("afterend",`<div class="card" style="margin-top:10px;border-left:6px solid var(--pink)"><b>🎯 Today's challenge · Level ${lv} of ${T_MAX}</b><div style="font-size:1.15rem">${esc(T_LEVELS[lv].kid)}</div></div>`);
+  $$(".tkk").forEach(cb=>{ if(need.includes(cb.value)){ const l=cb.parentElement; if(l && !l.querySelector(".tkstar")) l.insertAdjacentHTML("beforeend",` <span class="tkstar" title="Today's challenge">🎯</span>`); } }); };
+const _saveTalk12=saveTalk; saveTalk=function(){ const lv=growLv("talk"); const need=T_LEVELS[lv].need; const ticks=[...document.querySelectorAll(".tkk:checked")].map(x=>x.value);
+  const got=need.filter(k=>ticks.includes(k)).length; const met=got===need.length; const n0=S.talks.length; _saveTalk12(); const x=S.talks[n0]; if(x) x.level=lv;
+  const r=growLevel("talk", met, T_MAX, got<need.length-1); UI.tkQ=null; save(); if(r.moved>0) setTimeout(()=>toast(`🎉 Big question Level ${r.L.lv}! A bigger challenge next time`),400); };
+
+/* =====================================================================================
+   💬 BOOK TALK — question cards from easy to deep
+   ===================================================================================== */
+const BT_TIER={find:1,words:1,think:2,predict:2,explain:3,connect:3,deep:4};
+const B_LEVELS=[null,{kid:"Find it in the book."},{kid:"Think: why? what next?"},{kid:"Explain and connect — and show the page."},{kid:"Deep thinking about the author's choices."}];
+const B_MAX=4;
+if(!BOOK_TALK.some(g=>g[0]==="deep")) BOOK_TALK.push(["deep","🧠","Deep",["Why do you think the author chose this ending?","Compare two characters. How are they the same and different?","Which character changed the most? How do you know?","What would change if the story happened somewhere else?","What is the big message of this book? Find a part that shows it."]]);
+function btPick(bookId){ const lv=growLv("book"); const asked=new Set(S.bookTalks.filter(b=>b.bookId===bookId && daysBetween(b.date,today())<60).map(b=>b.q));
+  const tiers=RNG()<0.65?[lv]:[Math.max(1,lv-1),lv]; let groups=BOOK_TALK.filter(g=>tiers.includes(BT_TIER[g[0]]||1)); if(!groups.length) groups=BOOK_TALK;
+  const opts=groups.flatMap(g=>g[3].filter(q=>!asked.has(q)).map(q=>[g[0],q])); if(opts.length) return pick(opts); const g=pick(groups); return [g[0],pick(g[3])]; }
+const _sBook12=sBook; sBook=function(w){ _sBook12(w); const B=UI.bt; if(!B||!B.bookId||B.card) return; const lv=growLv("book");
+  const pb=[...w.querySelectorAll("button")].find(b=>/Pick a card for me/.test(b.textContent)); if(pb){ pb.setAttribute("onclick","UI.bt.card=btPick(UI.bt.bookId);renderChild()"); pb.insertAdjacentHTML("beforebegin",`<div class="card" style="margin-bottom:10px;border-left:6px solid var(--pink)"><b>🎯 Level ${lv} of ${B_MAX}</b> · ${esc(B_LEVELS[lv].kid)}</div>`); }
+  w.querySelectorAll(".bigchoice button").forEach(b=>{ const g=BOOK_TALK.find(x=>b.getAttribute("onclick")&&b.getAttribute("onclick").includes(`'${x[0]}'`)); if(!g) return; const t=BT_TIER[g[0]]||1; b.insertAdjacentHTML("beforeend",`<span class="small">${t===lv?"🎯 ":""}${"⭐".repeat(t)}</span>`); }); };
+const _saveBookTalk12=saveBookTalk; saveBookTalk=function(){ const B=UI.bt; const lv=growLv("book"); const tier=BT_TIER[B.card[0]]||1; const ticks=[...document.querySelectorAll(".btk:checked")].map(x=>x.value);
+  const good=ticks.includes("because") && (ticks.includes("evidence")||(lv<3&&ticks.includes("own"))); const met=good && tier>=lv; const n0=S.bookTalks.length; _saveBookTalk12(); const x=S.bookTalks[n0]; if(x) x.level=lv;
+  const r=growLevel("book", met, B_MAX, !ticks.includes("because") && !ticks.includes("own")); save(); if(r.moved>0) setTimeout(()=>toast(`🎉 Book talk Level ${r.L.lv}! Deeper questions next time`),400); };
+
+/* =====================================================================================
+   🥁 BEAT GAME — the beat gets faster as the child gets steadier
+   ===================================================================================== */
+const BEAT_BPM=[null,70,90,110,130]; const BEAT_MAX=4;
+function beatBpm(){ const L=G().lv.beat; return BEAT_BPM[L?L.lv:2]; }
+const _beatView12=beatView; beatView=function(el){ _beatView12(el); const p=el.querySelector("p"); if(p) p.insertAdjacentHTML("afterend",`<p class="small muted">🎯 Speed: <b>${beatBpm()}</b> beats a minute · Level ${G().lv.beat?G().lv.beat.lv:2} of ${BEAT_MAX}</p>`); };
+beatStart=function(){ const a=audioCtx(); if(!a) return; const bpm=beatBpm(); const gap=60/bpm; const t0=a.currentTime+.3; for(let i=0;i<4;i++) tick(.3+i*gap,.5,1300); const beats=[]; for(let i=0;i<8;i++){ beats.push(t0+(4+i)*gap); tick(.3+(4+i)*gap,.3,700); }
+  BEAT={beats, taps:[], bpm}; $("#beatR").textContent="Get ready… 1, 2, 3, 4!"; setTimeout(()=>beatEnd(), (0.3+12*gap+.6)*1000); };
+beatEnd=function(){ if(!BEAT) return; const bpm=BEAT.bpm||90; const win=Math.min(.2, 60/bpm*.3); const hits=beatScore(BEAT.beats,BEAT.taps,win); S.beats.push({date:today(), hits, taps:BEAT.taps.length, bpm});
+  recordAttempt({skill:"mu.beat", ok:hits>=6, src:"app", q:`Beat game (${bpm} beats a minute)`, note:`${hits}/8 taps on the beat`}); earn(POINTS.activity,"Beat game","effort"); studioDone("Beat game",3,["mu.beat"]);
+  if(!G().lv.beat) G().lv.beat={lv:2,ok:0,miss:0,n:0,last:null}; const g=growLevel("beat", hits>=7, BEAT_MAX, hits<=3);
+  const r=$("#beatR"); if(r) r.innerHTML=`${"🥁".repeat(hits)} <b>${hits}/8</b> on the beat! ${hits>=6?"Super rhythm!":"Try again — listen and tap with the clicks."} +${POINTS.activity} ⭐${g.moved>0?`<div>🎉 Faster next time: ${beatBpm()} beats a minute!</div>`:g.moved<0?`<div class="small">Next time a bit slower: ${beatBpm()} beats a minute.</div>`:""}`; BEAT=null; save(); };
+
+/* =====================================================================================
+   🧩 SOUND BUTTONS & ALIEN WORDS — words not read yet come back; easier words first
+   ===================================================================================== */
+blendList=function(){ const P=UI.ph; if(!P.list){ const src=P.set==="alien"?ALIEN_WORDS:BLEND_WORDS; const act=P.set==="alien"?"alien":"blend";
+    const pool=src.slice().sort((a,b)=>a.length-b.length || a.join("").length-b.join("").length).map(p=>p.join(""));
+    const keys=growPick(act, pool, 6, 2); P.list=shuffle(keys.map(k=>src.find(p=>p.join("")===k))); } return P.list; };
+const _blendNext12=blendNext; blendNext=function(ok){ const P=UI.ph; const parts=blendList()[P.i]; if(parts) growRate(P.set==="alien"?"alien":"blend", parts.join(""), ok?1:0, 2); return _blendNext12(ok); };
+
+/* =====================================================================================
+   ❓ QUIZZES — difficulty follows the last sessions and the last answers; no repeats of
+   questions answered right in the last 7 days (when another question can be made)
+   ===================================================================================== */
+let GROW_BUMP=0;
+const _difficultyFor12=difficultyFor; difficultyFor=function(id){ const d=_difficultyFor12(id); return GROW_BUMP?clamp(d+GROW_BUMP,1,3):d; };
+function quizBump(Q,id){ const from=addDays(today(),-21); const past=S.attempts.filter(a=>a.skill===id && a.src==="quiz" && a.date>=from && a.date<today() && !a.helped).slice(-10);
+  let b=0; if(past.length>=5){ const ok=past.filter(a=>a.ok).length/past.length; if(ok>=0.8) b=1; else if(ok<=0.4) b=-1; }
+  const mine=Q.results.filter(r=>r.skill===id); const l2=mine.slice(-2);
+  if(l2.length===2 && l2.every(r=>r.ok)) b+=1; else if(mine.length && !mine[mine.length-1].ok) b-=1;
+  return clamp(b,-1,1); }
+const _newQuestion12=newQuestion; newQuestion=function(){ const Q=UI.quiz; if(!Q) return _newQuestion12(); const id=Q.skills[Q.i % Q.skills.length];
+  GROW_BUMP=quizBump(Q,id); const elig=Q.elig;
+  const from=addDays(today(),-7); const recent=new Set(S.attempts.filter(a=>a.skill===id && a.ok && a.src==="quiz" && a.date>=from).map(a=>a.q));
+  try{ for(let k=0;k<6;k++){ Q.elig=elig; _newQuestion12(); if(!Q.q || !recent.has(Q.q.q)) break; } } finally{ GROW_BUMP=0; } };
+
+/* =====================================================================================
+   STATE: create and rebuild the ladder from earlier work (only once)
+   ===================================================================================== */
+function growSeed(o){ const g=growBlank(); const by=(a,b)=>(a.date||"")<(b.date||"")?-1:1;
+  (o.handwriting||[]).slice().sort(by).forEach(h=>{ if(h.letter) growRateIn(g,"hw",h.letter,hwStars2score(h.stars||1),HW_MAX,h.date); });
+  (o.writing||[]).filter(w=>!w.sample).slice().sort(by).forEach(w=>{ const lv=(g.lv.write||{lv:1}).lv; const sc=SCENES.find(s=>s.id===w.scene); let ev;
+    if(w.text && w.mode!=="paper") ev=wEvaluate(lv,sc,w.text); else { const self=w.self||[]; ev=[{ok:self.includes("caps")&&self.includes("stops")},{ok:lv<2||self.includes("join")}]; }
+    const got=ev.filter(c=>c.ok).length; growLevelIn(g,"write",got===ev.length,W_MAX,w.date,got<ev.length/2); });
+  (o.talks||[]).filter(t=>!t.sample).slice().sort(by).forEach(t=>{ const lv=(g.lv.talk||{lv:1}).lv; const need=T_LEVELS[lv].need; const got=need.filter(k=>(t.ticks||[]).includes(k)).length; growLevelIn(g,"talk",got===need.length,T_MAX,t.date,got<need.length-1); });
+  (o.bookTalks||[]).slice().sort(by).forEach(b=>{ const lv=(g.lv.book||{lv:1}).lv; const tk=b.ticks||[]; const good=tk.includes("because")&&(tk.includes("evidence")||(lv<3&&tk.includes("own"))); growLevelIn(g,"book",good&&(BT_TIER[b.type]||1)>=lv,B_MAX,b.date,!tk.includes("because")&&!tk.includes("own")); });
+  if((o.beats||[]).length){ g.lv.beat={lv:2,ok:0,miss:0,n:0,last:null}; o.beats.slice().sort(by).forEach(b=>growLevelIn(g,"beat",b.hits>=7,BEAT_MAX,b.date,b.hits<=3)); }
+  g.log=[]; g.seeded=true; return g; }
+const _migrate12=migrate; migrate=function(o){ o=_migrate12(o); if(!o.grow || !o.grow.v){ try{ o.grow=growSeed(o); }catch(e){ o.grow=growBlank(); } } return o; };
+const _sample12=buildSampleState; buildSampleState=function(){ const st=_sample12(); if(!st.grow) st.grow=growBlank(); return st; };
+if(typeof S!=="undefined" && S && !S.grow){ try{ S.grow=growSeed(S); }catch(e){ S.grow=growBlank(); } }
+
+/* =====================================================================================
+   CHILD: level badges on the Studio cards
+   ===================================================================================== */
+const _cStudio12=cStudio; cStudio=function(v){ _cStudio12(v); if(UI.sub.st) return;
+  const LV={write:[growLv("write"),W_MAX],talk:[growLv("talk"),T_MAX],book:[growLv("book"),B_MAX]};
+  const hwN=hwPool().map(hwStage); LV.hand=[Math.max(1,Math.round(hwN.reduce((a,b)=>a+b,0)/hwN.length)),HW_MAX];
+  v.querySelectorAll(".bigchoice button").forEach(b=>{ const m=(b.getAttribute("onclick")||"").match(/UI\.sub\.st='(\w+)'/); if(m && LV[m[1]]) b.insertAdjacentHTML("beforeend",`<span class="small">🪜 Level ${LV[m[1]][0]} of ${LV[m[1]][1]}</span>`); }); };
+
+/* =====================================================================================
+   PARENT: the growth ladder on the Studio page, with manual up/down
+   ===================================================================================== */
+function growSet(act, d, max){ const L=G().lv[act]||(G().lv[act]={lv:act==="beat"?2:1,ok:0,miss:0,n:0,last:null}); L.lv=clamp(L.lv+d,1,max); L.ok=0; L.miss=0; save(); renderParent(); }
+function hwSetStage(L, d){ const it=growItem(G(),"hw",L); it.st=clamp(it.st+d,1,HW_MAX); it.up=0; it.down=0; save(); renderParent(); }
+const _pStudio12=pStudio; pStudio=function(m){ _pStudio12(m); const A=G().items.hw||{};
+  const rows=[["write","✏️ Picture writing",W_MAX,lv=>W_LEVELS[lv].kid],["talk","🗣️ Big question",T_MAX,lv=>T_LEVELS[lv].kid],["book","💬 Book talk",B_MAX,lv=>B_LEVELS[lv].kid],["beat","🥁 Beat game",BEAT_MAX,lv=>BEAT_BPM[lv]+" beats a minute"]];
+  const byStage=[1,2,3,4].map(s=>hwPool().filter(k=>A[k] && A[k].st===s));
+  const conf=hwPool().filter(k=>itemState(A[k])==="confused"); const unseen=hwPool().filter(k=>!A[k]);
+  const bl=G().items.blend||{}; const blConf=Object.keys(bl).filter(k=>itemState(bl[k])==="confused");
+  const log=G().log.slice(-8).reverse();
+  m.insertAdjacentHTML("beforeend",`<div class="card" style="margin-top:14px"><h3>🪜 Growth ladder (difficulty adapts automatically)</h3>
+   <p class="small muted" style="max-width:80ch">Each activity remembers what your child did. Two challenges met in a row → the next level. Two clearly missed → one level down. Tricky items come back first in the next session, mastered ones come back now and then for review, and new or harder items are added each time. You can move a level by hand with − / +.</p>
+   <div class="tablewrap"><table><tr><th>Activity</th><th>Level</th><th>What the child is asked now</th><th>Recent</th><th></th></tr>${rows.map(([k,n,max,desc])=>{ const L=G().lv[k]; const lv=L?L.lv:(k==="beat"?2:1); return `<tr><td>${n}</td><td><b>${lv}</b> / ${max}</td><td class="small">${esc(desc(lv))}</td><td class="small">${L?`${L.ok?"✅".repeat(L.ok)+" in a row":L.miss?"🔁 "+L.miss+" missed":"—"} · ${L.n} done`:"not started"}</td><td style="white-space:nowrap"><button class="btn ghost sm" onclick="growSet('${k}',-1,${max})">−</button><button class="btn ghost sm" onclick="growSet('${k}',1,${max})">+</button></td></tr>`; }).join("")}</table></div>
+   <h4 style="margin:14px 0 6px">✍️ Handwriting letters by level</h4>
+   <div class="tablewrap"><table>${[1,2,3,4].map(s=>`<tr><td style="white-space:nowrap">${HW_STAGE[s].emo} ${s}. ${HW_STAGE[s].name}</td><td style="font-family:${HW_FONT.replace(/"/g,"'")};font-size:1.25rem">${byStage[s-1].map(k=>`<span style="margin-right:6px">${esc(k)}${itemState(A[k])==="confused"?"🔁":""}</span>`).join("")||"<span class='small muted'>—</span>"}</td></tr>`).join("")}<tr><td>Not tried yet</td><td class="small">${unseen.length} (${unseen.slice(0,14).map(esc).join(" ")}${unseen.length>14?" …":""})</td></tr></table></div>
+   ${conf.length?`<p class="small">🔁 Still tricky: <b>${conf.map(esc).join(" ")}</b> — good letters for the paper sheet.</p>`:""}
+   ${blConf.length?`<p class="small">🧩 Sound-button words to try again: <b>${blConf.map(esc).join(", ")}</b></p>`:""}
+   ${log.length?`<p class="small muted">Latest changes: ${log.map(l=>`${fmtDate(l.date)} ${l.key?esc(l.key)+" → "+HW_STAGE[l.to].name:({write:"Writing",talk:"Big question",book:"Book talk",beat:"Beat"}[l.act]||l.act)+" → level "+l.to}`).join(" · ")}</p>`:""}
+   <p class="small muted">Quizzes also adapt: if the last sessions on a skill were 80%+ right, questions start one step harder; two right in a row inside a quiz → harder, a miss → easier. Questions answered right in the last 7 days are not asked again straight away.</p></div>`); };
+
+/* ---------- Vietnamese ---------- */
+Object.assign(VI,{"My letters today":"Chữ của con hôm nay","Made from what you did last time: letters to fix first, then new and harder ones.":"Dựa trên lần trước: chữ cần sửa trước, rồi chữ mới và khó hơn.","Start ➜":"Bắt đầu ➜",
+ "Trace":"Tô theo","Trace the dots":"Tô theo chấm","Copy it":"Nhìn và viết","From memory":"Viết theo trí nhớ","Try again":"Thử lại","New":"Mới","Or choose a letter family":"Hoặc chọn nhóm chữ",
+ "Trace the grey letter":"Tô theo chữ xám","Trace the faint dots":"Tô theo các chấm mờ","Look, then write it in the box":"Nhìn mẫu rồi viết vào ô","Write it from memory":"Viết theo trí nhớ",
+ "Look at the letter, then write it on the lines.":"Nhìn chữ mẫu rồi viết lên dòng kẻ.","Look carefully — it hides in 3 seconds!":"Nhìn kỹ nhé — 3 giây nữa chữ sẽ trốn!","👀 Peek":"👀 Xem lại",
+ "Super writing!":"Viết tuyệt lắm!","Good! Look at the shape again.":"Tốt! Nhìn lại hình chữ nhé.","Good! Stay on the line.":"Tốt! Đi theo đường nhé.","Nice try! Go slowly.":"Con cố gắng tốt! Đi chậm thôi.",
+ "Write the letter on the lines first ✍️":"Con viết chữ lên dòng kẻ trước nhé ✍️","Lovely letters!":"Chữ đẹp quá!","Next time I'll start with the tricky ones and add something new.":"Lần sau sẽ bắt đầu bằng chữ khó, rồi thêm chữ mới.",
+ "Today's challenge":"Thử thách hôm nay","Wow words:":"Từ hay:","Not quite yet? You can go ⬅ Back and add to your writing.":"Chưa đủ? Con có thể bấm ⬅ Quay lại để viết thêm.",
+ "Write 2 sentences. Capital letter at the start, full stop at the end.":"Viết 2 câu. Chữ hoa ở đầu câu, dấu chấm ở cuối câu.","Write 3 sentences. Use “and” to join two ideas.":"Viết 3 câu. Dùng “and” để nối hai ý.",
+ "Write 4 sentences. Use “because” or “so”, and a word from the word bank.":"Viết 4 câu. Dùng “because” hoặc “so”, và một từ trong ngân hàng từ.","Write 5 sentences. Use a time word (First, Then, Finally) and a new joining word: when, if or but.":"Viết 5 câu. Dùng từ chỉ thời gian (First, Then, Finally) và một từ nối mới: when, if hoặc but.",
+ "Write 6 sentences with a beginning, middle and end. Use a wow word, and a ? or ! — or someone talking (“…”).":"Viết 6 câu có mở đầu, diễn biến, kết thúc. Dùng một từ hay, và dấu ? hoặc ! — hoặc lời nhân vật nói (“…”).",
+ "Capital letters and full stops":"Chữ hoa và dấu chấm","Used “and”":"Có dùng “and”","Used “because” or “so”":"Có dùng “because” hoặc “so”","A word from the word bank":"Một từ trong ngân hàng từ","A time word (First, Then, Finally…)":"Một từ chỉ thời gian (First, Then, Finally…)","“when”, “if” or “but”":"“when”, “if” hoặc “but”","A wow word":"Một từ hay","A ? or ! or someone talking":"Dấu ? hoặc ! hoặc lời nói",
+ "Say what you think and give a reason with “because”.":"Nói con nghĩ gì và đưa lý do với “because”.","Give TWO different reasons.":"Đưa ra HAI lý do khác nhau.","Two reasons — and what someone on the other side might say.":"Hai lý do — và người nghĩ ngược lại có thể nói gì.","Listen to the grown-up's idea and answer it: “I see your point, but…”":"Nghe ý của người lớn rồi đáp lại: “I see your point, but…”",
+ "Find it in the book.":"Tìm trong sách.","Think: why? what next?":"Suy nghĩ: tại sao? chuyện gì tiếp theo?","Explain and connect — and show the page.":"Giải thích và liên hệ — và chỉ ra trang sách.","Deep thinking about the author's choices.":"Suy nghĩ sâu về lựa chọn của tác giả.","Deep":"Sâu",
+ "Growth ladder (difficulty adapts automatically)":"Bậc thang tiến bộ (độ khó tự điều chỉnh)","Handwriting letters by level":"Chữ viết theo bậc","Not tried yet":"Chưa thử","What the child is asked now":"Con đang được yêu cầu gì","Recent":"Gần đây","Activity":"Hoạt động","Level":"Bậc"});
+VI_RX.push([/^Level (\d+) of (\d+)$/,"Bậc $1/$2"],[/^Today's challenge · Level (\d+) of (\d+)$/,"Thử thách hôm nay · Bậc $1/$2"],[/^Challenge · Level (\d+)$/,"Thử thách · Bậc $1"],[/^Letter (\d+) of (\d+) · Level (\d+) of (\d+)$/,"Chữ $1/$2 · Bậc $3/$4"],[/^🪜 Level (\d+) of (\d+)$/,"🪜 Bậc $1/$2"],[/^Letter (\d+) of (\d+) · Level (\d+) of (\d+)$/,"Chữ $1/$2 · Bậc $3/$4"],[/^🎯 Today's challenge · Level (\d+) of (\d+)$/,"🎯 Thử thách hôm nay · Bậc $1/$2"],[/^🎯 Challenge · Level (\d+)$/,"🎯 Thử thách · Bậc $1"],[/^🎯 Level (\d+) of (\d+)$/,"🎯 Bậc $1/$2"],[/^(\d) sentences$/,"$1 câu"],
+ [/^Next time: (.+)$/,"Lần sau: $1"],[/^ moves up! Next time: (.+)$/," lên bậc! Lần sau: $1"],[/^🎉 Writing Level (\d+)! Next time: a new challenge$/,"🎉 Viết lên bậc $1! Lần sau có thử thách mới"],[/^🎯 Challenge done! One more and you go up a level\.$/,"🎯 Xong thử thách! Thêm một lần nữa là lên bậc."],[/^🎉 Big question Level (\d+)! A bigger challenge next time$/,"🎉 Câu hỏi lớn lên bậc $1! Lần sau thử thách lớn hơn"],[/^🎉 Book talk Level (\d+)! Deeper questions next time$/,"🎉 Nói về sách lên bậc $1! Lần sau câu hỏi sâu hơn"],[/^🎉 Faster next time: (\d+) beats a minute!$/,"🎉 Lần sau nhanh hơn: $1 nhịp/phút!"],[/^Next time a bit slower: (\d+) beats a minute\.$/,"Lần sau chậm hơn chút: $1 nhịp/phút."]);
+</script>
+<script>
+"use strict";
+/* =====================================================================================
    Guide, architecture, test report (Section 25) — shown in Parent → Guide & Test Report.
    TEST_RESULTS is filled in from the actual automated + manual test run of V1.0.
    ===================================================================================== */
-const TEST_RESULTS = /*TEST_RESULTS*/[[1, "Opens successfully", "PASS", "Loaded in headless Chrome; title \"Magnolia Learning Deck V1.5\"; child view visible; JS errors: 0"], [2, "All navigation tabs work", "PASS", "Clicked 6 child tabs and 22 parent sidebar buttons (19 sections + exit/theme + language); 22/22 without errors"], [3, "Works in portrait and landscape", "PASS", "iPad sizes 820×1180, 1180×820, 1024×1366, 1366×1024 emulated: no horizontal overflow, bottom nav visible on all 5 child screens. Not tested on a physical iPad."], [4, "Supports iPad touch interaction", "PASS", "Puppeteer touch-emulated taps (hasTouch, isMobile) drove a full quiz: helper choice, answers, retry, next. Buttons ≥52 px high (answers 96 px). Not tested on a physical iPad."], [5, "Works without internet access", "PASS", "Network blocked for the whole run (0 outside requests attempted) and browser set offline, then reloaded: quiz, recording and Parent Centre worked"], [6, "Learning activities update progress", "PASS", "Memory warm-up (on a simulated Monday) completed by taps: plan done 0 → 1; progress ring shows \"1/6\"; child feedback \"Too easy\" stored on the activity (easy)"], [7, "Quiz results update skill records", "PASS", "Shapes attempts 9 → 13 (1 wrong + 1 retry-with-help + 2 correct). Last 4: [[false,\"unfamiliar\",\"careless\"],[true,\"help\",null],[true,\"independent\",null],[true,\"unfamiliar\",null]]"], [8, "Incorrect answers update error records", "PASS", "Wrong tap saved attempt ok=false, error type \"careless\" (auto-classified from the option chosen); wrong count 2 → 3; parent can re-classify in Memory & Mistakes"], [9, "Review dates update correctly", "PASS", "Simulated clock: correct on day 0,1,4,11 → next review in 1/3/7/14 days; wrong at day 25 (delayed) → forgotten, lapses=1, next in 1 day; then recovers. Evidence types: immediate, independent, delayed, delayed, delayed, independent"], [10, "Adaptive recommendations respond to learning evidence", "PASS", "Comparing: \"review\" → after 4 method errors \"intervene\" (Switch method: try “Base 10 side by side” instead of repeating the same questions.); after parent marks the method tried, next suggestion changes \"Base 10 side by side\" → \"Crocodile eats the bigger number\"; next difficulty drops to 1. Two \"too easy\" responses on fractions raised the next difficulty 2 → 3."], [11, "Reading records update the Reading Garden", "PASS", "Recorded reading of a wishlist book by taps, finished it, added a journal question: garden leaves 8 → 9; golden ideas now 3; session saved for b8"], [12, "Reward points update correctly", "PASS", "Balance 931 → 938; ledger entries: Finished pts +5; Tried 1 question +1; 1 right first time +1. Points are for finishing/effort, not per correct answer."], [13, "Monetary conversion calculates correctly", "PASS", "10 pts=£0.10 → 10→£0.10, 250→£2.50; 100 pts=£1 → 100→£1.00, 250→£2.50, 37→£0.37; 40 pts=£0.50 → 100→£1.25"], [14, "Parent approval controls work", "PASS", "Request 100 pts reserved points (988→888); approve OK; 2nd request £1.50 blocked: \"This would exceed the weekly limit of £2.00 (already approved this week: £1.00).\"; declined → points returned (balance 888); first marked \"paid\". Approval only inside the PIN area."], [15, "Parent Dashboard reflects student activity", "PASS", "After child answered tricky-word questions, the skill appears in Parent → Reports and Memory & Mistakes. PIN: wrong PIN kept child mode, 1234 opened parent."], [16, "Dual benchmarking is clearly presented", "PASS", "Benchmark table shows A and B side by side with separate gaps and status columns. A categories in use: wt, meet, below, beyond, na, none; B: behind, ahead, na, ready, on. Skills where A and B disagree: Counting in 2s, 3s, 5s and 10s, 2-D shapes: sides, vertices, symmetry"], [17, "Big Map links activities to long-term milestones", "PASS", "Drilled objective → Year 2 → Autumn → month → week → day → evidence (breadcrumb: 🎯 Long-term objective › Key Stage 1 › Year 2 › Autumn term › December › Week of 14 Dec › Sun 20 Dec › Evidence); each activity shows the chain skill → subject milestone → KS5 milestone → objective; evidence table had 4 rows"], [18, "Weekly reports reflect recorded activity", "PASS", "Weekly report answers 16 → 20 after a new quiz; report has 13/13 numbered sections"], [19, "Worksheets and reports can be printed", "PASS", "print() called for sheet, answer sheet and weekly report; print CSS hides the app and shows only the document; Chrome rendered it to a 144 KB A4 PDF. Not tested on an iPad printer."], [20, "JSON export and import preserve data", "PASS", "Exported 172 KB; wiped attempts/books; re-imported → attempts, books, rewards and review schedule identical (233 attempts). Invalid file rejected: \"This file is not a Magnolia Learning Deck backup.\". After page reload localStorage kept 233 attempts."], [21, "No real personal information is included", "PASS", "Searched the file for the child's/families' names from earlier materials, emails and school names: none found. Child is \"Little Learner\"; school \"Sample Primary School (fictional)\"; every screen shows SAMPLE DATA."], [22, "No essential external dependencies are required", "PASS", "No external <script>/<link>/<img>, no fetch/XHR/WebSocket, no web fonts (0 found). External URLs exist only as source-reference links."], [23, "No unsupported educational or admissions claims are made", "PASS", "Every mention of probability/guarantee is a disclaimer (6 found, all negative). Admissions facts (Cambridge Economics A*A*A + Maths + TMUA; Oxford E&M A*AA + TARA; Oxford Maths TMUA; Cambridge STEP; UCAS 15 Oct) were checked on official pages 2026-12-18 and labelled \"2027 entry — re-check\". Unchecked DfE URLs are marked \"Requires verification\"."], [24, "The child-facing interface is engaging and age-appropriate", "PARTIAL", "Reviewed screenshots in both orientations and dark mode: large text (20 px+), big buttons, emoji visuals, few words, no timers, no rankings, gentle feedback, effort-only badges. Answer-key self-check: 53/53 skills passed 45/45 generated questions. Not yet tried with a real 6-year-old, so enjoyment is unproven."], [25, "V1.4 typed spelling answers", "PASS", "Typed and paper-checked spelling answers saved with error types and notes; re-tested on V1.5."], [26, "V1.4 typed number answers", "PASS", "Number pad answers saved as typed answers; mix mode alternates; re-tested on V1.5."], [27, "V1.4 phonics sounds and reading aloud", "PASS", "Sound cards, sound buttons, alien words, listening quiz and read-aloud records work; re-tested on V1.5. Real device voice not heard in headless Chrome."], [28, "V1.4 new Year 2 skills", "PASS", "Answer-key self-check 45/45 for every skill, old and new."], [29, "No regressions", "PASS", "Acceptance criteria 1–24 re-run on the V1.5 file: same results as V1.3/V1.4, 0 JavaScript errors, 0 network requests."], [30, "V1.5 voice journal", "PASS", "Chrome with a fake microphone: recording up to 10 minutes with a timer and sound-level bar; straight after stopping, the child sees and hears 'What I noticed' and a 'Next time' tip (from the words if the tablet wrote them down, otherwise from how long and how clearly they talked, with a PIN button to switch listening on). Recordings are saved in the browser's IndexedDB (not in local storage), reloaded for playback, and can be downloaded from Data & Settings. Parent reply shows as 'Grown-up says'. Not yet tried with the iPad microphone."], [31, "V1.5 any book and where to find it", "PASS", "'Add a book I like' saved The Gruffalo as the child's choice; every book shows its source tag; the book card opens 'Where can I find this book?' with 4 links (Kent library join, Kent eLibrary, Oxford Owl free eBooks, web search)."], [32, "V1.5 reading coach word help", "PASS", "Listening-off notice with PIN switch shown; 'I don't understand' sent the word to the Action Centre, the parent's meaning was then used by the coach; words missed before the last heard word went to 'My practice words' (short words and unread words skipped); ticking removes them."], [33, "V1.5 feelings feedback", "PASS", "First 'Too easy' told the child one more will make it harder; second within 10 days told the child the next questions will be harder (matches the difficulty rule)."], [34, "V1.5 word-by-word reading check", "PASS", "Reading coach with the sample page and the heard text 'my planted a bean she give it water every day after a week a green shoot pop up me smile': 15 of 20 words matched; flagged gave→give (past tense), popped→pop and smiled→smile (-ed ending), Mia→my/me; those words went to practice words; unread words at the end are not counted as mistakes. Same check in Studio → Read aloud. Not a pronunciation score; needs listening switched on and the internet."], [35, "V1.6 read a book to the app", "PASS", "Garden → Read now lists 8 built-in books and 5 free online libraries. Page 1 of The Little Red Hen with heard text '…some grain of wheat… she ask…': 20 of 22 words matched, grains→grain (-s) and asked→ask (-ed) flagged, unread words not counted. 4 questions answered: key idea found in 3 of 4, 'look back at page 5' shown for the miss; book added to My books as finished, journal entry and Parent → Books read to the app updated. A book added with a web link shows 'Open the book online'."], [36, "V1.7 pictures and what to read next", "PASS", "My books shows 19 picture covers and a 'Because you read' shelf; Read now shows 8 covers and a picture above each page. Marking Fantastic Mr Fox finished opens 6 topic suggestions (2 Read now books, 4 from the 44-book list); 'Add to Want to read' adds The Gruffalo as a wishlist book. Finishing The Little Red Hen in Read now shows suggestions; Parent → Reading Garden lists the books by topic; Vietnamese labels translated; no sideways scrolling at 820 px; 0 JS errors. Existing checks still pass (23 of 24, 24 partial)."], [37, "V1.7.1 real book covers (optional)", "PASS", "Off by default: 0 outside requests. With 'Show real book covers' on (Open Library answers simulated in the test, as this build machine cannot reach the site): 16 books looked up by title and author, 19 shelf covers show the real cover image, the 8 app-written books keep drawn covers, parent card shows the switch and count; 0 JS errors. Not yet checked against the live Open Library site."], [38, "V1.7.2 real picture books (StoryWeaver)", "PASS", "Read now shows 16 real StoryWeaver picture books with their real covers stored in the file (work offline). Book card shows the description and credits (story, pictures, publisher) and opens the book on storyweaver.org.in; 'I read it!' adds it to My books as finished with its real cover and shows topic suggestions. Open Library cover lookup checked against the live site: search answers with cover ids and allows the app to read it. 0 JS errors."], [39, "V1.7.3 real picture books inside the app", "PASS", "5 Pratham Books stories (Mouse in the House, Grandma's Glasses, No Smiles Today, Goodnight Tinku!, Cheep Cheep Drip Drip) with their real illustrations on every page, from the open-licensed Pratham Books collection (CC BY 4.0), credits shown in each book. Pictures were matched to pages by hand because the image bank's file order differs from the story order. Mouse in the House page 1 with heard '…grandma see it first… she scream…': saw→see (past tense) and screamed→scream (-ed) flagged; 4 questions answered with the key idea found in 4 of 4; book added to My books with its real cover and suggestions shown. The PII check now skips embedded picture data, where random letters had matched a name. 0 JS errors."], [40, "V1.8 picture-book library (243 books, pictures on demand)", "PASS", "Read now shows the library card; nothing is requested until a book is opened (0 outside requests). Library filters by level and topic. Opening 'Listen to My Body' loads its 23 pictures (simulated image server in the test), stores them on the tablet and marks the book saved; after a reload the book opens with all pictures from the tablet and 0 requests. Picture-to-page order checked against the real image bank (pages 1–8 of 'Listen to My Body' match the text). Finishing a book offers a next book; 'Another book' changes it; 'Not for me' hides the book from the shelf and from picks. 'Remove pictures from tablet' deletes them and keeps the reading record; Parent → Reading Garden shows books read, space used and hidden books. The personal-name check now matches whole words, since story words like 'mithai' and 'ELEC-TRI-CITY' had matched. Embedded 5 books now use the image bank's page order rule. 0 JS errors."], [41, "V1.8.1 Reading Garden uses the library", "PASS", "Old example books that were never read or written about are removed from My books when the app is used for real (sample mode keeps them for the demo; 'start blank' removes them). 'You might like next' now offers only books that open in the app: 1 built-in book plus 4 library books on the same topic (4 of 4 shared the topic in the test), also after marking a book finished. My books shows the library by topic with 'read X of Y', read books (✅) and the next books; 'See all' opens that topic. Parent → Reading Garden shows a 'read by topic' table instead of the old 44-book list. Offline check: 0 outside requests; library cover pictures asked for while offline fail quietly and show drawn covers. Vietnamese labels translated; 0 JS errors."], [42, "V1.8.2 garden trees show library books", "PASS", "Every library book is placed on 1–2 of the 8 garden trees from the words in the book (Stories 148, Maths 19, Science 68, Money 27, World 52, Technology 23, Feelings 99, Thinking 41). Tapping the Maths tree shows 'library books read 1 of 19' with the read book (✅) and the next books; 'See all' opens the library filtered to that tree (19 books). A library book read earlier moved to its tree (leaf grows there). My books and Parent → Reading Garden use the same trees. 0 JS errors; existing checks still pass."], [43, "V1.9 personal copy: real start data", "PASS", "Opening this copy on a tablet that held the old sample data replaces it with a clean record: 0 practice attempts, 0 books, 0 journal entries, no SAMPLE DATA badge. Profile: Magnolia, Year 2, the school (my teacher). Weekly activities: weekly activities; editable in Parent → School → Weekly activities (time change and a new activity both saved and kept after reload). 19 school dates for 2026–27 from the school calendar and newsletter (term starts/ends, half terms, Easter, bank holiday, staff days, collective worship 11 Jan, KIC Theatre 13–14 Jan, junior school application deadline 15 Jan). Term 3 starts 4 Jan; holiday weekdays show 'No school — holiday' and a holiday note on the plan. A record the family already started is kept and only gets the dates and activities added. All 6 child tabs and 19 parent tabs open without errors. Criterion 21 (no real personal information) applies to the demo copy only: this copy holds the child's first name and school on purpose."], [44, "V1.9.1 Magnolia's profile and reading level", "PASS", "Profile filled from her parent: interests (favourite-colour clothes and shoes, talking, friends, drawing, tennis, ice skating, football, swimming), strengths (lively, talkative, friendly, good memory, very active), reading level 2–3 sentences a page comfortable, 4–5 harder. Every library book is measured in sentences per page: 109 'Just right' (about 3 or fewer), 'A bit harder' (4–5), 'Hard — read together' (more). Picks for the next book were 'Just right' 60 of 60 times; next books on a garden tree were all 'Just right'; books about sport, drawing and friends rank higher. Library has 'Just right' / 'A bit harder' / 'Hard' filters and labels; book card shows about how many sentences a page. A profile the family already edited keeps their own answers. 0 JS errors."], [45, "V1.10.1 fits phones and tablets, portrait and landscape", "PASS", "Checked as an Android Chrome device at 360×780 and 412×915 (phones), 800×1280 and 1280×800 (Galaxy tablet), 780×360 and 915×412 (phones in landscape). Before: on a 360-wide phone the 7-tab bottom bar was wider than the screen, so 'Today' and 'Me' were cut off, and the top buttons wrapped into 3 rows; in landscape the bar took 29% of the height. After: all 7 tabs fit (4 px to 356 px on a 360 screen), the top bar is one row (40 px), the landscape bar is 49 px (14% of the height), no page is wider than the screen in any child or parent tab. The bottom bar now rises above a browser toolbar that covers the page (Samsung Internet), tested by simulating a 100 px toolbar: the bar moved from 1280 to 1180. Page height uses the visible screen (dvh) and the viewport no longer keeps a zoom after turning the device. The Friends tab (added in V1.10) and the 23 acceptance checks still pass. Not yet seen on a real Galaxy device."], [46, "V1.10.2 reading fixes: one mic session per book, page-only word check, answer points and feedback, book picked in forms, previous page", "PASS", "Puppeteer with a fake microphone and speech recogniser: 1 microphone request and 2 recogniser starts for a whole book (auto-restart after silence, no new request); page 2 scored 25/25 with nothing carried over from page 1; spoken answer 'not know' got a hint, sentence starter and +1 point, a key-word answer got +2; end card lists the points earned; 'I read today' and journal preselect the book; Previous page works; microphone released when leaving the book. Not yet checked on Thai's PC or Samsung."], [47, "V1.10.3 word check on tablets: waits until listening is ready, clears the old result when the child reads again", "PASS", "Fake recogniser: 'Getting ready' shows until the recogniser starts, then 'I'm listening — start reading now'; reading the page again replaces the old report with 'Reading again…'; Thai's case ('I am a big boy now. I can draw and I can make things.' heard as 'I am a boy now I can draw a 19 if things') marks big and 'and I' as not heard and can/make as read differently, with 'I am a' matched."], [48, "V1.11 automatic backup file to Downloads once a day (or week), parent can change or switch off", "PASS", "Chrome with downloads captured: the first tap of the day saved magnolia-backup.json (8 KB fresh, profile intact); a second tap the same day saved nothing; weekly mode waits 7 days; the parent Data tab shows the card with last date and size. Not yet checked on the Samsung, where Android keeps old copies as (1), (2)…"]];
+const TEST_RESULTS = /*TEST_RESULTS*/[];
 function pGuide(m){
   const T=(t,b)=>`<div class="card" style="margin-bottom:14px"><h3>${t}</h3>${b}</div>`;
   m.innerHTML=H("❓ Guide, Architecture & Test Report", `Magnolia Learning Deck V${APP_VERSION} — single self-contained HTML file, offline-first prototype.`)+
