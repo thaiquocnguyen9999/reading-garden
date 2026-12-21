@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Magnolia">
 <meta name="theme-color" content="#fbf6f1">
-<title>Magnolia Learning World V1.19.6</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2b2340">
+<title>Magnolia Learning World V1.20</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2b2340">
 <!--
   MAGNOLIA LEARNING DECK V1.1  —  single-file, offline-first prototype.
   No external libraries, fonts, CDNs or APIs. Everything below is HTML, CSS and plain JavaScript.
@@ -221,7 +221,7 @@ details>summary{cursor:pointer;font-weight:700}
    No real names, schools or personal details. Dated history is generated relative to
    the day the app is first opened, so the sample always looks "current".
    ===================================================================================== */
-const APP_VERSION = "1.19.6";
+const APP_VERSION = "1.20";
 const VERIFIED_ON = "2026-12-18"; // date the web sources marked "verified" were checked while building V1.0
 
 const SOURCES = {
@@ -6681,6 +6681,145 @@ VI_RX.push([/^🔒 (\d+) floors$/,"🔒 $1 tầng"],[/^Next: (.*) opens at (\d+)
 <script>
 Object.assign(VI,{"✅ Open! You built it.":"✅ Đã mở! Con đã xây xong.","Keep practising to make it even better.":"Luyện tiếp để nơi này đẹp hơn nữa.","Do these to build it:":"Làm những bài này để xây:","🧱 Build it! (6 questions)":"🧱 Xây nào! (6 câu)","👆 Tap a place to build it!":"👆 Bấm vào một nơi để xây!","🧱 Each place is built by its own activities. Tap one to build it!":"🧱 Mỗi nơi được xây bằng bài tập riêng. Bấm vào để xây!","👆 Tap to build":"👆 Bấm để xây"});
 VI_RX.push([/^🎉 (\S+) The (.*) is open in the Town Centre!$/,"🎉 $1 $2 đã mở ở Trung tâm Thành phố!"],[/^Closest: (.*) — only (\d+) more bricks!$/,"Gần xong nhất: $1 — chỉ còn $2 viên gạch!"]);
+</script>
+<script>
+/* =====================================================================================
+   V1.20 — MY MONEY: Spend, Save, Invest
+   Points still swap to £ with a grown-up's OK (weekly limit kept). The child now chooses
+   where the money goes:
+     💵 Spend  — cash the grown-up hands over (the old flow)
+     🐷 Save   — Savings jar, pays a little interest every week (rate set by the parent)
+     📈 Invest — a practice (simulated) investment in two pretend funds that go up and down
+   Keeping the points as points is still the default (do nothing).
+   The parent page records the REAL Junior ISA by hand (top-ups and balance), and has a
+   "broker link" field: a URL of the family's own small server that returns
+   {"balance":123.45,"asOf":"2026-12-21","holdings":[{"name":"...","value":..}]}.
+   No API keys are ever stored in the app.
+   ===================================================================================== */
+const FUNDS={
+ steady:{emo:"🐢", name:"Steady fund", kid:"Lots of big companies all over the world. Goes up and down a little.", drift:.00025, sd:.006, col:"#2a9d8f"},
+ bold:{emo:"🚀", name:"Adventure fund", kid:"A few new tech companies. Can jump up or fall down a lot!", drift:.0004, sd:.016, col:"#e76f51"}};
+const FUND_DAY0="2026-01-01";
+function dayIdx(s){ return Math.round((parseYmd(s)-parseYmd(FUND_DAY0))/864e5); }
+function _rng(seed){ let t=seed>>>0; return ()=>{ t+=0x6D2B79F5; let r=Math.imul(t^t>>>15,1|t); r^=r+Math.imul(r^r>>>7,61|r); return ((r^r>>>14)>>>0)/4294967296; }; }
+const _fundCache={};
+function fundSeries(id){ const n=Math.max(1,dayIdx(today())+1); const c=_fundCache[id]; if(c&&c.length>=n) return c;
+  const f=FUNDS[id]; const R=_rng(id==="steady"?1234567:7654321); const out=[1]; let p=1;
+  for(let i=1;i<n;i++){ const g=Math.sqrt(-2*Math.log(R()+1e-12))*Math.cos(2*Math.PI*R()); p=Math.max(.2,p*(1+f.drift+f.sd*g)); out.push(p); }
+  _fundCache[id]=out; return out; }
+function fundPrice(id,d){ const s=fundSeries(id); const i=d?Math.min(s.length-1,Math.max(0,dayIdx(d))):s.length-1; return s[i]; }
+
+function bank(){ S.bank=S.bank||{}; const B=S.bank; B.savings=B.savings||0; B.units=B.units||{steady:0,bold:0}; B.cost=B.cost||{steady:0,bold:0}; B.log=B.log||[]; B.cashOut=B.cashOut||[]; B.isa=B.isa||{topups:[],balance:null,asOf:null,holdings:null}; B.syncUrl=B.syncUrl||""; if(!B.lastInterest) B.lastInterest=weekStart(today()); return B; }
+function savingsAPR(){ const r=S.settings.reward; return r.savingsAPR==null?5:r.savingsAPR; }
+function payInterest(){ const B=bank(); const ws=weekStart(today()); let w=B.lastInterest; let paid=0;
+  while(addDays(w,7)<=ws){ w=addDays(w,7); const i=B.savings*savingsAPR()/100/52; if(i>1e-6){ B.savings+=i; paid+=i; B.log.push({id:uid("bk"),date:w,kind:"interest",amt:i,note:"Interest"}); } }
+  if(w!==B.lastInterest){ B.lastInterest=w; save(); } return paid; }
+function investValue(id){ const B=bank(); return (B.units[id]||0)*fundPrice(id); }
+function investTotal(){ return Object.keys(FUNDS).reduce((a,id)=>a+investValue(id),0); }
+function investCost(){ const B=bank(); return Object.keys(FUNDS).reduce((a,id)=>a+(B.cost[id]||0),0); }
+function bLog(kind,amt,note){ bank().log.push({id:uid("bk"),date:today(),kind,amt:Math.round(amt*100)/100,note}); }
+function buyFund(id,amt){ const B=bank(); amt=Math.round(amt*100)/100; if(!(amt>0)) return; const u=amt/fundPrice(id); B.units[id]=(B.units[id]||0)+u; B.cost[id]=(B.cost[id]||0)+amt; bLog("invest",amt,FUNDS[id].name); const L=B.log[B.log.length-1]; L.fund=id; L.du=u; }
+function sellFund(id,amt){ const B=bank(); const v=investValue(id); if(!(amt>0)||v<=0) return 0; amt=Math.min(amt,v); const frac=amt/v; const u0=B.units[id]; B.units[id]*=(1-frac); B.cost[id]*=(1-frac); if(B.units[id]<1e-9){B.units[id]=0;B.cost[id]=0;} bLog("sell",amt,FUNDS[id].name); const L=B.log[B.log.length-1]; L.fund=id; L.du=B.units[id]-u0; return amt; }
+/* the child's own investment value, day by day (replays buys and sells) */
+function myInvestHistory(days){ const B=bank(); const t=today(); const n=days||60; const out=[]; const ev=B.log.filter(l=>l.fund&&l.du);
+  for(let k=n-1;k>=0;k--){ const d=addDays(t,-k); let v=0, c=0; for(const id of Object.keys(FUNDS)){ const u=ev.filter(l=>l.fund===id&&l.date<=d).reduce((a,l)=>a+l.du,0); v+=Math.max(0,u)*fundPrice(id,d); } out.push([d,v]); }
+  return out; }
+function myInvestChart(){ const h=myInvestHistory(60); const first=h.findIndex(x=>x[1]>0); if(first<0) return ""; const a=h.slice(first); if(a.length<2) return `<p class="small">📅 Your chart starts tomorrow — come back to see if it went up or down!</p>`;
+  const vals=a.map(x=>x[1]); const lo=Math.min(...vals), hi=Math.max(...vals); const W=320,H=110, n=a.length;
+  const X=i=>(i/(n-1)*W).toFixed(1), Y=v=>(H-14-(v-lo)/((hi-lo)||1)*(H-28)).toFixed(1);
+  let seg=""; for(let i=1;i<n;i++){ const up=vals[i]>=vals[i-1]; seg+=`<line x1="${X(i-1)}" y1="${Y(vals[i-1])}" x2="${X(i)}" y2="${Y(vals[i])}" stroke="${up?"#2a9d8f":"#e63946"}" stroke-width="3" stroke-linecap="round"/>`; }
+  const last=vals[n-1], prev=vals[n-2], up=last>=prev;
+  return `<div class="card" style="margin-top:12px"><div class="row between"><b>📊 My investments, day by day</b><span style="font-size:1.3rem">${up?"⬆️":"⬇️"} <b style="color:${up?"#2a9d8f":"#e63946"}">${up?"+":"−"}${fmtGBP(Math.abs(last-prev))}</b> <span class="small muted">today</span></span></div>
+   <svg viewBox="0 -4 ${W} ${H+8}" style="width:100%;height:auto;max-height:220px" role="img" aria-label="My investment value over ${n} days">${seg}<circle cx="${X(n-1)}" cy="${Y(last)}" r="5" fill="${up?"#2a9d8f":"#e63946"}"/><text x="2" y="10" font-size="10" fill="#666">${fmtGBP(hi)}</text><text x="2" y="${H}" font-size="10" fill="#666">${fmtGBP(lo)}</text></svg>
+   <div class="small">🟢 green = went up that day · 🔴 red = went down that day. Since you started: ${pct(last,vals[0])}</div></div>`; }
+
+/* where approved swaps go */
+const _decide120=decideRedemption; decideRedemption=function(id,approve){ const e=_decide120.apply(this,arguments); if(e) return e; const r=S.rewards.redemptions.find(x=>x.id===id);
+  if(approve&&r&&r.status==="approved"&&(r.dest==="save"||r.dest==="invest")){ const B=bank();
+    if(r.dest==="save"){ B.savings+=r.gbp; bLog("save",r.gbp,"From points"); r.note="Moved to Savings 🐷"; }
+    else { buyFund(r.fund&&FUNDS[r.fund]?r.fund:"steady",r.gbp); r.note="Invested 📈 "+FUNDS[r.fund&&FUNDS[r.fund]?r.fund:"steady"].name; }
+    r.status="paid"; r.paidAt=today(); save(); }
+  return null; };
+function childRedeemTo(p,dest,fund){ const e=requestRedemption(p); if(e) return toast(e); const r=S.rewards.redemptions.slice(-1)[0]; r.dest=dest; if(fund) r.fund=fund; save(); closeModal();
+  toast(dest==="cash"?"Asked a grown-up for cash! ⏳":dest==="save"?"Asked a grown-up to put it in Savings! ⏳":"Asked a grown-up to invest it! ⏳"); renderChild(); }
+childRedeem=function(p){ const g=fmtGBP(pointsToGBP(p));
+  modal(`<div style="text-align:center"><h2 style="margin:4px 0">Swap ${p} ⭐ for ${g}</h2><p>Where should the money go?</p></div>
+   <div class="bigchoice">
+    <button onclick="childRedeemTo(${p},'cash')"><span class="emo">💵</span>Spend it<span class="small">A grown-up gives you the cash</span></button>
+    <button onclick="childRedeemTo(${p},'save')"><span class="emo">🐷</span>Save it<span class="small">Grows a little every week (${savingsAPR()}% a year)</span></button>
+    <button onclick="childRedeemTo(${p},'invest','steady')"><span class="emo">🐢</span>Invest: Steady fund<span class="small">Goes up and down a little</span></button>
+    <button onclick="childRedeemTo(${p},'invest','bold')"><span class="emo">🚀</span>Invest: Adventure fund<span class="small">Can go up or down a lot!</span></button></div>
+   <p class="small muted" style="text-align:center">Or keep your points — that's fine too!</p><div style="text-align:center"><button class="btn ghost" onclick="closeModal()">Keep my points</button></div>`); };
+
+function fundChart(id,days){ const s=fundSeries(id); const n=Math.min(days||90,s.length); const a=s.slice(-n); const lo=Math.min(...a), hi=Math.max(...a); const W=300,H=70;
+  const pts=a.map((v,i)=>`${(i/(Math.max(1,n-1))*W).toFixed(1)},${(H-4-(v-lo)/((hi-lo)||1)*(H-8)).toFixed(1)}`).join(" ");
+  const up=a[a.length-1]>=a[0]; return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:70px" role="img" aria-label="${esc(FUNDS[id].name)} price, last ${n} days"><polyline points="${pts}" fill="none" stroke="${up?"#2a9d8f":"#e63946"}" stroke-width="2.5" stroke-linejoin="round"/></svg>`; }
+function pct(a,b){ if(!b) return ""; const p=(a-b)/b*100; return `<b style="color:${p>=0?"#2a9d8f":"#e63946"}">${p>=0?"▲":"▼"} ${Math.abs(p).toFixed(1)}%</b>`; }
+
+function moneyCard(){ payInterest(); const B=bank(); const inv=investTotal(), cost=investCost();
+  const pendCash=B.cashOut.filter(c=>c.status==="pending").reduce((a,c)=>a+c.amt,0);
+  const gotCash=S.rewards.redemptions.filter(r=>(!r.dest||r.dest==="cash")&&r.status==="paid").reduce((a,r)=>a+r.gbp,0)+B.cashOut.filter(c=>c.status==="given").reduce((a,c)=>a+c.amt,0);
+  const isa=B.isa;
+  return `<h2 style="margin-top:20px">💰 My money</h2><div class="grid g3">
+   <div class="card" style="text-align:center"><div style="font-size:2.6rem">💵</div><b>Spend</b><div style="font-size:1.5rem;font-weight:800">${fmtGBP(gotCash)}</div><div class="small muted">cash you have been given</div>${pendCash?`<div class="small">⏳ ${fmtGBP(pendCash)} on the way</div>`:""}</div>
+   <div class="card" style="text-align:center"><div style="font-size:2.6rem">🐷</div><b>Savings</b><div style="font-size:1.5rem;font-weight:800">${fmtGBP(B.savings)}</div><div class="small muted">+${savingsAPR()}% a year, paid every Monday</div>
+     <div class="row" style="justify-content:center;gap:6px;margin-top:8px;flex-wrap:wrap"><button class="btn soft sm" ${B.savings<1?"disabled":""} onclick="moneyMove('save2inv')">📈 Invest some</button><button class="btn soft sm" ${B.savings<1?"disabled":""} onclick="moneyMove('save2cash')">💵 Take out to spend</button></div></div>
+   <div class="card" style="text-align:center"><div style="font-size:2.6rem">📈</div><b>Investments</b><div style="font-size:1.5rem;font-weight:800">${fmtGBP(inv)}</div><div class="small muted">you put in ${fmtGBP(cost)} ${cost?pct(inv,cost):""}</div>
+     <div class="row" style="justify-content:center;gap:6px;margin-top:8px"><button class="btn soft sm" ${inv<.01?"disabled":""} onclick="moneyMove('inv2save')">🐷 Sell to Savings</button></div></div></div>
+   <div class="grid g2" style="margin-top:12px">${Object.entries(FUNDS).map(([id,f])=>{ const s=fundSeries(id); const d30=s[Math.max(0,s.length-31)]; return `<div class="card"><div class="row between"><b>${f.emo} ${esc(f.name)}</b><span class="small">${s[s.length-1]>=s[s.length-2]?"⬆️ up today":"⬇️ down today"} · 30 days: ${pct(s[s.length-1],d30)}</span></div>${fundChart(id,90)}<div class="small muted">${esc(f.kid)}</div><div class="small">You own: <b>${fmtGBP(investValue(id))}</b></div></div>`; }).join("")}</div>
+   ${myInvestChart()}
+   <p class="small muted">📈 This is a practice investment: the funds are pretend, but they move like real ones. Investments can go down as well as up — that's why we keep some money in Savings too.</p>
+   ${isa.balance!=null||isa.topups.length?`<div class="card" style="margin-top:8px;background:var(--leaf-soft,#eaf7ec)"><b>🏦 My real Junior ISA</b> (a grown-up updates this): <b>${isa.balance!=null?fmtGBP(isa.balance):"—"}</b>${isa.asOf?` <span class="small muted">on ${fmtDate(isa.asOf)}</span>`:""}<div class="small muted">Put in so far: ${fmtGBP(isa.topups.reduce((a,t)=>a+t.amt,0))}. You can use it when you are 18.</div></div>`:""}`; }
+function moneyMove(kind){ const B=bank(); let title, max, opts;
+  if(kind==="save2inv"){ title="📈 Invest from Savings"; max=B.savings; opts=Object.entries(FUNDS).map(([id,f])=>`<option value="${id}">${f.emo} ${f.name}</option>`).join(""); }
+  else if(kind==="save2cash"){ title="💵 Take money out to spend"; max=B.savings; }
+  else { title="🐷 Sell investments to Savings"; max=investTotal(); opts=Object.entries(FUNDS).filter(([id])=>investValue(id)>.009).map(([id,f])=>`<option value="${id}">${f.emo} ${f.name} (${fmtGBP(investValue(id))})</option>`).join(""); }
+  const amts=[1,2,5,10].filter(a=>a<=max+1e-9);
+  modal(`<div style="text-align:center"><h2 style="margin:4px 0">${title}</h2><p>You have <b>${fmtGBP(max)}</b>.</p>${opts?`<select id="mmF" style="font-size:1.1rem;margin-bottom:8px">${opts}</select>`:""}
+   <div class="row" style="justify-content:center;gap:8px;flex-wrap:wrap">${amts.map(a=>`<button class="btn soft" onclick="moneyDo('${kind}',${a})">${fmtGBP(a)}</button>`).join("")}<button class="btn soft" onclick="moneyDo('${kind}',-1)">All</button></div>
+   ${kind==="save2cash"?`<p class="small muted">A grown-up will give you the cash.</p>`:""}<button class="btn ghost" style="margin-top:10px" onclick="closeModal()">Not now</button></div>`); }
+function moneyDo(kind,a){ const B=bank(); const f=$("#mmF")?$("#mmF").value:null;
+  if(kind==="save2inv"){ a=a<0?B.savings:Math.min(a,B.savings); B.savings-=a; buyFund(f||"steady",a); toast("📈 Invested "+fmtGBP(a)); }
+  else if(kind==="save2cash"){ a=a<0?B.savings:Math.min(a,B.savings); B.savings-=a; B.cashOut.push({id:uid("co"),date:today(),amt:Math.round(a*100)/100,status:"pending"}); bLog("cashout",a,"Take out to spend"); toast("⏳ Asked a grown-up for "+fmtGBP(a)); }
+  else { const id=f||"steady"; const v=investValue(id); const got=sellFund(id,a<0?v:a); B.savings+=got; toast("🐷 "+fmtGBP(got)+" moved to Savings"); }
+  B.savings=Math.max(0,B.savings); if(B.savings<.005) B.savings=0; save(); closeModal(); renderChild(); }
+const _cMe120=cMe; cMe=function(v){ _cMe120(v); const h=[...v.querySelectorAll("h2")].find(x=>/Saving for/.test(x.textContent)); const html=moneyCard();
+  if(h) h.insertAdjacentHTML("beforebegin",html); else v.insertAdjacentHTML("beforeend",html);
+  const pend=S.rewards.redemptions.filter(x=>x.status==="pending"&&x.dest); const p=[...v.querySelectorAll("p.small")].find(x=>/Waiting for a grown-up/.test(x.textContent));
+  if(p&&pend.length) p.innerHTML="⏳ Waiting for a grown-up: "+S.rewards.redemptions.filter(x=>x.status==="pending").map(x=>`${x.pts} ⭐ (${fmtGBP(x.gbp)}) ${({cash:"💵",save:"🐷",invest:"📈"})[x.dest||"cash"]}`).join(", "); };
+
+/* ---------- parent page ---------- */
+function isaAdd(){ const a=+$("#isaA").value, d=$("#isaD").value||today(); if(!(a>0)) return toast("Enter an amount"); bank().isa.topups.push({id:uid("isa"),date:d,amt:a,note:$("#isaN").value.trim()}); save(); renderParent(); toast("Top-up recorded"); }
+function isaBal(){ const a=+$("#isaB").value; if(!(a>=0)||$("#isaB").value==="") return toast("Enter the balance"); const B=bank(); B.isa.balance=a; B.isa.asOf=$("#isaBD").value||today(); save(); renderParent(); toast("Balance saved"); }
+async function brokerSync(){ const B=bank(); const u=($("#bkU")?$("#bkU").value:B.syncUrl).trim(); B.syncUrl=u; save(); if(!/^https:\/\//.test(u)) return toast("Enter an https:// address");
+  try{ const r=await fetch(u,{headers:{Accept:"application/json"}}); const j=await r.json(); if(typeof j.balance!=="number") throw new Error("No balance in the reply");
+    B.isa.balance=j.balance; B.isa.asOf=j.asOf||today(); B.isa.holdings=Array.isArray(j.holdings)?j.holdings.slice(0,20):null; save(); toast("Synced ✓"); renderParent(); }
+  catch(e){ toast("Could not sync: "+e.message); } }
+function cashGiven(id,ok){ const B=bank(); const c=B.cashOut.find(x=>x.id===id); if(!c) return; if(ok){ c.status="given"; c.givenAt=today(); } else { c.status="declined"; B.savings+=c.amt; bLog("save",c.amt,"Cash request returned"); } save(); renderParent(); }
+const _pRewards120=pRewards; pRewards=function(m){ _pRewards120(m); payInterest(); const B=bank(); const r=S.settings.reward; const isa=B.isa;
+  const toGive=S.rewards.redemptions.filter(x=>x.status==="approved"&&(!x.dest||x.dest==="cash")).reduce((a,x)=>a+x.gbp,0);
+  const co=B.cashOut.filter(c=>c.status==="pending");
+  const html=`<div class="card" style="margin-top:14px"><h3>💰 Child's money: Spend · Save · Invest</h3>
+   <p class="small muted">When the child swaps points, they choose 💵 Spend (cash you give), 🐷 Save or 📈 Invest. You still approve every swap and the weekly limit still applies. Saved and invested money moves automatically when you approve.</p>
+   <div class="grid g4"><div class="card kpi"><span class="l">💵 Cash to hand over</span><span class="v">${fmtGBP(toGive+co.reduce((a,c)=>a+c.amt,0))}</span></div><div class="card kpi"><span class="l">🐷 Savings</span><span class="v">${fmtGBP(B.savings)}</span></div><div class="card kpi"><span class="l">📈 Practice investments</span><span class="v">${fmtGBP(investTotal())}</span><span class="small muted">put in ${fmtGBP(investCost())}</span></div><div class="card kpi"><span class="l">🏦 Real Junior ISA</span><span class="v">${isa.balance!=null?fmtGBP(isa.balance):"—"}</span><span class="small muted">${isa.asOf?fmtDate(isa.asOf):"not entered yet"}</span></div></div>
+   ${co.length?`<h4>Cash the child took out of Savings</h4>${co.map(c=>`<div class="row between" style="margin:4px 0"><span>${fmtDate(c.date)} — <b>${fmtGBP(c.amt)}</b></span><span><button class="btn leaf sm" onclick="cashGiven('${c.id}',true)">Mark as given</button> <button class="btn ghost sm" onclick="cashGiven('${c.id}',false)">Return to Savings</button></span></div>`).join("")}`:""}
+   <div class="grid g2" style="margin-top:10px"><div><label class="f">Savings interest (% a year, paid weekly)</label><div class="row"><input type="number" id="svR" min="0" max="20" step="0.5" value="${savingsAPR()}" style="max-width:110px"><button class="btn sm" onclick="const v=+$('#svR').value;if(!(v>=0&&v<=20))return toast('0–20%');S.settings.reward.savingsAPR=v;save();toast('Saved');renderParent()">Save</button></div><p class="small muted">Paid by you (the "bank of Mum and Dad"). It is pretend money until the child takes it out as cash.</p></div>
+    <div><label class="f">Practice investment funds</label><p class="small">${Object.entries(FUNDS).map(([id,f])=>`${f.emo} ${f.name}: ${fmtGBP(investValue(id))}`).join(" · ")}</p><p class="small muted">Simulated prices that move like a world index fund (steady) and a tech fund (bold). No real money is invested.</p></div></div>
+   <h4 style="margin-top:12px">🏦 Real Junior ISA (enter by hand)</h4>
+   <div class="grid g4"><input type="date" id="isaD" value="${today()}"><input type="number" id="isaA" placeholder="Top-up £" step="0.01" min="0"><input type="text" id="isaN" placeholder="Note (e.g. from savings jar)"><button class="btn sm" onclick="isaAdd()">Record top-up</button></div>
+   <div class="grid g4" style="margin-top:6px"><input type="date" id="isaBD" value="${today()}"><input type="number" id="isaB" placeholder="Balance £" step="0.01" min="0"><span></span><button class="btn sm" onclick="isaBal()">Save balance</button></div>
+   ${isa.topups.length?`<div class="tablewrap" style="margin-top:6px"><table><tr><th>Date</th><th>Top-up</th><th>Note</th></tr>${isa.topups.slice().reverse().map(t=>`<tr><td>${fmtDate(t.date)}</td><td>${fmtGBP(t.amt)}</td><td class="small">${esc(t.note||"")}</td></tr>`).join("")}<tr><td><b>Total</b></td><td><b>${fmtGBP(isa.topups.reduce((a,t)=>a+t.amt,0))}</b></td><td></td></tr></table></div>`:""}
+   ${isa.holdings?`<p class="small">Holdings: ${isa.holdings.map(h=>esc(String(h.name||""))+" "+(typeof h.value==="number"?fmtGBP(h.value):"")).join(" · ")}</p>`:""}
+   <h4 style="margin-top:12px">🔌 Broker link (for later)</h4>
+   <p class="small muted">To show the real balance automatically, run your own small server that reads your broker's report and returns JSON like <code>{"balance":123.45,"asOf":"2026-12-21","holdings":[{"name":"World fund","value":100}]}</code>. Put only its https address here. Never put broker passwords or API keys in this app.</p>
+   <div class="row"><input type="url" id="bkU" placeholder="https://…" value="${esc(B.syncUrl)}" style="max-width:360px"><button class="btn sm" onclick="brokerSync()">Save & sync now</button></div></div>`;
+  const cards=m.querySelectorAll(".card"); const reqCard=[...cards].find(c=>/Requests & history/.test(c.textContent)); if(reqCard) reqCard.insertAdjacentHTML("afterend",html); else m.insertAdjacentHTML("beforeend",html);
+  if(reqCard){ const rows=reqCard.querySelectorAll("tr"); const list=S.rewards.redemptions.slice().reverse(); rows.forEach((tr,i)=>{ if(i===0){ tr.insertAdjacentHTML("beforeend","<th>Goes to</th>"); return; } const x=list[i-1]; if(x) tr.insertAdjacentHTML("beforeend",`<td>${({cash:"💵 Spend",save:"🐷 Save",invest:"📈 Invest"})[x.dest||"cash"]}</td>`); }); } };
+
+const _migrate120=migrate; migrate=function(o){ o=_migrate120(o); if(o&&o.settings&&o.settings.reward&&o.settings.reward.savingsAPR==null) o.settings.reward.savingsAPR=5; return o; };
+
+Object.assign(VI,{"💰 My money":"💰 Tiền của con","Spend":"Tiêu","Savings":"Tiết kiệm","Investments":"Đầu tư","cash you have been given":"tiền mặt con đã nhận","📈 Invest some":"📈 Đầu tư một ít","💵 Take out to spend":"💵 Rút ra để tiêu","🐷 Sell to Savings":"🐷 Bán về Tiết kiệm","Where should the money go?":"Con muốn để tiền ở đâu?","Spend it":"Tiêu","A grown-up gives you the cash":"Người lớn đưa tiền mặt cho con","Save it":"Tiết kiệm","Invest: Steady fund":"Đầu tư: Quỹ Rùa (ổn định)","Invest: Adventure fund":"Đầu tư: Quỹ Tên lửa (mạo hiểm)","Goes up and down a little":"Lên xuống một chút","Can go up or down a lot!":"Có thể lên hoặc xuống nhiều!","Or keep your points — that's fine too!":"Hoặc giữ điểm — cũng được nhé!","Keep my points":"Giữ điểm","Steady fund":"Quỹ Rùa (ổn định)","Adventure fund":"Quỹ Tên lửa (mạo hiểm)","A grown-up will give you the cash.":"Người lớn sẽ đưa tiền mặt cho con.","📈 Invest from Savings":"📈 Đầu tư từ Tiết kiệm","💵 Take money out to spend":"💵 Rút tiền ra để tiêu","🐷 Sell investments to Savings":"🐷 Bán đầu tư về Tiết kiệm","All":"Tất cả","📊 My investments, day by day":"📊 Tiền đầu tư của con theo từng ngày","today":"hôm nay","📅 Your chart starts tomorrow — come back to see if it went up or down!":"📅 Biểu đồ bắt đầu từ ngày mai — quay lại xem tăng hay giảm nhé!","🏦 My real Junior ISA":"🏦 Tài khoản Junior ISA thật của con","📈 This is a practice investment: the funds are pretend, but they move like real ones. Investments can go down as well as up — that's why we keep some money in Savings too.":"📈 Đây là đầu tư tập: quỹ là giả, nhưng lên xuống giống quỹ thật. Đầu tư có thể giảm cũng như tăng — vì vậy mình luôn giữ một ít tiền trong Tiết kiệm.","Lots of big companies all over the world. Goes up and down a little.":"Nhiều công ty lớn khắp thế giới. Lên xuống một chút.","A few new tech companies. Can jump up or fall down a lot!":"Vài công ty công nghệ mới. Có thể tăng vọt hoặc giảm mạnh!"});
+VI_RX.push([/^Swap (\d+) ⭐ for (.*)$/,"Đổi $1 ⭐ lấy $2"],[/^Grows a little every week \((.*)% a year\)$/,"Lớn thêm một chút mỗi tuần ($1%/năm)"],[/^\+(.*)% a year, paid every Monday$/,"+$1%/năm, trả mỗi thứ Hai"],[/^You own:$/,"Con có:"],[/^⬆️ up today · 30 days:$/,"⬆️ hôm nay tăng · 30 ngày:"],[/^⬇️ down today · 30 days:$/,"⬇️ hôm nay giảm · 30 ngày:"]);
 </script>
 <script>
 "use strict";
