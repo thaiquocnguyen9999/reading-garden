@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Magnolia">
 <meta name="theme-color" content="#fbf6f1">
-<title>Magnolia Learning World V1.19.3</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2b2340">
+<title>Magnolia Learning World V1.19.4</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2b2340">
 <!--
   MAGNOLIA LEARNING DECK V1.1  —  single-file, offline-first prototype.
   No external libraries, fonts, CDNs or APIs. Everything below is HTML, CSS and plain JavaScript.
@@ -221,7 +221,7 @@ details>summary{cursor:pointer;font-weight:700}
    No real names, schools or personal details. Dated history is generated relative to
    the day the app is first opened, so the sample always looks "current".
    ===================================================================================== */
-const APP_VERSION = "1.19.3";
+const APP_VERSION = "1.19.4";
 const VERIFIED_ON = "2026-12-18"; // date the web sources marked "verified" were checked while building V1.0
 
 const SOURCES = {
@@ -6621,21 +6621,26 @@ function lifeCity(o,roadX,roadY,GW,GD,fh){ const s=[]; const sz=Math.round(Math.
    Each one opens as the whole City grows (counted in floors built), so there is always the
    next thing to build towards. Drawn in the same half-3D style.
    ===================================================================================== */
+/* [V1.19.4] each place is built by its own activities (tap it, do them, it grows) */
 const TOWN_CENTRE=[
- {id:"play",  emo:"🛝", name:"Playground",       at:0},
- {id:"shop",  emo:"🛒", name:"Supermarket",      at:3},
- {id:"park",  emo:"🅿️", name:"Car park",         at:6},
- {id:"fuel",  emo:"⛽", name:"Petrol station",   at:10},
- {id:"garage",emo:"🔧", name:"Garage",           at:15},
- {id:"sport", emo:"⚽", name:"Sports park",      at:20},
- {id:"pool",  emo:"🏊", name:"Swimming pool",    at:30},
- {id:"fount", emo:"⛲", name:"Fountain square",  at:40}];
+ {id:"play",  emo:"🛝", name:"Playground",       need:10, skills:["r.pattern","r.oddone","ct.factop"]},
+ {id:"shop",  emo:"🛒", name:"Supermarket",      need:15, skills:["f.needs","ec.choice"]},
+ {id:"park",  emo:"🅿️", name:"Car park",         need:20, skills:["g.compass","g.uk"]},
+ {id:"fuel",  emo:"⛽", name:"Petrol station",   need:25, skills:["sc.materials","sc.enquiry"]},
+ {id:"garage",emo:"🔧", name:"Garage",           need:30, skills:["t.algo","c.debug","c.safe"]},
+ {id:"sport", emo:"⚽", name:"Sports park",      need:35, skills:["sc.body","sc.animals"]},
+ {id:"pool",  emo:"🏊", name:"Swimming pool",    need:40, skills:["g.hotcold","g.continents","sc.habitats"]},
+ {id:"fount", emo:"⛲", name:"Fountain square",  need:50, skills:["h.events","h.people","h.chrono","mu.listen","ar.artists"]}];
+TOWN_CENTRE.forEach(a=>{ a.skills=a.skills.filter(id=>SKILL[id]); });
 function cityFloors(br){ br=br||allBricks(); return DISTRICTS.filter(d=>!d.locked).reduce((a,d)=>a+districtState(d,br).floors,0); }
-function townCentreBlock(br){ const f=cityFloors(br); return {id:"centre", emo:"🏙️", name:"Town Centre", col:"#ddd", houses:[], amen:TOWN_CENTRE.map(a=>Object.assign({open:f>=a.at, floors:f},a))}; }
+function amenBricks(a,br){ br=br||allBricks(); return a.skills.reduce((x,id)=>x+(br[id]||0),0); }
+function amenState(a,br){ const B=amenBricks(a,br); return Object.assign({},a,{B, open:B>=a.need, prog:Math.min(1,B/a.need), stars:B>=a.need?Math.min(3,Math.floor((B-a.need)/a.need)):0}); }
+function townCentreBlock(br){ br=br||allBricks(); return {id:"centre", emo:"🏙️", name:"Town Centre", col:"#ddd", houses:[], amen:TOWN_CENTRE.map(a=>amenState(a,br))}; }
 function amenSVG(o,gx,gy,a,fh){ const x=gx+.06, y=gy+.06, w=.88, d=.88; const T=(dx,dy,z)=>isoP(o,x+dx*w,y+dy*d,z||0); const em=(dx,dy,z,e,sz)=>{ const p=T(dx,dy,z); return `<text x="${p[0].toFixed(1)}" y="${p[1].toFixed(1)}" text-anchor="middle" font-size="${(sz||1)*fh*1.25}">${e}</text>`; };
   let s=`<g onclick="event.stopPropagation();amenAsk('${a.id}')" style="cursor:pointer"><title>${esc(a.name)}</title>`;
   if(!a.open){ s+=isoTile(o,x,y,w,d,"#d8c7a8","#b29c76"); for(let k=0;k<5;k++) s+=isoBox(o,x+k*.21,y+d-.05,.05,.05,0,fh*.8,"#e0a800");
-    const p=T(.5,.5,0); s+=`<text x="${p[0].toFixed(1)}" y="${(p[1]-fh*.4).toFixed(1)}" text-anchor="middle" font-size="${fh*1.3}" opacity=".55">${a.emo}</text><text x="${p[0].toFixed(1)}" y="${(p[1]+fh*.5).toFixed(1)}" text-anchor="middle" font-size="${fh*.75}" font-weight="800" fill="#6b5a3a">🔒 ${a.at}🏢</text></g>`; return s; }
+    if(a.B>0) s+=isoBox(o,x+.3,y+.3,.4,.4,0,Math.max(3,fh*1.8*a.prog),"#e98a5f");
+    const p=T(.5,.5,0); s+=`<text x="${p[0].toFixed(1)}" y="${(p[1]-fh*.9).toFixed(1)}" text-anchor="middle" font-size="${fh*1.3}" opacity=".6">${a.emo}</text><text x="${p[0].toFixed(1)}" y="${(p[1]+fh*.6).toFixed(1)}" text-anchor="middle" font-size="${fh*.75}" font-weight="800" fill="#6b5a3a" stroke="#fff" stroke-width="2.5" paint-order="stroke">🧱 ${a.B}/${a.need}</text></g>`; return s; }
   switch(a.id){
    case "play": s+=isoTile(o,x,y,w,d,"#f3dfa6","#d9bd73")+isoBox(o,x+.1,y+.15,.12,.12,0,fh*1.4,"#e63946")+isoBox(o,x+.1,y+.6,.12,.12,0,fh*1.4,"#e63946")+isoBox(o,x+.1,y+.15,.12,.57,fh*1.4,4,"#457b9d")+em(.7,.45,0,"🛝",1)+em(.45,.85,0,"🧒",.8); break;
    case "shop": s+=isoTile(o,x,y,w,d,"#9a9a9a")+isoBox(o,x+.05,y+.1,.9,.75,0,fh*1.8,"#f1faee")+isoBox(o,x+.05,y+.1,.9,.75,fh*1.8,fh*.35,"#2a9d8f")+em(.5,.95,fh*.4,"🛒",1); break;
@@ -6646,18 +6651,32 @@ function amenSVG(o,gx,gy,a,fh){ const x=gx+.06, y=gy+.06, w=.88, d=.88; const T=
    case "pool": s+=isoTile(o,x,y,w,d,"#f1faee","#ccc")+isoTile(o,x+.12,y+.12,.76,.76,"#48cae4","#0096c7")+em(.5,.55,0,"🏊",.9)+em(.85,.1,0,"☂️",.7); break;
    case "fount": s+=isoTile(o,x,y,w,d,"#e9e2d0","#cbbf9f")+isoBox(o,x+.25,y+.25,.5,.5,0,6,"#b0c4de")+isoTile(o,x+.3,y+.3,.4,.4,"#7cc8f2")+em(.5,.5,6,"⛲",1.1); break; }
   return s+"</g>"; }
-function amenAsk(id){ const f=cityFloors(); const a=TOWN_CENTRE.find(x=>x.id===id); if(!a) return;
-  modal(`<div style="text-align:center"><div style="font-size:3.5rem">${a.emo}</div><h2 style="margin:4px 0">${esc(a.name)}</h2>${f>=a.at?`<p style="font-size:1.2rem">✅ Open! Your City built it.</p>`:`<p style="font-size:1.2rem">🔒 Opens when your City has <b>${a.at}</b> floors.<br>You have <b>${f}</b> now — only <b>${a.at-f}</b> more!</p><p class="small muted">Build any house in any district to get floors.</p>`}<button class="btn pink" onclick="closeModal()">OK</button></div>`); }
+function amenAsk(id){ const a0=TOWN_CENTRE.find(x=>x.id===id); if(!a0) return; const br=allBricks(); const a=amenState(a0,br); const left=a.need-a.B;
+  const can=a.skills.filter(x=>SKILL[x].gen); const all=JSON.stringify(can).replace(/"/g,"&quot;");
+  modal(`<div style="text-align:center"><div class="small muted">🏙️ Town Centre</div><div style="font-size:3.5rem">${a.emo}</div><h2 style="margin:4px 0">${esc(a.name)}</h2>
+   ${a.open?`<p style="font-size:1.2rem;margin:6px 0">✅ Open! You built it.${a.stars?" "+"⭐".repeat(a.stars):""}</p><p class="small muted">Keep practising to make it even better.</p>`:`<p style="font-size:1.2rem;margin:6px 0">🚧 Building: <b>${a.B} / ${a.need}</b> bricks<br>Only <b>${left}</b> more brick${left===1?"":"s"} to open it!</p>`}
+   ${wBar(a.prog,"#f2a600")}<p style="margin:10px 0 4px"><b>Do these to build it:</b></p></div>
+   ${a.skills.map(x=>`<div class="row" style="gap:8px;align-items:center;margin:6px 0"><button class="btn soft" style="min-width:210px;justify-content:flex-start" onclick="closeModal();buildAsk('${x}')">${SKILL[x].emo} ${esc(SKILL[x].kid)}</button><span class="small">🧱 ${br[x]||0}</span></div>`).join("")}
+   <div class="row" style="justify-content:center;gap:8px;margin-top:10px">${can.length?`<button class="btn pink big" onclick="closeModal();startQuiz({skills:${all},n:6,title:'${esc(a.name).replace(/'/g,"")}'})">🧱 Build it! (6 questions)</button>`:""}<button class="btn ghost" onclick="closeModal()">Not now</button></div>
+   <p class="small muted" style="text-align:center">Every question = 1 brick. Right first time = 2 bricks!</p>`); }
+/* after a quiz: show the Town Centre place it helped */
+const _buildPanel1194=buildPanel; buildPanel=function(Q){ let h=_buildPanel1194.apply(this,arguments); if(!Q.snap||!Q.snap.abr) return h; const br=allBricks(), b0=Q.snap.abr;
+  const lines=TOWN_CENTRE.map(a=>{ const s0=amenState(a,b0), s1=amenState(a,br); if(s1.B<=s0.B) return ""; return s1.open&&!s0.open?`<div class="bnum" style="font-size:1.2rem">🎉 ${a.emo} The ${esc(a.name)} is open in the Town Centre!</div>`:`<div class="small">🏙️ ${a.emo} ${esc(a.name)}: +${s1.B-s0.B} → ${s1.open?"✅":`${s1.B}/${a.need}`}</div>`; }).filter(Boolean).join("");
+  if(!lines) return h; const box=`<div style="margin-top:6px">${lines}</div>`; return h? h.replace(/<\/div>$/,box+"</div>") : `<div class="buildpanel">${box}</div>`; };
 /* tell the child what opens next, under the City map */
 const _cWorld1193=cWorld; cWorld=function(v){
   if(UI.sub.w==="d:centre"){ const B=townCentreBlock(); const f=cityFloors();
-    v.innerHTML=`<button class="btn ghost sm" onclick="UI.sub.w='city';renderChild()">⬅ My City</button><h1>🏙️ Town Centre</h1><p class="tapbuild">👆 Tap a place to see it!</p><div class="card" style="padding:8px">${isoMapSVG([B],{per:1,houseCols:4,tw:120,fh:24,label:"Town Centre"})}</div>
-     <div class="card" style="margin-top:12px"><p style="font-size:1.15rem;margin:0 0 8px">🏢 Your City has <b>${f}</b> floors. New places open as it grows.</p><div class="bigchoice">${TOWN_CENTRE.map(a=>`<button onclick="amenAsk('${a.id}')" style="${f>=a.at?"":"opacity:.55"}"><span class="emo">${a.emo}</span>${esc(a.name)}<span class="small">${f>=a.at?"✅ Open":`🔒 ${a.at} floors`}</span></button>`).join("")}</div></div>`; return; }
-  _cWorld1193(v); if((UI.sub.w||"city")!=="city") return; const f=cityFloors(); const nx=TOWN_CENTRE.find(a=>f<a.at); const card=v.querySelectorAll(".card")[1]; if(!card) return;
-  card.insertAdjacentHTML("afterend",`<div class="card" style="margin-top:12px;background:var(--sun-soft)"><b>🏙️ Town Centre:</b> ${TOWN_CENTRE.map(a=>`<span title="${esc(a.name)}" style="font-size:1.5rem;${f>=a.at?"":"opacity:.35"}">${a.emo}</span>`).join(" ")}${nx?`<div style="margin-top:4px">Next: ${nx.emo} <b>${esc(nx.name)}</b> opens at ${nx.at} floors — only <b>${nx.at-f}</b> more!</div>${wBar(f/nx.at,"#f2a600")}`:`<div>Everything is open — what a City!</div>`}</div>`); };
+    v.innerHTML=`<button class="btn ghost sm" onclick="UI.sub.w='city';renderChild()">⬅ My City</button><h1>🏙️ Town Centre</h1><p class="tapbuild">👆 Tap a place to build it!</p><div class="card" style="padding:8px">${isoMapSVG([B],{per:1,houseCols:4,tw:120,fh:24,label:"Town Centre"})}</div>
+     <div class="card" style="margin-top:12px"><p style="font-size:1.15rem;margin:0 0 8px">🧱 Each place is built by its own activities. Tap one to build it!</p><div class="bigchoice">${B.amen.map(a=>`<button onclick="amenAsk('${a.id}')" style="${a.open?"":"opacity:.8"}"><span class="emo">${a.emo}</span>${esc(a.name)}<span class="small">${a.open?"✅ Open":`🚧 ${a.B}/${a.need}`}</span></button>`).join("")}</div></div>`; return; }
+  _cWorld1193(v); if((UI.sub.w||"city")!=="city") return; const B=townCentreBlock(); const nx=B.amen.filter(a=>!a.open).sort((x,y)=>(x.need-x.B)-(y.need-y.B))[0]; const card=v.querySelectorAll(".card")[1]; if(!card) return;
+  card.insertAdjacentHTML("afterend",`<div class="card" style="margin-top:12px;background:var(--sun-soft);cursor:pointer" onclick="UI.sub.w='d:centre';renderChild()"><b>🏙️ Town Centre:</b> ${B.amen.map(a=>`<span title="${esc(a.name)}" style="font-size:1.5rem;${a.open?"":"opacity:.35"}">${a.emo}</span>`).join(" ")}${nx?`<div style="margin-top:4px">Closest: ${nx.emo} <b>${esc(nx.name)}</b> — only <b>${nx.need-nx.B}</b> more bricks!</div>${wBar(nx.prog,"#f2a600")}<div class="small">👆 Tap to build</div>`:`<div>Everything is open — what a City!</div>`}</div>`); };
 
 Object.assign(VI,{"Town Centre":"Trung tâm Thành phố","Playground":"Sân chơi","Supermarket":"Siêu thị","Car park":"Bãi đỗ xe","Petrol station":"Trạm xăng","Garage":"Gara sửa xe","Sports park":"Khu thể thao","Swimming pool":"Hồ bơi","Fountain square":"Quảng trường đài phun nước","✅ Open! Your City built it.":"✅ Đã mở! Thành phố của con đã xây được.","Build any house in any district to get floors.":"Xây nhà ở bất kỳ khu nào để có thêm tầng.","Everything is open — what a City!":"Mở hết rồi — thành phố tuyệt quá!","👆 Tap a place to see it!":"👆 Bấm vào một nơi để xem!","✅ Open":"✅ Đã mở"});
 VI_RX.push([/^🔒 (\d+) floors$/,"🔒 $1 tầng"],[/^Next: (.*) opens at (\d+) floors — only (\d+) more!$/,"Tiếp theo: $1 mở khi có $2 tầng — chỉ còn $3 nữa!"]);
+</script>
+<script>
+Object.assign(VI,{"✅ Open! You built it.":"✅ Đã mở! Con đã xây xong.","Keep practising to make it even better.":"Luyện tiếp để nơi này đẹp hơn nữa.","Do these to build it:":"Làm những bài này để xây:","🧱 Build it! (6 questions)":"🧱 Xây nào! (6 câu)","👆 Tap a place to build it!":"👆 Bấm vào một nơi để xây!","🧱 Each place is built by its own activities. Tap one to build it!":"🧱 Mỗi nơi được xây bằng bài tập riêng. Bấm vào để xây!","👆 Tap to build":"👆 Bấm để xây"});
+VI_RX.push([/^🎉 (\S+) The (.*) is open in the Town Centre!$/,"🎉 $1 $2 đã mở ở Trung tâm Thành phố!"],[/^Closest: (.*) — only (\d+) more bricks!$/,"Gần xong nhất: $1 — chỉ còn $2 viên gạch!"]);
 </script>
 <script>
 "use strict";
