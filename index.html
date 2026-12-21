@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Magnolia">
 <meta name="theme-color" content="#fbf6f1">
-<title>Magnolia Learning Deck V1.13</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2b2340">
+<title>Magnolia Learning Deck V1.14</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2b2340">
 <!--
   MAGNOLIA LEARNING DECK V1.1  —  single-file, offline-first prototype.
   No external libraries, fonts, CDNs or APIs. Everything below is HTML, CSS and plain JavaScript.
@@ -221,7 +221,7 @@ details>summary{cursor:pointer;font-weight:700}
    No real names, schools or personal details. Dated history is generated relative to
    the day the app is first opened, so the sample always looks "current".
    ===================================================================================== */
-const APP_VERSION = "1.13";
+const APP_VERSION = "1.14";
 const VERIFIED_ON = "2026-12-18"; // date the web sources marked "verified" were checked while building V1.0
 
 const SOURCES = {
@@ -5643,6 +5643,43 @@ Object.assign(VI,{"Talk about this page":"Nói về trang này","Back to reading
  "Look at the model again: make the shape the same.":"Nhìn lại chữ mẫu: viết cho giống hình.","Keep your finger on the grey line — the red bits slipped off.":"Giữ ngón tay trên đường xám — chỗ đỏ là bị lệch ra ngoài.","Some parts of the letter are missing.":"Chữ còn thiếu vài nét.","The blue parts were missed — finish the whole letter.":"Chỗ xanh là chưa viết tới — viết hết cả chữ nhé.",
  "Talking about the pages & looking back":"Nói về trang sách & xem lại","Next ➜":"Tiếp ➜"});
 VI_RX.push([/^Go to page (\d+) and find the answer$/,"Mở trang $1 để tìm câu trả lời"],[/^Try it again \((\d+) left\)$/,"Viết lại (còn $1 lần)"],[/^The answer is on page (\d+)\.$/,"Câu trả lời ở trang $1."],[/^Go to page (\d+)$/,"Đến trang $1"],[/^\+1 ⭐ Great talking! Now let's read on\.$/,"+1 ⭐ Con kể hay lắm! Giờ đọc tiếp nhé."]);
+</script>
+<script>
+"use strict";
+/* =====================================================================================
+   [V1.14]  Today's plan ticks itself (asked by the parent on 21 Dec 2026).
+   Each card looks at what the child actually did today, wherever they started it from
+   (Garden, Practice, Studio…). Done once → ✓. Done more than once → "✓ ×3", so the extra
+   effort shows. Nothing needs to be ticked by hand.
+   ===================================================================================== */
+const PLAN_SUBJ={maths:["maths","problem"], write:["writing","phonics"], think:["reasoning","critical","problem","finance","economics","tech","science","humanities"]};
+const STUDIO_RX={write:/^Picture writing/, book:/^Book talk/, talk:/^Big question/, hand:/^Handwriting/, hist:/^History/, music:/^(Beat game|Singing)/, art:/^Art/};
+function todayActs(){ const d=today(); return S.activities.filter(a=>a.date===d); }
+function planCount(it){ const d=today(); const acts=todayActs(); const ids=new Set();
+  const subjOf=id=>(SKILL[id]||{}).subj; const has=(a,list)=>(a.skills||[]).some(id=>list.includes(subjOf(id)));
+  const bySkill=a=>(a.kind==="practice"||a.kind==="memory") && (a.skills||[]).some(id=>(it.skills||[]).includes(id));
+  if(it.id==="read") return S.readingSessions.filter(r=>r.date===d && !r.coach).length;
+  for(const a of acts){
+    let hit=false;
+    if(it.id==="mem") hit=a.kind==="memory";
+    else if(PLAN_SUBJ[it.id]) hit=(a.kind==="practice" && has(a,PLAN_SUBJ[it.id])) || bySkill(a) || (it.id==="write" && a.kind==="studio" && /^(Sound buttons|Read aloud)/.test(a.title||""));
+    else if(it.id==="speak") hit=a.kind==="speaking" || (a.kind==="studio" && /^(Big question|Book talk)/.test(a.title||""));
+    else if(it.id==="studio") hit=(a.kind==="studio" && STUDIO_RX[it.st] && STUDIO_RX[it.st].test(a.title||"")) || bySkill(a);
+    else if(it.id==="sounds") hit=a.kind==="studio" && /^(Sound buttons|Read aloud)/.test(a.title||"");
+    else hit=bySkill(a);
+    if(hit) ids.add(a.id); }
+  if(it.id==="studio" && !ids.size) acts.filter(a=>a.kind==="studio" && !/^(Sound buttons|Read aloud)/.test(a.title||"")).forEach(a=>ids.add(a.id));
+  return ids.size; }
+function planRefresh(){ const P=todayPlan(); let changed=false; for(const it of P.items){ const n=planCount(it); if(it.count!==n){ it.count=n; changed=true; } if(n>0 && !it.done){ it.done=true; changed=true; } } if(changed) save(); return P; }
+const _cToday114=cToday; cToday=function(v){ const P=planRefresh(); _cToday114(v);
+  const cards=v.querySelectorAll(".acts .act"); P.items.forEach((it,k)=>{ const c=cards[k]; if(!c) return; const t=c.querySelector(".tick"); if(!t) return;
+    if((it.count||0)>1){ t.innerHTML=`✓<span style="position:absolute;top:-10px;right:-14px;background:var(--pink);color:#fff;border-radius:999px;padding:1px 8px;font-size:.95rem;font-weight:800">×${it.count}</span>`; c.insertAdjacentHTML("beforeend",`<span class="d" style="font-weight:700">Done ${it.count} times today! 🌟</span>`); }
+    else if(it.count===1) c.insertAdjacentHTML("beforeend",`<span class="d" style="font-weight:700">Done ✓</span>`); });
+  const total=todayActs().length+S.readingSessions.filter(r=>r.date===today() && !r.coach).length;
+  const h=v.querySelector(".acts"); if(h && total) h.insertAdjacentHTML("beforebegin",`<p class="muted" style="margin:-6px 0 10px">📊 Today you have done ${total} activit${total===1?"y":"ies"} so far.</p>`); };
+// a card that is already done still opens, so the child can do it again
+Object.assign(VI,{"Done ✓":"Xong ✓"});
+VI_RX.push([/^Done (\d+) times today! 🌟$/,"Hôm nay làm $1 lần! 🌟"],[/^Today you have done (\d+) activit(y|ies) so far\.$/,"Hôm nay con đã làm $1 hoạt động."]);
 </script>
 <script>
 "use strict";
