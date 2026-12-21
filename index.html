@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Magnolia">
 <meta name="theme-color" content="#fbf6f1">
-<title>Magnolia Learning World V1.17</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2b2340">
+<title>Magnolia Learning World V1.18</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2b2340">
 <!--
   MAGNOLIA LEARNING DECK V1.1  —  single-file, offline-first prototype.
   No external libraries, fonts, CDNs or APIs. Everything below is HTML, CSS and plain JavaScript.
@@ -221,7 +221,7 @@ details>summary{cursor:pointer;font-weight:700}
    No real names, schools or personal details. Dated history is generated relative to
    the day the app is first opened, so the sample always looks "current".
    ===================================================================================== */
-const APP_VERSION = "1.17";
+const APP_VERSION = "1.18";
 const VERIFIED_ON = "2026-12-18"; // date the web sources marked "verified" were checked while building V1.0
 
 const SOURCES = {
@@ -6396,6 +6396,57 @@ const _renderChild117=renderChild; renderChild=function(){ const r=_renderChild1
 Object.assign(VI,{"My City":"Thành phố của con","Maths Town":"Thị trấn Toán","English Town":"Thị trấn Tiếng Anh","Science Park":"Công viên Khoa học","History Quarter":"Khu Lịch sử","Geography Harbour":"Bến cảng Địa lý","Thinking Hill":"Đồi Tư duy","Money Market":"Chợ Tiền","Arts Corner":"Góc Nghệ thuật","Tech Hub":"Khu Công nghệ","Physics Lab":"Phòng thí nghiệm Vật lý","Chemistry Lab":"Phòng thí nghiệm Hóa học","Biology Garden":"Vườn Sinh học","Opens at secondary school":"Mở khi lên cấp 2","See it in my City":"Xem trong Thành phố","My City":"Thành phố của con",
  "Each subject is a district, and each skill is a house in it. Tap a district to see it up close. Physics, Chemistry and Biology open when you go to secondary school.":"Mỗi môn học là một khu, mỗi kỹ năng là một ngôi nhà trong khu đó. Bấm vào một khu để xem gần. Vật lý, Hóa học và Sinh học sẽ mở khi con lên cấp 2."});
 VI_RX.push([/^🏠 (\d+) of (\d+) houses started · 🏢 (\d+) floors · ⭐ (\d+) secure · 👨‍👩‍👧 (\d+) people(?: live here)?$/,"🏠 $1 / $2 nhà đã khởi công · 🏢 $3 tầng · ⭐ $4 vững · 👨‍👩‍👧 $5 người"],[/^📚 Your book added 6 bricks to the (.*) house in 📖 English Town!$/,"📚 Cuốn sách của con thêm 6 viên gạch cho nhà $1 ở Thị trấn Tiếng Anh!"],[/^🧱 \+(\d+) bricks? for the (.*) house in (.*)$/,"🧱 +$1 viên gạch cho nhà $2 ở $3"]);
+</script>
+<script>
+/* =====================================================================================
+   V1.18 — THE READING GARDEN IN HALF-3D (isometric), like the City
+   Same meaning as before: one tree per garden bed (topic). Every book read is a leaf (each
+   book is one leaf you can count), special thoughts are flowers, new ideas are golden fruit.
+   Each bed is a raised planter; the tree grows taller and wider with every book.
+   Tap a tree to see its books (unchanged). Light SVG, works offline.
+   ===================================================================================== */
+gardenSVG=function(){ const tw=110, th=55, GW=9.4, GD=5.6, o={tw,th,ox:40+GD*tw/2,oy:270}; const VW=Math.round((GW+GD)*tw/2+80), VH=Math.round(o.oy+(GW+GD)*th/2+50); const out=[]; const ideasAll=S.journal.filter(j=>j.idea).length;
+  out.push(`<defs><radialGradient id="g3leaf" cx=".35" cy=".3"><stop offset="0" stop-color="#9be07f"/><stop offset=".7" stop-color="#4caf50"/><stop offset="1" stop-color="#2f7d3f"/></radialGradient><radialGradient id="g3fruit"><stop offset="0" stop-color="#fff6b0"/><stop offset=".6" stop-color="#ffd21f"/><stop offset="1" stop-color="#e0a800"/></radialGradient><linearGradient id="g3sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fd3ff"/><stop offset="1" stop-color="#eaf8ff"/></linearGradient></defs>`);
+  out.push(`<rect width="${VW}" height="${VH}" fill="url(#g3sky)"/>`);
+  out.push(`<g class="sun"><g class="rays">${Array.from({length:12},(_,i)=>`<rect x="${VW-104}" y="22" width="8" height="26" rx="4" fill="#ffc94d" transform="rotate(${i*30} ${VW-100} 95)"/>`).join("")}</g><circle cx="${VW-100}" cy="95" r="44" fill="#ffd84d"/><circle cx="${VW-114}" cy="88" r="5" fill="#5a3b00"/><circle cx="${VW-86}" cy="88" r="5" fill="#5a3b00"/><path d="M${VW-116} 106 Q${VW-100} 120 ${VW-84} 106" stroke="#5a3b00" stroke-width="4" fill="none" stroke-linecap="round"/></g>`);
+  out.push(`<g class="cloud c1"><ellipse cx="160" cy="80" rx="70" ry="26" fill="#fff"/><ellipse cx="205" cy="64" rx="48" ry="26" fill="#fff"/></g><g class="cloud c2"><ellipse cx="560" cy="60" rx="56" ry="20" fill="#fff"/><ellipse cx="595" cy="48" rx="36" ry="18" fill="#fff"/></g>`);
+  if(ideasAll>=3) out.push(`<g opacity=".5">${["#ff6b6b","#ffa94d","#ffe066","#69db7c","#4dabf7","#9775fa"].map((c,i)=>`<path d="M160 330 A360 250 0 0 1 880 330" stroke="${c}" stroke-width="12" fill="none" transform="translate(0 ${i*12})"/>`).join("")}</g>`);
+  // lawn as a thick slab
+  out.push(isoBox(o,0,0,GW,GD,-16,16,"#6fbf62"));
+  // paths between the beds
+  out.push(isoTile(o,0,2.55,GW,.5,"#e8d5b0","#d4bf95")); [2.3,4.65,7.0].forEach(x=>out.push(isoTile(o,x,0,.5,GD,"#e8d5b0","#d4bf95")));
+  const items=[], signs=[];
+  // fence along the back edges
+  for(let x=.2;x<GW;x+=.55) items.push({k:x-1, s:isoBox(o,x,-.08,.1,.1,0,24,"#fff6e8")});
+  for(let y=.2;y<GD;y+=.55) items.push({k:y-1, s:isoBox(o,-.08,y,.1,.1,0,24,"#fff6e8")});
+  // a pond
+  { const c=isoP(o,8.6,4.9,0); items.push({k:13.4, s:`<ellipse cx="${c[0]}" cy="${c[1]}" rx="46" ry="20" fill="#7cc8f2" stroke="#4a9fd0" stroke-width="3"/><text x="${c[0]-8}" y="${c[1]+6}" font-size="22">🦆</text>`}); }
+  BEDS.forEach((b,i)=>{ const gx=.25+(i%4)*2.35, gy=.3+Math.floor(i/4)*2.75, w=1.9, d=1.9;
+    const books=S.books.filter(k=>k.cat===b.id && (k.status==="finished"||k.status==="reading"||k.status==="revisit"));
+    const ids=books.map(k=>k.id); const refl=S.journal.filter(j=>ids.includes(j.bookId)); const flowers=refl.filter(j=>j.meaningful).length, fruits=refl.filter(j=>j.idea).length;
+    let s=`<g class="plant" onclick="bedInfo('${b.id}')" role="button" aria-label="${esc(b.name)}: ${books.length} books" style="cursor:pointer">`;
+    s+=isoBox(o,gx,gy,w,d,0,14,"#a0703f"); s+=isoTile(o,gx+.08,gy+.08,w-.16,d-.16,"#6e4426",null).replace("<polygon",`<polygon transform="translate(0 -14)"`);
+    const c=isoP(o,gx+w/2,gy+d/2,14); const n=books.length;
+    if(n){ const trunkH=26+Math.min(100,n*9+refl.length*3); const R=18+Math.min(44,Math.sqrt(n)*11);
+      s+=`<g class="sway" style="transform-origin:${c[0]}px ${c[1]}px;animation-delay:${-i*0.7}s">`;
+      s+=`<path d="M${c[0]-7} ${c[1]} L${c[0]-4} ${c[1]-trunkH} L${c[0]+4} ${c[1]-trunkH} L${c[0]+7} ${c[1]} Z" fill="#8a5a36" stroke="#5e3b20"/>`;
+      const cy=c[1]-trunkH-R*.5; s+=`<ellipse cx="${c[0]}" cy="${c[1]-1}" rx="${R*.7}" ry="${R*.28}" fill="rgba(0,0,0,.15)"/>`;
+      for(const [dx,dy,f] of [[-.55,.15,.75],[.55,.15,.75],[0,-.35,.85],[0,.1,1]]) s+=`<circle cx="${c[0]+dx*R}" cy="${cy+dy*R}" r="${R*f}" fill="url(#g3leaf)" stroke="#2f7d3f" stroke-width="1.5"/>`;
+      // one leaf per book
+      books.slice(0,40).forEach((k,j)=>{ const a=j*2.39996, rr=R*(.35+.55*((j*37)%10)/10); const lx=c[0]+Math.cos(a)*rr*1.05, ly=cy+Math.sin(a)*rr*.75; const rot=(j*47)%180;
+        s+=`<ellipse cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" rx="9" ry="5" fill="${k.status==="reading"?"#c5f0a8":"#1f8a3a"}" stroke="#14532d" stroke-width="1" transform="rotate(${rot} ${lx.toFixed(1)} ${ly.toFixed(1)})"><title>${esc(k.title)}</title></ellipse>`; });
+      for(let f=0;f<Math.min(flowers,12);f++){ const a=f*1.9+.6, fx=c[0]+Math.cos(a)*R*.8, fy=cy+Math.sin(a)*R*.55-4;
+        s+=`<g class="bloom" style="transform-origin:${fx.toFixed(1)}px ${fy.toFixed(1)}px">${[0,1,2,3,4].map(p=>`<ellipse cx="${fx.toFixed(1)}" cy="${(fy-6).toFixed(1)}" rx="4.5" ry="7" fill="${b.color}" transform="rotate(${p*72} ${fx.toFixed(1)} ${fy.toFixed(1)})"/>`).join("")}<circle cx="${fx.toFixed(1)}" cy="${fy.toFixed(1)}" r="3.5" fill="#ffd84d"/></g>`; }
+      for(let f=0;f<Math.min(fruits,10);f++){ const a=f*2.6+1.3, fx=c[0]+Math.cos(a)*R*.6, fy=cy+Math.sin(a)*R*.45+R*.25; s+=`<circle cx="${fx.toFixed(1)}" cy="${fy.toFixed(1)}" r="8" fill="url(#g3fruit)" stroke="#c99400" stroke-width="1.5"/>`; }
+      s+=`</g>`; }
+    else s+=`<ellipse cx="${c[0]}" cy="${c[1]-3}" rx="9" ry="6" fill="#8a5a36"/><path d="M${c[0]} ${c[1]-8} q-2 -14 -10 -18 M${c[0]} ${c[1]-8} q4 -12 12 -14" stroke="#4caf50" stroke-width="3" fill="none"/>`;
+    // sign in front of the bed
+    const sp=isoP(o,gx+w*.5,gy+d+.12,0); signs.push(`<g onclick="bedInfo('${b.id}')" style="cursor:pointer" transform="translate(${(sp[0]-46).toFixed(1)} ${(sp[1]-6).toFixed(1)})"><rect x="41" y="16" width="10" height="20" fill="#a7774e"/><rect width="92" height="34" rx="9" fill="#fff8ee" stroke="${b.color}" stroke-width="4"/><text x="18" y="24" font-size="18" text-anchor="middle">${b.emo}</text><text x="56" y="23" font-size="14" font-weight="800" text-anchor="middle" fill="#3b2a1a">${esc(b.short||b.name)}</text><text x="86" y="-4" font-size="13" font-weight="800" text-anchor="end" fill="#1d3b22">${n?"🍃"+n:""}</text></g>`);
+    items.push({k:gx+gy+w, s:s+`</g>`}); });
+  items.sort((a,b)=>a.k-b.k); out.push(...items.map(x=>x.s)); out.push(...signs);
+  out.push(`<g class="fly f1"><text x="0" y="0" font-size="30">🦋</text></g><g class="fly f2"><text x="0" y="0" font-size="26">🐝</text></g><g class="fly f3"><text x="0" y="0" font-size="26">🦋</text></g>`);
+  { const a=isoP(o,.6,GD-.3,0); out.push(`<text x="${a[0]-10}" y="${a[1]}" font-size="40">${S.profile.avatar||"🦉"}</text>`); }
+  return `<svg viewBox="0 0 ${VW} ${VH}" role="img" aria-label="Reading garden" class="garden2">${out.join("")}</svg>`; };
 </script>
 <script>
 "use strict";
