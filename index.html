@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Magnolia">
 <meta name="theme-color" content="#fbf6f1">
-<title>Magnolia Learning World V1.19.4</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2b2340">
+<title>Magnolia Learning World V1.19.5</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2b2340">
 <!--
   MAGNOLIA LEARNING DECK V1.1  —  single-file, offline-first prototype.
   No external libraries, fonts, CDNs or APIs. Everything below is HTML, CSS and plain JavaScript.
@@ -221,7 +221,7 @@ details>summary{cursor:pointer;font-weight:700}
    No real names, schools or personal details. Dated history is generated relative to
    the day the app is first opened, so the sample always looks "current".
    ===================================================================================== */
-const APP_VERSION = "1.19.4";
+const APP_VERSION = "1.19.5";
 const VERIFIED_ON = "2026-12-18"; // date the web sources marked "verified" were checked while building V1.0
 
 const SOURCES = {
@@ -6311,7 +6311,7 @@ function isoHouse(o,gx,gy,h,col,fh){ const w=.62,d=.62,x=gx+.19,y=gy+.19; let s=
 function isoTree(o,gx,gy,fh){ const p=isoP(o,gx,gy,0); return `<text x="${p[0].toFixed(1)}" y="${p[1].toFixed(1)}" text-anchor="middle" font-size="${Math.round(fh*1.6)}">${(gx*7+gy*3)%2?"🌳":"🌲"}</text>`; }
 /* blocks = [{emo,name,col,houses,locked}] laid out in rows, with roads between them */
 function isoMapSVG(blocks, opt){ opt=opt||{}; const per=opt.per||3, hc=opt.houseCols||4, tw=opt.tw||64, th=tw/2, fh=opt.fh||16;
-  const L=blocks.map(b=>{ const n=b.amen?b.amen.length:Math.max(1,b.houses.length); const c=b.amen?4:Math.min(hc,n); return {b, w:(b.locked?3:c)+1, d:(b.locked?2:Math.ceil(n/c))+1.4}; });
+  const L=blocks.map(b=>{ const n=b.amen?b.amen.length:Math.max(1,b.houses.length); const c=b.amen?5:Math.min(hc,n); return {b, w:(b.locked?3:c)+1, d:(b.locked?2:Math.ceil(n/c))+1.4}; });
   const rows=[]; for(let i=0;i<L.length;i+=per) rows.push(L.slice(i,i+per));
   const colW=[]; rows.forEach(r=>r.forEach((l,i)=>colW[i]=Math.max(colW[i]||0,l.w)));
   let gy=0; const placed=[], roadY=[]; rows.forEach(r=>{ roadY.push(gy+.42); const rd=Math.max(...r.map(l=>l.d)); let gx=0; r.forEach((l,i)=>{ placed.push(Object.assign(l,{gx:gx+1,gy:gy+1,rd})); gx+=colW[i]+1; }); gy+=rd+1; });
@@ -6323,7 +6323,7 @@ function isoMapSVG(blocks, opt){ opt=opt||{}; const per=opt.per||3, hc=opt.house
   if(typeof lifeCity==="function" && !opt.noLife) out.push(lifeCity(o,roadX,roadY,GW,GD,fh));
   const items=[]; // painter's order: back to front
   for(const p of placed){ const b=p.b;
-    if(b.amen){ b.amen.forEach((a,i)=>{ const hx=p.gx+(i%4), hy=p.gy+Math.floor(i/4); items.push({k:hx+hy, s:amenSVG(o,hx,hy,a,fh)}); }); continue; }
+    if(b.amen){ b.amen.forEach((a,i)=>{ const hx=p.gx+(i%5), hy=p.gy+Math.floor(i/5); items.push({k:hx+hy, s:amenSVG(o,hx,hy,a,fh)}); }); continue; }
     if(b.locked){ for(let k=0;k<6;k++) items.push({k:p.gx+p.gy+k*.3, s:isoBox(o,p.gx+k*.45,p.gy+p.rd-1.05,.08,.08,0,14,"#8d6e4f")});
       const q=isoP(o,p.gx+(p.w-.8)/2,p.gy+(p.rd-.8)/2,30); items.push({k:p.gx+p.gy+p.rd+5,s:`<text x="${q[0].toFixed(1)}" y="${q[1].toFixed(1)}" text-anchor="middle" font-size="${fh*2}">${b.emo}</text><text x="${q[0].toFixed(1)}" y="${(q[1]+fh*1.4).toFixed(1)}" text-anchor="middle" font-size="${fh*1.3}">🔒</text>`}); continue; }
     const n=b.houses.length, c=Math.min(hc,Math.max(1,n));
@@ -6626,11 +6626,13 @@ const TOWN_CENTRE=[
  {id:"play",  emo:"🛝", name:"Playground",       need:10, skills:["r.pattern","r.oddone","ct.factop"]},
  {id:"shop",  emo:"🛒", name:"Supermarket",      need:15, skills:["f.needs","ec.choice"]},
  {id:"park",  emo:"🅿️", name:"Car park",         need:20, skills:["g.compass","g.uk"]},
- {id:"fuel",  emo:"⛽", name:"Petrol station",   need:25, skills:["sc.materials","sc.enquiry"]},
+ {id:"fuel",  emo:"⛽", name:"Petrol station",   need:25, skills:["sc.enquiry","sc.plants"]},
+ {id:"furn",  emo:"🛋️", name:"Furniture shop",   need:28, skills:["sc.materials","ar.artists"]},
  {id:"garage",emo:"🔧", name:"Garage",           need:30, skills:["t.algo","c.debug","c.safe"]},
  {id:"sport", emo:"⚽", name:"Sports park",      need:35, skills:["sc.body","sc.animals"]},
  {id:"pool",  emo:"🏊", name:"Swimming pool",    need:40, skills:["g.hotcold","g.continents","sc.habitats"]},
- {id:"fount", emo:"⛲", name:"Fountain square",  need:50, skills:["h.events","h.people","h.chrono","mu.listen","ar.artists"]}];
+ {id:"school",emo:"🏫", name:"School",           need:45, skills:["e.comp","e.vocab","w.sentence","w.punct"]},
+ {id:"fount", emo:"⛲", name:"Fountain square",  need:50, skills:["h.events","h.people","h.chrono","mu.listen"]}];
 TOWN_CENTRE.forEach(a=>{ a.skills=a.skills.filter(id=>SKILL[id]); });
 function cityFloors(br){ br=br||allBricks(); return DISTRICTS.filter(d=>!d.locked).reduce((a,d)=>a+districtState(d,br).floors,0); }
 function amenBricks(a,br){ br=br||allBricks(); return a.skills.reduce((x,id)=>x+(br[id]||0),0); }
@@ -6649,6 +6651,8 @@ function amenSVG(o,gx,gy,a,fh){ const x=gx+.06, y=gy+.06, w=.88, d=.88; const T=
    case "garage": s+=isoTile(o,x,y,w,d,"#8d8d8d")+isoBox(o,x+.08,y+.1,.84,.7,0,fh*1.7,"#a8dadc"); { const a1=T(.25,.8,0),a2=T(.75,.8,0),a3=T(.75,.8,fh*1.2),a4=T(.25,.8,fh*1.2); s+=isoPoly([a1,a2,a3,a4],"#3d405b"); } s+=em(.5,.4,fh*2.1,"🔧",.85)+em(.85,.95,0,"🚘",.7); break;
    case "sport": s+=isoTile(o,x,y,w,d,"#57a85a","#fff")+isoTile(o,x+.08,y+.08,.38,.38,"#d97b3f","#fff")+isoTile(o,x+.52,y+.08,.38,.38,"#4a7fc1","#fff")+em(.27,.3,0,"🎾",.7)+em(.71,.3,0,"🏀",.7)+em(.5,.78,0,"⚽",.8)+isoBox(o,x+.05,y+.62,.02,.02,0,fh*.8,"#fff")+isoBox(o,x+.93,y+.62,.02,.02,0,fh*.8,"#fff"); break;
    case "pool": s+=isoTile(o,x,y,w,d,"#f1faee","#ccc")+isoTile(o,x+.12,y+.12,.76,.76,"#48cae4","#0096c7")+em(.5,.55,0,"🏊",.9)+em(.85,.1,0,"☂️",.7); break;
+   case "school": s+=isoTile(o,x,y,w,d,"#c9b99a","#a8977a")+isoBox(o,x+.1,y+.1,.8,.55,0,fh*1.3,"#e9c46a")+isoBox(o,x+.1,y+.1,.8,.55,fh*1.3,fh*.25,"#bc4749")+isoBox(o,x+.45,y+.3,.1,.1,fh*1.55,fh*.6,"#f1faee")+em(.5,.35,fh*2.4,"🔔",.55)+em(.5,.95,fh*.3,"🏫",.8)+em(.15,.95,0,"🎒",.6); break;
+   case "furn": s+=isoTile(o,x,y,w,d,"#9a9a9a")+isoBox(o,x+.1,y+.1,.8,.6,0,fh*1.2,"#deb887")+isoBox(o,x+.1,y+.1,.8,.6,fh*1.2,fh*.25,"#8b5a2b")+em(.5,.95,fh*.3,"🛋️",.85)+em(.15,.95,0,"🪑",.6)+em(.85,.95,0,"🛏️",.6); break;
    case "fount": s+=isoTile(o,x,y,w,d,"#e9e2d0","#cbbf9f")+isoBox(o,x+.25,y+.25,.5,.5,0,6,"#b0c4de")+isoTile(o,x+.3,y+.3,.4,.4,"#7cc8f2")+em(.5,.5,6,"⛲",1.1); break; }
   return s+"</g>"; }
 function amenAsk(id){ const a0=TOWN_CENTRE.find(x=>x.id===id); if(!a0) return; const br=allBricks(); const a=amenState(a0,br); const left=a.need-a.B;
@@ -6671,7 +6675,7 @@ const _cWorld1193=cWorld; cWorld=function(v){
   _cWorld1193(v); if((UI.sub.w||"city")!=="city") return; const B=townCentreBlock(); const nx=B.amen.filter(a=>!a.open).sort((x,y)=>(x.need-x.B)-(y.need-y.B))[0]; const card=v.querySelectorAll(".card")[1]; if(!card) return;
   card.insertAdjacentHTML("afterend",`<div class="card" style="margin-top:12px;background:var(--sun-soft);cursor:pointer" onclick="UI.sub.w='d:centre';renderChild()"><b>🏙️ Town Centre:</b> ${B.amen.map(a=>`<span title="${esc(a.name)}" style="font-size:1.5rem;${a.open?"":"opacity:.35"}">${a.emo}</span>`).join(" ")}${nx?`<div style="margin-top:4px">Closest: ${nx.emo} <b>${esc(nx.name)}</b> — only <b>${nx.need-nx.B}</b> more bricks!</div>${wBar(nx.prog,"#f2a600")}<div class="small">👆 Tap to build</div>`:`<div>Everything is open — what a City!</div>`}</div>`); };
 
-Object.assign(VI,{"Town Centre":"Trung tâm Thành phố","Playground":"Sân chơi","Supermarket":"Siêu thị","Car park":"Bãi đỗ xe","Petrol station":"Trạm xăng","Garage":"Gara sửa xe","Sports park":"Khu thể thao","Swimming pool":"Hồ bơi","Fountain square":"Quảng trường đài phun nước","✅ Open! Your City built it.":"✅ Đã mở! Thành phố của con đã xây được.","Build any house in any district to get floors.":"Xây nhà ở bất kỳ khu nào để có thêm tầng.","Everything is open — what a City!":"Mở hết rồi — thành phố tuyệt quá!","👆 Tap a place to see it!":"👆 Bấm vào một nơi để xem!","✅ Open":"✅ Đã mở"});
+Object.assign(VI,{"Town Centre":"Trung tâm Thành phố","Playground":"Sân chơi","Supermarket":"Siêu thị","Car park":"Bãi đỗ xe","Petrol station":"Trạm xăng","Garage":"Gara sửa xe","Sports park":"Khu thể thao","Swimming pool":"Hồ bơi","Fountain square":"Quảng trường đài phun nước","School":"Trường học","Furniture shop":"Cửa hàng nội thất","✅ Open! Your City built it.":"✅ Đã mở! Thành phố của con đã xây được.","Build any house in any district to get floors.":"Xây nhà ở bất kỳ khu nào để có thêm tầng.","Everything is open — what a City!":"Mở hết rồi — thành phố tuyệt quá!","👆 Tap a place to see it!":"👆 Bấm vào một nơi để xem!","✅ Open":"✅ Đã mở"});
 VI_RX.push([/^🔒 (\d+) floors$/,"🔒 $1 tầng"],[/^Next: (.*) opens at (\d+) floors — only (\d+) more!$/,"Tiếp theo: $1 mở khi có $2 tầng — chỉ còn $3 nữa!"]);
 </script>
 <script>
