@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Magnolia">
 <meta name="theme-color" content="#fbf6f1">
-<title>Magnolia Learning World V1.19.5</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2b2340">
+<title>Magnolia Learning World V1.19.6</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2b2340">
 <!--
   MAGNOLIA LEARNING DECK V1.1  —  single-file, offline-first prototype.
   No external libraries, fonts, CDNs or APIs. Everything below is HTML, CSS and plain JavaScript.
@@ -221,7 +221,7 @@ details>summary{cursor:pointer;font-weight:700}
    No real names, schools or personal details. Dated history is generated relative to
    the day the app is first opened, so the sample always looks "current".
    ===================================================================================== */
-const APP_VERSION = "1.19.5";
+const APP_VERSION = "1.19.6";
 const VERIFIED_ON = "2026-12-18"; // date the web sources marked "verified" were checked while building V1.0
 
 const SOURCES = {
@@ -1247,7 +1247,7 @@ const CHILD_TABS = [["today","☀️","Today"],["week","📅","My week"],["pract
 function renderChild(){
   UI.mode="child"; $("#parent").classList.add("hidden"); const c=$("#child"); c.classList.remove("hidden");
   const lvl=rewardLevel();
-  c.innerHTML = `<div class="topbar"><div class="brand"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="var(--pink-soft)"/>${[0,1,2,3,4].map(i=>`<ellipse cx="32" cy="20" rx="8" ry="15" fill="#f4b6c8" stroke="#e07a9b" transform="rotate(${i*72} 32 32)"/>`).join("")}<circle cx="32" cy="32" r="6" fill="#f2a600"/></svg><span>Magnolia</span> ${sampleTag()}</div>
+  c.innerHTML = `<div class="topbar"><div class="brand"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="var(--pink-soft)"/>${[0,1,2,3,4].map(i=>`<ellipse cx="32" cy="20" rx="8" ry="15" fill="#f4b6c8" stroke="#e07a9b" transform="rotate(${i*72} 32 32)"/>`).join("")}<circle cx="32" cy="32" r="6" fill="#f2a600"/></svg><span class="appname" style="line-height:1.05">Magnolia<br><small style="font-size:.78em;font-weight:700;color:var(--pink,#d0577f)">Learning World</small></span> ${sampleTag()}</div>
     <div class="row"><span class="pill" title="Your points">${lvl.emo} ${balance()} points</span><button class="iconbtn" aria-label="Light or dark" onclick="setTheme(S.settings.theme==='dark'?'light':'dark');renderChild()">${S.settings.theme==="dark"?"☀️":"🌙"}</button><button class="iconbtn" aria-label="Grown-ups area" onclick="askPin()">🔒</button></div></div>
     <div id="cview"></div>
     <nav class="childnav">${CHILD_TABS.map(([k,ic,l])=>`<button class="${UI.tab===k?"on":""}" onclick="UI.tab='${k}';UI.quiz=null;renderChild()" aria-label="${l}"><span class="ic">${ic}</span>${l}</button>`).join("")}</nav>`;
