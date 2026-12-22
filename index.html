@@ -221,7 +221,7 @@ details>summary{cursor:pointer;font-weight:700}
    No real names, schools or personal details. Dated history is generated relative to
    the day the app is first opened, so the sample always looks "current".
    ===================================================================================== */
-const APP_VERSION = "1.25";
+const APP_VERSION = "1.26";
 const VERIFIED_ON = "2026-12-18"; // date the web sources marked "verified" were checked while building V1.0
 
 const SOURCES = {
@@ -8001,6 +8001,223 @@ Object.assign(VI,{"Cherry tree":"Cây anh đào","Apple tree":"Cây táo","Pine 
   const vt=x=>VI[x]||x, vg={"a sprout":"mầm cây","a ladybird":"bọ rùa","a bird's nest":"tổ chim","a swing":"xích đu","a tree house":"nhà trên cây","fairy lights":"đèn nháy","a slide":"cầu trượt","a golden star":"ngôi sao vàng"};
   for(const id in TREE_KIND){ const T=TREE_KIND[id].name, e=BEDS.find(b=>b.id===id).emo; VI_RX.push([new RegExp("^(\\d+) drops? for your "+e+" "+T+"$"),"$1 giọt nước cho "+e+" "+vt(T)]); }
   TREE_STEPS.forEach(s=>{ if(s.gift) VI["Next present: "+s.ic+" "+s.gift+" ·"]="Quà tiếp theo: "+s.ic+" "+vg[s.gift]+" · còn"; }); VI_RX.push([/^It grew (.+) just now!?$/,"Cây vừa cao thêm $1!"],[/^Water it \((\d+) cans?\)$/,"Tưới cây ($1 bình)"]); }
+</script>
+<script>
+"use strict";
+/* =====================================================================================
+   [V1.26]  Family sync. The child's tablet sends its data to a small Google Apps Script
+   "station" inside the parent's own Google account; the parent's phone reads it, view only.
+   OFF until a grown-up pastes the station link in Parent → Data. The link holds the secret
+   key, so it lives only in this browser (SY_KEY), never in the code, in S or in a backup.
+   Roles: "child" sends, "view" only reads (its own saved record is left untouched).
+   A copy is only replaced by the device that wrote it, or one that restored from it, and
+   not by a much smaller record; the station also keeps the last copy of each day.
+   Voice recordings live in IndexedDB and are not sent. Test: t55.js.
+   ===================================================================================== */
+const SY_KEY="mld.sync", SY_VIEW="mld.sync.view", SY_WAIT=45e3, SY_GAP=150e3;
+let SY=null; try{ SY=JSON.parse(localStorage.getItem(SY_KEY)||"null"); }catch(e){}
+SY=SY||{};
+let _syT=null, _syBusy=false, _syClick=0, _syBase="", _syDraw=false;
+function syStore(){ try{ localStorage.setItem(SY_KEY, JSON.stringify(SY)); }catch(e){} }
+const syViewer=()=>SY.role==="view", syChild=()=>SY.role==="child";
+function syRand(n){ const A="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789"; return [...crypto.getRandomValues(new Uint8Array(n))].map(x=>A[x%A.length]).join(""); }
+function syParse(t){ const m=String(t||"").trim().match(/^(https:\/\/script\.google\.com\/[^\s#?]+\/exec)#k=([A-Za-z0-9]{24,})$/); return m?{url:m[1],k:m[2]}:null; }
+function syCount(o){ return ["attempts","journal","readingSessions","worksheets","portfolio"].reduce((a,k)=>a+((o[k]||[]).length),0)+(o.books||[]).filter(b=>b.status==="finished").length; }
+function syCore(){ const c=Object.assign({},S); delete c.lastSaved; delete c.exportedAt; delete c.lastExport; delete c.lastAutoBackup; delete c.backupKB; return JSON.stringify(c); }
+function syHash(t){ let h=5381, g=52711; for(let i=0;i<t.length;i++){ const c=t.charCodeAt(i); h=(h*33^c)>>>0; g=(g*31+c)>>>0; } return h.toString(36)+g.toString(36)+t.length.toString(36); }
+function syWhen(ms){ if(!ms) return "chưa có"; const d=new Date(ms), day=x=>x.toLocaleDateString("en-CA"), hm=d.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}); const y=new Date(); y.setDate(y.getDate()-1);
+  return day(d)===day(new Date())?`${hm} hôm nay`:day(d)===day(y)?`${hm} hôm qua`:`${hm} ngày ${d.toLocaleDateString("en-GB")}`; }
+
+/* ---------- packing: gzip + base64 where the browser can ---------- */
+async function syPack(t){ if(typeof CompressionStream==="undefined") return {z:0,data:t};
+  const buf=new Uint8Array(await new Response(new Blob([t]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer());
+  let s=""; for(let i=0;i<buf.length;i+=8192) s+=String.fromCharCode.apply(null,buf.subarray(i,i+8192)); return {z:1,data:btoa(s)}; }
+async function syUnpack(r){ if(!r.z) return r.data; const b=Uint8Array.from(atob(r.data),c=>c.charCodeAt(0)); return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip"))).text(); }
+
+/* ---------- talking to the station. text/plain keeps it a "simple" request, which Apps Script needs ---------- */
+const SY_ERR={ net:"Không có mạng, hoặc trạm Google chưa trả lời.", page:"Trạm Google chưa mở. Kiểm tra lại mục Who has access: phải chọn Anyone.", key:"Sai mã trong đường link. Hãy sao chép lại cả đường link.", server:"Trạm Google báo lỗi", empty:"Trạm chưa có dữ liệu nào.", bad:"Bản lưu đọc không được. Dữ liệu trên máy này vẫn giữ nguyên." };
+async function syCall(op, more={}, cfg=SY){ let t;
+  try{ const r=await fetch(cfg.url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(Object.assign({k:cfg.k,op},more)),redirect:"follow",credentials:"omit"}); t=await r.text(); }catch(e){ throw {code:"net"}; }
+  let j; try{ j=JSON.parse(t); }catch(e){ throw {code:"page"}; }
+  if(!j.ok) throw {code:j.err||"server", msg:j.msg, cur:j.cur}; return j; }
+const syMsg=e=>e&&e.code?(SY_ERR[e.code]||SY_ERR.server)+(e.code==="server"&&e.msg?": "+e.msg:""):"Lỗi: "+(e&&e.message||e);
+async function syFetchCopy(rev, cfg=SY){ const r=await syCall("get",rev?{rev}:{},cfg); if(!r.cur) throw {code:"empty"};
+  let o; try{ o=JSON.parse(await syUnpack(r)); }catch(e){ throw {code:"bad"}; } if(validateImport(o).length) throw {code:"bad"}; return {o,item:r.item,cur:r.cur}; }
+
+/* ---------- today's summary, for the optional e-mail ---------- */
+function sySummary(){ const d=today(), A=S.attempts.filter(a=>a.date===d&&a.src!=="parent"), by={};
+  A.forEach(a=>{ const x=by[a.skill]=by[a.skill]||[0,0]; x[0]++; if(a.ok) x[1]++; });
+  const R=(S.readingSessions||[]).filter(r=>r.date===d), mins=R.reduce((a,r)=>a+(+r.minutes||0),0); if(!A.length&&!R.length) return null;
+  const nm=id=>SKILL[id]?SKILL[id].title:id, rows=Object.entries(by).sort((a,b)=>b[1][0]-a[1][0]).slice(0,12), weak=rows.filter(([,x])=>x[0]>=3&&x[1]/x[0]<.6).map(([id])=>nm(id));
+  return {d, t:[`Ngày ${fmtDate(d)}`, `Câu hỏi: ${A.length}, đúng ${A.filter(a=>a.ok).length}`, ...rows.map(([id,x])=>`- ${nm(id)}: đúng ${x[1]}/${x[0]}`), `Đọc sách: ${R.length} lần, ${mins} phút`, weak.length?`Cần luyện thêm: ${weak.join(", ")}`:""].filter(Boolean).join("\n").slice(0,900)}; }
+
+/* ---------- child's tablet: send ---------- */
+async function syPush(force){ if(!syChild()||_syBusy||!S||S.sample) return false; if(SY.block&&!force) return false;
+  const h=syHash(syCore()); if(h===SY.hash&&!force) return true; _syBusy=true;
+  try{ const p=await syPack(exportJSON()); const r=await syCall("push",{dev:SY.dev,base:SY.base||0,n:syCount(S),d:today(),force:!!(force||SY.force),sum:sySummary(),z:p.z,data:p.data});
+    Object.assign(SY,{base:r.cur.r,hash:h,okAt:Date.now(),err:null,block:null,force:false}); return true; }
+  catch(e){ SY.err=syMsg(e); if(e.code==="conflict"||e.code==="shrink") SY.block=e.code; else setTimeout(()=>sySoon(),3e5); return false; }
+  finally{ SY.tryAt=Date.now(); _syBusy=false; syStore(); } }
+function sySoon(ms){ if(!syChild()||SY.block) return; if(_syT&&ms===undefined) return; clearTimeout(_syT);
+  _syT=setTimeout(()=>{ _syT=null; syPush(); }, ms!==undefined?ms:Math.max(SY_WAIT, SY_GAP-(Date.now()-(SY.tryAt||0)))); }
+addEventListener("online",()=>{ sySoon(2000); if(syViewer()) syRefresh(); });
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="hidden"){ if(_syT) sySoon(0); } else if(syViewer()) syRefresh(); });
+
+/* ---------- parent's phone: read ---------- */
+function syApply(o){ S=migrate(o); if(SY.theme) S.settings.theme=SY.theme; if(SY.lang) S.settings.lang=SY.lang; _syBase=syHash(syViewCore()); document.documentElement.setAttribute("data-theme",S.settings.theme||"light"); }
+function syViewCore(){ const c=JSON.parse(syCore()); delete c.plans; delete c.settings.theme; delete c.settings.lang; return JSON.stringify(c); }
+async function syRefresh(loud){ if(!syViewer()||_syBusy) return; _syBusy=true; let got=false;
+  try{ const m=await syCall("meta"); if(!m.cur) throw {code:"empty"};
+    if(m.cur.r!==SY.seen||!localStorage.getItem(SY_VIEW)){ const c=await syFetchCopy(); try{ localStorage.setItem(SY_VIEW,JSON.stringify(c.o)); }catch(e){} SY.seen=c.item.r; SY.seenAt=c.item.at; syApply(c.o); got=true; }
+    SY.err=null; SY.okAt=Date.now(); }
+  catch(e){ SY.err=syMsg(e); }
+  finally{ _syBusy=false; syStore(); }
+  if(got&&!UI.quiz&&!$("#modalRoot").innerHTML){ if(UI.mode==="parent") renderParent(); else renderChild(); } else syBanner();
+  if(loud) toast(SY.err||(got?"Đã có số mới nhất":"Đang là số mới nhất")); }
+setInterval(()=>{ if(syViewer()&&document.visibilityState==="visible") syRefresh(); },3e5);
+
+/* ---------- hooks into the app ---------- */
+document.addEventListener("click",()=>{ _syClick=Date.now(); },true);
+const _save126=save; save=function(){ if(!syViewer()){ _save126(); sySoon(); return; }
+  if(!S) return; if(S.settings.theme!==SY.theme||S.settings.lang!==SY.lang){ SY.theme=S.settings.theme; SY.lang=S.settings.lang; syStore(); }
+  if(!_syDraw&&UI.mode==="parent"&&Date.now()-_syClick<1500&&_syBase&&syHash(syViewCore())!==_syBase) setTimeout(()=>{ const o=_loadSaved126v(); if(o){ syApply(o); renderParent(); } toast("👀 Máy này chỉ xem. Muốn thay đổi, hãy làm trên máy của con."); },0); };
+function _loadSaved126v(){ try{ return JSON.parse(localStorage.getItem(SY_VIEW)||"null"); }catch(e){ return null; } }
+const _loadSaved126=loadSaved; loadSaved=function(){ return syViewer()?_loadSaved126v():_loadSaved126(); };
+const _abDue126=abDue; abDue=function(){ return syViewer()?false:_abDue126(); };
+const _askPin126=askPin; askPin=function(onOk,opts){ if(!syViewer()) return _askPin126(onOk,opts); if(onOk) onOk(); else renderParent(); };
+function syBoot(){ if(syViewer()){ const o=_loadSaved126v(); if(o) syApply(o); UI.ptab="overview"; renderParent(); syRefresh(); } else if(syChild()) sySoon(5000); }
+addEventListener("load",syBoot);
+function syBanner(){ document.querySelectorAll(".syban").forEach(x=>x.remove()); let h="";
+  if(syViewer()) h=`👀 <b>Chỉ xem</b> · ${SY.seenAt?`Con gửi lần cuối lúc <b>${syWhen(SY.seenAt)}</b>`:"Chưa lấy được dữ liệu của con, số bên dưới chưa phải của con"}${SY.err?` · ⚠️ ${esc(SY.err)}`:""} <button class="btn soft sm" onclick="syRefresh(true)">🔄 Làm mới</button>`;
+  else if(syChild()&&UI.mode==="parent"&&SY.block) h=`⚠️ <b>Đang tạm dừng gửi dữ liệu.</b> <button class="btn soft sm" onclick="UI.ptab='data';renderParent()">Xem và xử lý</button>`;
+  if(!h) return; const box=UI.mode==="parent"?$("#pmain"):$("#child"); if(box) box.insertAdjacentHTML("afterbegin",`<div class="notice info syban" data-noi18n style="margin:8px 0 12px">${h}</div>`); }
+const _rp126=renderParent; renderParent=function(){ _syDraw=true; try{ _rp126(); } finally { _syDraw=false; } if(syViewer()) _syBase=syHash(syViewCore()); syBanner(); };
+const _rc126=renderChild; renderChild=function(){ _rc126(); if(syViewer()) syBanner(); };
+
+/* ---------- the station's code. No key here: it is made on the parent's own device ---------- */
+function syScript(key, mail){ return `/** Tram du lieu Magnolia Learning World. Chi dung bang tinh nay.
+ * @OnlyCurrentDoc */
+var KEY = '${key}';
+function doGet() { return ContentService.createTextOutput('Tram Magnolia dang chay.'); }
+function doPost(e) {
+  var out, lock = null;
+  try {
+    var q = JSON.parse(e.postData.contents);
+    if (q.k !== KEY) out = { ok: false, err: 'key' };
+    else { lock = LockService.getScriptLock(); lock.waitLock(20000); out = run_(q); }
+  } catch (x) { out = { ok: false, err: 'server', msg: String(x) }; }
+  finally { if (lock) { try { lock.releaseLock(); } catch (y) {} } }
+  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
+}
+function props_() { return PropertiesService.getScriptProperties(); }
+function list_() { return JSON.parse(props_().getProperty('list') || '[]'); }
+function run_(q) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), L = list_(), cur = L.length ? L[L.length - 1] : null, i;
+  if (q.op === 'meta') return { ok: true, cur: cur, list: L, mail: props_().getProperty('mail') === '1', canMail: ${mail?"true":"false"} };
+  if (q.op === 'get') {
+    if (!cur) return { ok: true, cur: null };
+    var it = cur;
+    if (q.rev) { it = null; for (i = 0; i < L.length; i++) if (L[i].r === q.rev) it = L[i]; }
+    if (!it) return { ok: false, err: 'server', msg: 'Khong con ban nay' };
+    var data = ss.getSheetByName('r' + it.r).getRange(1, 1, it.c, 1).getValues().map(function (r) { return String(r[0]).slice(1); }).join('');
+    if (data.length !== it.len) return { ok: false, err: 'server', msg: 'Ban luu bi thieu' };
+    return { ok: true, cur: cur, item: it, z: it.z, data: data };
+  }
+  if (q.op === 'push') {
+    if (typeof q.data !== 'string' || !q.data || !q.dev) return { ok: false, err: 'server', msg: 'Thieu du lieu' };
+    if (cur && !q.force) {
+      if (q.dev !== cur.dev && q.base !== cur.r) return { ok: false, err: 'conflict', cur: cur };
+      if (q.n < cur.n - Math.max(5, cur.n * 0.1)) return { ok: false, err: 'shrink', cur: cur };
+    }
+    var rev = (cur ? cur.r : 0) + 1, name = 'r' + rev, old = ss.getSheetByName(name), rows = [];
+    if (old) ss.deleteSheet(old);
+    for (i = 0; i < q.data.length; i += 45000) rows.push(['~' + q.data.substr(i, 45000)]);
+    var sh = ss.insertSheet(name);
+    sh.getRange(1, 1, rows.length, 1).setNumberFormat('@').setValues(rows);
+    try { sh.hideSheet(); } catch (x) {}
+    SpreadsheetApp.flush();
+    cur = { r: rev, d: String(q.d).slice(0, 10), at: Date.now(), dev: String(q.dev).slice(0, 20), n: +q.n || 0, c: rows.length, len: q.data.length, z: q.z ? 1 : 0 };
+    L.push(cur);
+    var keep = [], drop = [], days = 0;
+    for (i = L.length - 1; i >= 0; i--) {
+      var lastOfDay = i === L.length - 1 || L[i + 1].d !== L[i].d;
+      if (lastOfDay) days++;
+      if (i >= L.length - 3 || (lastOfDay && days <= 30)) keep.unshift(L[i]); else drop.push(L[i]);
+    }
+    props_().setProperty('list', JSON.stringify(keep));
+    drop.forEach(function (d) { var s = ss.getSheetByName('r' + d.r); if (s) ss.deleteSheet(s); });
+    if (q.sum && q.sum.d) { try {
+      var P = JSON.parse(props_().getProperty('sums') || '{}'); P[q.sum.d] = String(q.sum.t).slice(0, 900);
+      Object.keys(P).sort().slice(0, -3).forEach(function (k) { delete P[k]; });
+      props_().setProperty('sums', JSON.stringify(P));
+    } catch (x) {} }
+    return { ok: true, cur: cur };
+  }${mail?`
+  if (q.op === 'mail') {
+    ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'sendDaily') ScriptApp.deleteTrigger(t); });
+    if (q.on) ScriptApp.newTrigger('sendDaily').timeBased().everyDays(1).atHour(20).create();
+    props_().setProperty('mail', q.on ? '1' : '0'); props_().deleteProperty('sums');
+    return { ok: true };
+  }`:""}
+  return { ok: false, err: 'server', msg: 'Khong hieu yeu cau' };
+}${mail?`
+function sendDaily() {
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var P = JSON.parse(props_().getProperty('sums') || '{}'), days = Object.keys(P).sort();
+    if (props_().getProperty('mail') !== '1' || !days.length) return;
+    MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'Magnolia: ket qua hoc', days.map(function (d) { return P[d]; }).join('\\n\\n'));
+    props_().deleteProperty('sums');
+  } finally { lock.releaseLock(); }
+}`:""}
+`; }
+
+/* ---------- parent card ---------- */
+let _syUI={};
+function syCopy(t,m){ (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast(m||"Đã sao chép"),()=>{ const a=document.createElement("textarea"); a.value=t; document.body.appendChild(a); a.select(); let ok=false; try{ ok=document.execCommand("copy"); }catch(e){} a.remove(); toast(ok?(m||"Đã sao chép"):"Hãy bôi đen rồi sao chép"); }); }
+function syNewSetup(){ SY.newKey=SY.newKey||syRand(32); syStore(); _syUI.setup=true; renderParent(); }
+async function syMakeLink(){ const u=$("#syUrl").value.trim().replace(/[?#].*$/,""); const c=syParse(u+"#k="+SY.newKey); if(!c) return toast("Đường link phải bắt đầu bằng https://script.google.com và kết thúc bằng /exec");
+  _syUI.msg="Đang kiểm tra trạm…"; renderParent(); try{ await syCall("meta",{},c); _syUI.link=c.url+"#k="+c.k; _syUI.msg="✅ Trạm chạy tốt."; }catch(e){ _syUI.msg="⚠️ "+(e.code==="key"?"Trạm đang dùng đoạn mã cũ. Dán lại đoạn mã, rồi Deploy bản mới.":syMsg(e)); _syUI.url=u; } renderParent(); }
+async function syJoin(role){ const c=syParse($("#syLink").value); if(!c) return toast("Đường link chưa đúng. Hãy sao chép cả đoạn, có phần #k= ở cuối");
+  let m; try{ m=await syCall("meta",{},c); }catch(e){ return toast(syMsg(e)); }
+  if(role==="view"){ if(!m.cur) return toast("Trạm chưa có dữ liệu. Hãy nối máy của con trước.");
+    let r; try{ r=await syFetchCopy(null,c); }catch(e){ return toast(syMsg(e)); }
+    try{ localStorage.setItem(SY_VIEW,JSON.stringify(r.o)); }catch(e){} clearTimeout(_syT); SY={role,url:c.url,k:c.k,seen:r.item.r,seenAt:r.item.at,okAt:Date.now()}; syStore(); syApply(r.o); UI.ptab="overview"; renderParent(); return toast("Đã nối. Máy này chỉ để xem."); }
+  if(m.cur){ _syUI.pick={c,m}; return renderParent(); }
+  if(S.sample) return toast("Máy này đang chứa dữ liệu mẫu, không gửi được.");
+  const n=syCount(S); if(!confirm(`Máy này có ${n} mục đã học. Đây có đúng là máy con đang dùng không?`)) return;
+  SY={role:"child",url:c.url,k:c.k,dev:syRand(12),base:0}; syStore(); await syPush(); renderParent(); toast(SY.err||"Đã gửi bản đầu tiên"); }
+// take a saved copy onto this device; what is here now goes to Downloads first
+async function syRestore(rev){ const P=_syUI.pick, c=P?P.c:SY; const n=syCount(S); if(!confirm(`Thay dữ liệu trên máy này (${n} mục) bằng bản đã lưu?`)) return;
+  let r; try{ r=await syFetchCopy(rev,c); }catch(e){ return toast(syMsg(e)); }
+  if(n>0) abSave(false); const errs=importJSON(JSON.stringify(r.o)); if(errs.length) return toast(errs.join(" "));
+  SY={role:"child",url:c.url,k:c.k,dev:P?syRand(12):SY.dev,base:r.cur.r,force:r.item.r!==r.cur.r,okAt:Date.now()}; SY.hash=SY.force?"":syHash(syCore()); syStore(); _syUI={}; sySoon(); renderParent(); toast("Đã lấy lại dữ liệu của con ✓"); }
+async function syOverwrite(){ const P=_syUI.pick; if(S.sample) return toast("Máy này đang chứa dữ liệu mẫu, không gửi được."); const cur=(P?P.m.cur.n:null); const n=syCount(S);
+  if(!confirm(`Dùng dữ liệu của máy này (${n} mục) làm bản chính${cur!==null?`, thay bản đã lưu (${cur} mục)`:""}? Bản cũ vẫn còn trong danh sách các ngày trước.`)) return;
+  if(P) SY={role:"child",url:P.c.url,k:P.c.k,dev:syRand(12),base:0}; _syUI={}; syStore(); await syPush(true); renderParent(); toast(SY.err||"Đã gửi ✓"); }
+function syLeave(){ if(!confirm("Ngắt máy này khỏi trạm? Dữ liệu trong Google vẫn còn.")) return; try{ localStorage.removeItem(SY_KEY); localStorage.removeItem(SY_VIEW); }catch(e){} SY={}; location.reload(); }
+async function syOlder(){ try{ _syUI.list=(await syCall("meta")).list.slice().reverse(); }catch(e){ toast(syMsg(e)); } renderParent(); }
+async function syMail(on){ try{ const m=await syCall("meta"); if(!m.canMail) return toast("Trạm này được tạo không kèm email. Hãy tạo lại đoạn mã và tích ô email."); await syCall("mail",{on}); toast(on?"Đã bật email, gửi khoảng 20 giờ những ngày con học":"Đã tắt email"); }catch(e){ toast(syMsg(e)); } }
+function syListHTML(L){ return `<div class="tablewrap"><table><tr><th>Bản lưu</th><th>Số mục đã học</th><th></th></tr>${L.map(x=>`<tr><td>${syWhen(x.at)}</td><td>${+x.n}</td><td><button class="btn soft sm" onclick="syRestore(${+x.r})">Lấy bản này</button></td></tr>`).join("")}</table></div>`; }
+function syCard(){ const P=_syUI.pick; let h="";
+  if(P){ h=`<p><b>Trạm đã có dữ liệu của con</b>, lưu lúc ${syWhen(P.m.cur.at)}, gồm <b>${+P.m.cur.n}</b> mục đã học. Máy này đang có <b>${syCount(S)}</b> mục.</p>
+    <div class="row"><button class="btn" onclick="syRestore()">⬇️ Lấy dữ liệu đã lưu về máy này</button><button class="btn ghost sm" onclick="syOverwrite()">Dùng dữ liệu của máy này</button><button class="btn ghost sm" onclick="_syUI={};renderParent()">Thôi</button></div><p class="small muted">Máy mới hoặc máy vừa cài lại: chọn nút đầu tiên.</p>`; }
+  else if(syViewer()) h=`<p>👀 Máy này <b>chỉ xem</b>. Con gửi lần cuối lúc <b>${syWhen(SY.seenAt)}</b>.</p><div class="row"><button class="btn sm" onclick="syRefresh(true)">🔄 Làm mới</button><button class="btn ghost sm" onclick="syLeave()">Ngắt kết nối</button></div>`;
+  else if(syChild()){ const why={conflict:"Một máy khác đang là máy chính của con, nên máy này không ghi đè lên bản đã lưu.",shrink:"Dữ liệu trên máy này ít hơn hẳn bản đã lưu, nên app chưa ghi đè."}[SY.block];
+    h=`<p>${SY.block?"⚠️ "+why:`✅ Đây là <b>máy của con</b>. Gửi thành công lần cuối: <b>${syWhen(SY.okAt)}</b>.${SY.err?" ⚠️ "+esc(SY.err):""}`}</p><div class="row">${SY.block?`<button class="btn sm" onclick="syRestore()">⬇️ Lấy bản đã lưu về</button><button class="btn ghost sm" onclick="syOverwrite()">Dùng dữ liệu của máy này</button>`:`<button class="btn sm" onclick="SY.hash='';syPush().then(()=>{renderParent();toast(SY.err||'Đã gửi ✓')})">⬆️ Gửi ngay</button>`}<button class="btn soft sm" onclick="syOlder()">🕘 Bản các ngày trước</button><button class="btn soft sm" onclick="syMail(true)">✉️ Bật email</button><button class="btn ghost sm" onclick="syMail(false)">Tắt email</button><button class="btn ghost sm" onclick="syLeave()">Ngắt kết nối</button></div>${_syUI.list?syListHTML(_syUI.list):""}
+    <p class="tiny muted">Các đoạn ghi âm giọng của con không được gửi, chỉ nằm trên máy này.</p>`; }
+  else { h=`<p class="small">Đang <b>tắt</b>. Khi bật, bài học của con được gửi vào tài khoản Google của bố mẹ, để xem trên iPhone và lấy lại nếu mất máy.</p>
+    <label class="f">Đã có đường link của trạm? Dán vào đây</label><input type="text" id="syLink" autocomplete="off" placeholder="https://script.google.com/…/exec#k=…" value="${esc(_syUI.link||"")}">
+    <div class="row" style="margin-top:8px"><button class="btn sm" onclick="syJoin('child')">🧒 Đây là máy của con</button><button class="btn sm" onclick="syJoin('view')">👀 Máy này chỉ để xem</button></div>
+    ${_syUI.setup?`<hr style="border:none;border-top:1px solid var(--line);margin:16px 0"><h4>Tạo trạm (làm một lần, trên máy tính)</h4>
+     <p class="small"><b>1.</b> <label><input type="checkbox" id="syMailCk" onchange="$('#syCode').value=syScript(SY.newKey,this.checked)"> Kèm email tóm tắt (không bắt buộc, Google sẽ hỏi thêm quyền gửi mail)</label></p>
+     <p class="small"><b>2.</b> Sao chép đoạn mã, dán vào Apps Script của một Google Sheet mới, rồi Deploy.</p><textarea id="syCode" readonly style="min-height:110px;font-family:monospace;font-size:.7rem">${esc(syScript(SY.newKey,false))}</textarea><button class="btn sm" onclick="syCopy($('#syCode').value,'Đã sao chép đoạn mã')">📋 Sao chép đoạn mã</button>
+     <p class="small"><b>3.</b> Dán địa chỉ Web app mà Google đưa (kết thúc bằng /exec):</p><input type="text" id="syUrl" autocomplete="off" value="${esc(_syUI.url||"")}"><button class="btn sm" style="margin-top:6px" onclick="syMakeLink()">Kiểm tra và tạo đường link</button>${_syUI.msg?`<p class="small">${esc(_syUI.msg)}</p>`:""}
+     ${_syUI.link?`<div class="notice good"><b>4.</b> Sao chép đường link này và gửi cho chính mình, rồi dán vào máy của con và iPhone. Hãy giữ kín như mật khẩu.<br><button class="btn sm" style="margin-top:6px" onclick="syCopy(_syUI.link,'Đã sao chép đường link')">📋 Sao chép đường link</button></div>`:""}`:`<button class="btn ghost sm" style="margin-top:10px" onclick="syNewSetup()">Chưa có? Tạo trạm trên máy tính</button>`}`; }
+  return `<div class="card" id="syCard" data-noi18n style="margin-bottom:14px"><h3>📱 Xem trên iPhone và giữ dữ liệu an toàn</h3>${h}</div>`; }
+const _pData126=pData; pData=function(m){ _pData126(m);
+  m.innerHTML=m.innerHTML.replace("Nothing is sent anywhere. The app makes no network requests.","Learning data is sent nowhere, unless you switch on family sync: then it goes only to your own Google account.");
+  const g=m.querySelector(".grid"); if(g) g.insertAdjacentHTML("beforebegin",syCard()); else m.insertAdjacentHTML("afterbegin",syCard()); };
 </script>
 <script>
 "use strict";
