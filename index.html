@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Magnolia">
 <meta name="theme-color" content="#fbf6f1">
-<title>Magnolia Learning World V1.22</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2b2340">
+<title>Magnolia Learning World V1.23</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2b2340">
 <!--
   MAGNOLIA LEARNING DECK V1.1  —  single-file, offline-first prototype.
   No external libraries, fonts, CDNs or APIs. Everything below is HTML, CSS and plain JavaScript.
@@ -221,7 +221,7 @@ details>summary{cursor:pointer;font-weight:700}
    No real names, schools or personal details. Dated history is generated relative to
    the day the app is first opened, so the sample always looks "current".
    ===================================================================================== */
-const APP_VERSION = "1.22";
+const APP_VERSION = "1.23";
 const VERIFIED_ON = "2026-12-18"; // date the web sources marked "verified" were checked while building V1.0
 
 const SOURCES = {
@@ -7366,6 +7366,209 @@ const _renderQuizEnd122=renderQuizEnd; renderQuizEnd=function(v){ _renderQuizEnd
   const h=[...card.querySelectorAll("h3")].find(x=>/How did that feel/.test(x.textContent)); if(h) h.insertAdjacentHTML("beforebegin",html); else card.insertAdjacentHTML("beforeend",html); };
 
 Object.assign(VI,{"Learn why":"Xem giải thích","📖 Learn why":"📖 Xem giải thích","📖 Learn from the tricky ones":"📖 Học lại từ những câu khó","How to remember":"Cách nhớ","Try it yourself":"Con thử làm nhé","I understand! 👍":"Con hiểu rồi! 👍","🔊 Read it to me":"🔊 Đọc cho con nghe","🔊 Listen again":"🔊 Nghe lại","Back to the question":"Quay lại câu hỏi","⏳ Look at the timeline":"⏳ Xem dòng thời gian","🎨 Look at the artists":"🎨 Xem các họa sĩ","📖 Look in the story":"📖 Xem trong câu chuyện"});
+</script>
+<script>
+/* =====================================================================================
+   V1.23 — A REAL BUILDING SITE ON THE FINISH SCREEN (the parent's idea)
+   Bricks no longer fly in on their own. A tipper truck backs in and tips out sand and bricks,
+   workers carry the bricks to a lift, a bricklayer walks along the wall and sets them one by
+   one, and the wall really gets taller (each brick is a tall block in the wall, not a flat
+   tile). A finished floor is painted and the crew cheers.
+   Everything is one SVG moved by a clock: sceneSeek(scene, seconds) draws any moment, so it
+   can be replayed and tested. It replaces bigHouseSVG, so every place that shows the big
+   house has the same taller walls; it only plays when bricks were added.
+   ===================================================================================== */
+(function(){ const st=document.createElement("style"); st.textContent=`
+.bscene{position:relative;max-width:640px;margin:0 auto}
+.bscene svg{display:block;width:100%;max-height:72vh;border-radius:16px}
+.bscene .replay{position:absolute;right:8px;top:8px;min-height:44px;padding:6px 14px;border-radius:22px;border:2px solid #2b2340;background:#fff;color:#2b2340;font-weight:800;font-size:1rem;cursor:pointer}
+.bscene .replay[hidden]{display:none}
+`; document.head.appendChild(st); })();
+
+const BSCENES={};       // running scenes by svg host id
+const SCENE_CLOCK={};  // how far each build has been watched, so a redraw does not start it again
+let sceneNo=0;
+const SC_O={tw:190,th:95,ox:0,oy:0};
+const scP=(x,y,z)=>isoP(SC_O,x,y,z||0);
+const scT=p=>`translate(${p[0].toFixed(1)} ${p[1].toFixed(1)})`;
+const clamp01=x=>x<0?0:x>1?1:x;
+const ease=x=>{ x=clamp01(x); return x*x*(3-2*x); };
+const mix=(a,b,k)=>a+(b-a)*k;
+const mixP=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k);
+
+/* which wall each brick belongs to: slots of a stage are split into rows (courses) round the two walls we can see */
+const SC_ROW={5:5,10:5,20:5,25:5,30:6,40:8,50:10,60:10};
+function stageOf(b){ const i=FLOOR_AT.findIndex(t=>t>b); if(i<0) return null; const from=i?FLOOR_AT[i-1]:0; return {i,slot:b-from,from,slots:FLOOR_AT[i]-from}; }
+function scGeom(topStage){ const fh=topStage>4?36:46, base=16;
+  return {fh,base,x:.1,w:.8,th:.13, z0:i=>i===0?0:base+(i-1)*fh, h:i=>i===0?base:fh}; }
+function slotBox(G,i,slots,k){ const per=SC_ROW[slots]||5, rows=Math.ceil(slots/per), nL=Math.ceil(per/2), nR=per-nL; const r=Math.floor(k/per), c=k%per; const h=G.h(i)/rows, z=G.z0(i)+r*h, gap=.012;
+  const e=G.x+G.w; // the corner nearest to us
+  if(c<nL){ const l=G.w/nL; return {left:true,r,gx:G.x+c*l+gap,gy:e-G.th,w:l-gap*2,d:G.th,z,h:h-1.2,cx:G.x+(c+.5)*l,cy:e-.27,tx:G.x+(c+.5)*l,ty:e}; }
+  const l=(G.w-G.th)/nR; const q=nR-1-(c-nL); return {left:false,r,gx:e-G.th,gy:G.x+q*l+gap,w:G.th,d:l-gap*2,z,h:h-1.2,cx:e-.27,cy:G.x+(q+.5)*l,tx:e,ty:G.x+(q+.5)*l}; }
+
+/* ---------- people ---------- */
+function scWorker(id,o){ const leg=(c,x)=>`<g class="${c}"><path d="M${x} -16V-2" stroke="${o.trousers||"#34507a"}" stroke-width="5.4" stroke-linecap="round"/><path d="M${x-1} -1.6h5" stroke="#5a3a22" stroke-width="4" stroke-linecap="round"/></g>`;
+  return `<g id="${id}"><g class="plank"></g><ellipse cx="0" cy="0" rx="10" ry="3.6" fill="rgba(0,0,0,.18)"/><g class="flip"><g class="bob">${leg("lb",-2.6)}${leg("lf",2.6)}
+   <g class="ab"><path d="M-1 -29L4 -19" stroke="${shade(o.vest,.75)}" stroke-width="4.6" stroke-linecap="round"/><circle cx="5" cy="-18" r="2.6" fill="${o.skin}"/></g>
+   <rect x="-6.5" y="-32.5" width="13" height="18" rx="5" fill="${o.vest}"/><path d="M-6.5 -23.5h13" stroke="#fff7b0" stroke-width="3"/><path d="M-3.4 -32v17M3.4 -32v17" stroke="#fff7b0" stroke-width="1.6"/>
+   <circle cx="0.5" cy="-39" r="6.6" fill="${o.skin}"/>${o.hair?`<path d="M-6 -39q-2.6 6 -.6 9l3.4 -1z" fill="${o.hair}"/>`:""}<circle cx="3.4" cy="-38.6" r="1" fill="#2b2340"/><path d="M1.6 -35.4q2 1.6 3.6 0" fill="none" stroke="#2b2340" stroke-width="1" stroke-linecap="round"/>
+   <path d="M-7 -40.5a7.4 7.4 0 0 1 15 0z" fill="${o.hat}" stroke="${shade(o.hat,.75)}" stroke-width=".8"/><path d="M-7.6 -40.5h18" stroke="${shade(o.hat,.85)}" stroke-width="2.2" stroke-linecap="round"/>
+   <g class="load"></g><g class="af"><path d="M0 -29L6 -19" stroke="${o.vest}" stroke-width="4.8" stroke-linecap="round"/><circle cx="7" cy="-18" r="2.8" fill="${o.skin}"/>${o.tool||""}</g></g></g></g>`; }
+const scBricks=(n,x,y)=>Array.from({length:n},(_,i)=>`<rect x="${x-7+(i%2)*.8}" y="${y-6.4*(i+1)}" width="14" height="5.8" rx="1" fill="#ff7a00" stroke="#8a3d00" stroke-width=".9"/>`).join("");
+function scParts(el){ const q=c=>el.querySelector("."+c); return {el,flip:q("flip"),bob:q("bob"),lb:q("lb"),lf:q("lf"),ab:q("ab"),af:q("af"),load:q("load"),n:-1}; }
+/* pose: p=[gx,gy,z], dir=1|-1, walk=phase or null, arm=front arm angle, arm2, load=bricks in the arms, hop */
+function scPose(w,o){ w.el.setAttribute("transform",scT(scP(o.p[0],o.p[1],o.p[2]||0))); w.flip.setAttribute("transform",`scale(${(o.dir||1)*1.12} 1.12)`);
+  const s=o.walk==null?0:Math.sin(o.walk); w.lb.setAttribute("transform",`rotate(${(s*28).toFixed(1)} -2.6 -16)`); w.lf.setAttribute("transform",`rotate(${(-s*28).toFixed(1)} 2.6 -16)`);
+  w.bob.setAttribute("transform",`translate(0 ${(-(o.hop||0)-(o.walk==null?0:Math.abs(Math.cos(o.walk))*1.6)).toFixed(1)}) rotate(${(o.lean||0).toFixed(1)} 0 -16)`);
+  const n=o.load||0, a=n?-38:(o.arm!=null?o.arm:s*24), b=n?-38:(o.arm2!=null?o.arm2:-s*24); w.af.setAttribute("transform",`rotate(${a.toFixed(1)} 0 -29)`); w.ab.setAttribute("transform",`rotate(${b.toFixed(1)} -1 -29)`);
+  if(n!==w.n){ w.load.innerHTML=n?scBricks(n,12,-19):""; w.n=n; } }
+
+/* ---------- the tipper truck: drawn round its back wheels, cab towards +gx ---------- */
+function scTruckBody(){ const o=SC_O, wheel=(x,y)=>{ const p=scP(x,y,7); return `<g transform="${scT(p)}"><ellipse rx="7.4" ry="9.4" fill="#2b2b33" transform="rotate(-14)"/><ellipse rx="3.2" ry="4.2" fill="#c9ced6" transform="rotate(-14)"/></g>`; };
+  let s=`<g>${isoTile(o,-.05,-.03,1.2,.5,"rgba(0,0,0,.18)")}</g>`+isoBox(o,0,.03,1.1,.36,7,6,"#4a4f5c");
+  return [s+wheel(.18,.42)+wheel(.9,.42), scCab()]; }
+function scCab(){ let s=isoBox(SC_O,.76,.0,.34,.42,13,30,"#ffc21a"); const f=(pts,c)=>isoPoly(pts.map(p=>scP(...p)),c,"rgba(0,0,0,.45)");
+  s+=f([[.83,.42,25],[1.05,.42,25],[1.05,.42,39],[.83,.42,39]],"#cfeeff")+f([[1.1,.05,25],[1.1,.37,25],[1.1,.37,39],[1.1,.05,39]],"#cfeeff");
+  const d=scP(.95,.42,29); s+=`<circle cx="${d[0]}" cy="${d[1]}" r="4" fill="#f2c299"/><path d="M${d[0]-4.4} ${d[1]-1}a4.4 4.4 0 0 1 8.8 0z" fill="#e63946"/>`;
+  for(const y of [.08,.34]){ const p=scP(1.1,y,15); s+=`<circle cx="${p[0]}" cy="${p[1]}" r="2.6" fill="#fff6b0" stroke="#8a6d00" stroke-width=".7"/>`; }
+  return s; }
+function scBed(a,full){ // a = tip angle; hinge at the back (gx=0, z=14)
+  const S=SC_O.tw/2, ca=Math.cos(a), sa=Math.sin(a); const R=(x,y,z)=>{ const X=x*S; return scP((X*ca-z*sa)/S,y,14+X*sa+z*ca); };
+  const L=.72,W=.42,H=19, P=(pts,c)=>isoPoly(pts.map(p=>R(...p)),c,"rgba(0,0,0,.45)"); let s="";
+  s+=P([[0,0,0],[L,0,0],[L,W,0],[0,W,0]],"#a94a16"); s+=P([[0,0,0],[L,0,0],[L,0,H],[0,0,H]],"#c4581c"); s+=P([[L,0,0],[L,W,0],[L,W,H],[L,0,H]],"#b04f18");
+  if(full>0.02){ const h=H*.55+13*full, x0=.03, x1=L*(.25+.75*full); s+=P([[x0,.04,H*.5],[x1,.04,H*.5],[x1*.6,W/2,h+6]],"#e2be72")+P([[x0,W-.03,H*.5],[x1,W-.03,H*.5],[x1*.6,W/2,h+6]],"#efcf88")+P([[x1,.04,H*.5],[x1,W-.03,H*.5],[x1*.6,W/2,h+6]],"#cfa95c");
+    for(const [x,y] of [[.2,.16],[.34,.27],[.5,.15]]) if(x<x1){ const p=R(x,y,h-1); s+=`<rect x="${(p[0]-7).toFixed(1)}" y="${(p[1]-4).toFixed(1)}" width="14" height="6.4" rx="1" fill="#ff7a00" stroke="#8a3d00" stroke-width=".9" transform="rotate(${x*60-12} ${p[0].toFixed(1)} ${p[1].toFixed(1)})"/>`; } }
+  s+=P([[0,W,0],[L,W,0],[L,W,H],[0,W,H]],"#e8722a"); for(const x of [.18,.36,.54]) s+=P([[x,W,0],[x+.03,W,0],[x+.03,W,H],[x,W,H]],"#b9541a");
+  return s; }
+
+/* ---------- one floor, finished and painted ---------- */
+function scFloor(G,h,i,col){ const o=SC_O,x=G.x,w=G.w; if(i===0) return isoBox(o,x-.03,x-.03,w+.06,w+.06,0,G.base,"#a89a8e")+[.25,.5,.75].map(u=>{ const a=scP(x+u*w,x+w+.03,0),b=scP(x+u*w,x+w+.03,G.base); return `<path d="M${a}L${b}" stroke="#7b6e64"/>`; }).join("");
+  const f=i-1, z=G.z0(i), fh=G.fh, on=h.lv>=2||f<h.lv; let g=isoBox(o,x,x,w,w,z,fh,col); const lit=on?"#ffe066":"#e8f4ff", dim=on?"#f3cf4a":"#cfe3f5";
+  for(const u of (i===1?[.08,.36]:[.1,.42,.74])){ const p=q=>scP(x+q[0]*w,x+w,z+fh*q[1]); g+=isoPoly([p([u,.28]),p([u+.17,.28]),p([u+.17,.76]),p([u,.76])],lit,"#555"); }
+  for(const u of [.14,.56]){ const p=q=>scP(x+w,x+q[0]*w,z+fh*q[1]); g+=isoPoly([p([u,.28]),p([u+.24,.28]),p([u+.24,.76]),p([u,.76])],dim,"#555"); }
+  if(i===1){ const p=q=>scP(x+q[0]*w,x+w,z+fh*q[1]); g+=isoPoly([p([.68,0]),p([.88,0]),p([.88,.8]),p([.68,.8])],"#6b4226"); }
+  return g; }
+
+/* ---------- plan: who does what, when ---------- */
+function scPlan(B0,B1){ const ev=[]; for(let b=B0;b<B1;b++){ const s=stageOf(b); if(s) ev.push(s); } const N=ev.length; if(!N) return null;
+  const T={truckIn:[0,2.3],tip:[2.4,3.3],pour:[2.7,3.7],untip:[4.0,4.7],truckOut:[4.3,7.0]};
+  const L=Math.max(1,Math.min(6,Math.ceil(N/3))), d=N<=8?.62:Math.max(.34,5.4/N); const loads=[]; let i0=0;
+  const PICK=.4, WALK=1.35, PUT=.3, BACK=1.05; let p=3.6, liftFree=0, mFree=0; const free=[0,0];
+  for(let l=0;l<L;l++){ const n=Math.floor((N-i0)/(L-l)), c=l%2; p=Math.max(p,free[c]); const arr=p+PICK+WALK, up=Math.max(arr+PUT,liftFree), upEnd=up+.8, take=Math.max(upEnd,mFree); let t=take+.4; const lay=[];
+    for(let k=0;k<n;k++){ const e=ev[i0+k]; lay.push({e,t0:t,t1:t+d}); t+=d; if(e.slot===e.slots-1) t+=1.15; }
+    loads.push({n,c,p,walk:p+PICK,arr,up,upEnd,take,lay}); free[c]=arr+PUT+BACK; liftFree=take+.4+.6; mFree=t; i0+=n; p=Math.max(p+1.5,liftFree-WALK-PICK-PUT); }
+  const lays=loads.flatMap(l=>l.lay); return {T,loads,lays,N,PICK,WALK,PUT,BACK,cheer:mFree+.1,end:Math.max(mFree+2.6,7.2)}; }
+
+/* ---------- the picture ---------- */
+bigHouseSVG=function(id,B0,B1){ const h1=houseOf(id,{[id]:B1}); const d=districtOf(id); const col=d&&d.col?d.col:"#f7a1c4"; const LAST=FLOOR_AT[FLOOR_AT.length-1];
+  const sid="bs"+(++sceneNo), key=id+"|"+B0+"|"+B1; const plan=B1>B0?scPlan(B0,B1):null; const s0=stageOf(B0)||{i:FLOOR_AT.length,slot:0}, s1=stageOf(B1)||{i:FLOOR_AT.length,slot:0}; const G=scGeom(s1.i); const o=SC_O;
+  const done=B1>=LAST, zTop=done?G.z0(FLOOR_AT.length):G.z0(s1.i)+G.h(s1.i); const yTop=Math.min(-120,-zTop-(done?70:62)), VX=-275, VW=505, VB=232; const out=[];
+  // sky, far-away town, grass, plot, road
+  out.push(`<defs><linearGradient id="${sid}sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a9dcff"/><stop offset="1" stop-color="#eef9ff"/></linearGradient></defs><rect x="${VX}" y="${yTop}" width="${VW}" height="${VB-yTop}" fill="url(#${sid}sky)"/>`);
+  out.push(`<g fill="#fff" opacity=".9"><ellipse cx="-190" cy="${yTop+38}" rx="30" ry="10"/><ellipse cx="-172" cy="${yTop+31}" rx="19" ry="10"/><ellipse cx="140" cy="${yTop+60}" rx="28" ry="9"/><ellipse cx="156" cy="${yTop+53}" rx="16" ry="9"/></g>`);
+  out.push(`<g opacity=".55">${[[-262,46,34],[-226,30,28],[-192,54,30],[100,40,30],[136,58,32],[174,34,34],[208,48,26]].map((b,i)=>`<rect x="${b[0]}" y="${-20-b[1]}" width="${b[2]}" height="${b[1]+30}" fill="${["#b8c9e0","#c9bfe2","#bcd9d6"][i%3]}"/>${[0,1].map(k=>`<rect x="${b[0]+6+k*12}" y="${-12-b[1]}" width="6" height="7" fill="#fff"/>`).join("")}`).join("")}</g>`);
+  out.push(`<path d="M${VX} -12Q-150 -34 -20 -22T${VX+VW} -16V${VB}H${VX}z" fill="#8fd07c"/>`+isoTile(o,-.35,-.3,2.35,2.25,"#dcc79c","#c4ab78")+isoTile(o,-3,1.95,8,.06,"#e9e4d8")+isoTile(o,-3,2.0,8,1.4,"#7f8590")+[-1.2,-.6,0,.6,1.2,1.8,2.4].map(x=>isoTile(o,x,2.52,.3,.05,"#fff")).join("")+isoTile(o,1.95,1.3,3.5,.62,"#dcc79c"));
+  const tree=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})"><ellipse rx="14" ry="4.5" fill="rgba(0,0,0,.15)"/><rect x="-3" y="-18" width="6" height="18" fill="#8a5a34"/><circle cy="-30" r="15" fill="#4fae5a"/><circle cx="-9" cy="-22" r="10" fill="#5fbf69"/><circle cx="9" cy="-23" r="10" fill="#469f51"/></g>`; out.push(tree(-238,24,1)+tree(-205,8,.75)+tree(196,14,1)+tree(222,40,1.1));
+  // the lift: mast behind, platform in front
+  const mz=zTop+34, m1=scP(-.14,.86), m2=scP(-.02,.86); let mast=""; for(let z=0;z<mz-14;z+=16) mast+=`M${m1[0]} ${m1[1]-z}L${m2[0]} ${m2[1]-z-16}M${m2[0]} ${m2[1]-z}L${m1[0]} ${m1[1]-z-16}`;
+  if(!done||plan) out.push(`<g class="lift"><path d="${mast}" stroke="#e0a800" stroke-width="1.6"/><path d="M${m1[0]} ${m1[1]}v${-mz}M${m2[0]} ${m2[1]}v${-mz}M${m1[0]-3} ${m1[1]-mz}L${m2[0]+3} ${m2[1]-mz}" stroke="#c98f00" stroke-width="3.4" stroke-linecap="round"/></g>`);
+  // the house: a group per stage, back to front = bottom to top
+  out.push(isoTile(o,.02,.02,.96,.96,"#c9b184","#b29c76"));
+  const last=done?FLOOR_AT.length-1:s1.i; for(let i=0;i<=last;i++){ const from=i?FLOOR_AT[i-1]:0, slots=FLOOR_AT[i]-from; const act=i>=s0.i&&i<=s1.i&&!(done&&i>s1.i); let s=`<g class="stage" data-i="${i}">`;
+    if(act){ const e=G.x+G.w, z=G.z0(i), zz=z+G.h(i); const gp=(a)=>a.map(p=>scP(...p)); s+=`<g class="wall"><g class="mslot"></g>`;
+      s+=`<g class="ghost">${isoPoly(gp([[G.x,e,z],[e,e,z],[e,e,zz],[G.x,e,zz]]),"rgba(255,255,255,.28)","#7d8894",'stroke-dasharray="4 4"')}${isoPoly(gp([[e,G.x,z],[e,e,z],[e,e,zz],[e,G.x,zz]]),"rgba(255,255,255,.18)","#7d8894",'stroke-dasharray="4 4"')}</g>`;
+      const bs=[]; for(let k=0;k<slots;k++){ const b=slotBox(G,i,slots,k); const had=from+k<B0; if(from+k>=B1) continue; bs.push({b,k,s:isoBox(o,b.gx,b.gy,b.w,b.d,b.z,b.h,had?"#dd8259":"#ff8a1f",`class="bk${had?"":" nw"}" data-b="${from+k}"`)}); }
+      bs.sort((a,c)=>a.b.r-c.b.r||(a.b.left-c.b.left)||(a.b.gx+a.b.gy)-(c.b.gx+c.b.gy)); s+=bs.map(x=>x.s).join("")+`</g>`; }
+    if(i<s1.i||done) s+=`<g class="floor">${scFloor(G,h1,i,col)}</g>`; out.push(s+`</g>`); }
+  if(done) out.push(`<g class="roof">${isoRoof(o,G.x-.05,G.x-.05,G.w+.1,G.w+.1,zTop,G.fh*1.1,"#d9534f")}</g>`);
+  if(h1.lv>=3){ const p=scP(.5,.5,zTop+(done?G.fh*1.3:16)); out.push(`<text x="${p[0]}" y="${p[1]}" text-anchor="middle" font-size="30">⭐</text>`); }
+  // site board: which house, and the count going up
+  const bp=scP(-.62,1.42), txt=done?"🏆":`🧱 ${s1.slot}/${s1.slots}`; out.push(`<g transform="${scT(bp)}"><path d="M-22 0v-30M22 0v-30" stroke="#8a5a34" stroke-width="4"/><rect x="-37" y="-74" width="74" height="50" rx="7" fill="#fff" stroke="#8a5a34" stroke-width="3"/><text y="-52" text-anchor="middle" font-size="18">${SKILL[id].emo}</text><text class="count" y="-32" text-anchor="middle" font-size="15" font-weight="800" fill="#2b2340">${txt}</text></g>`);
+  if(plan){ const W=(n,x)=>scWorker(sid+n,x), hp=scP(.72,1.55), mx=scP(1.5,.12), st=scP(1.42,.72);
+    // cement mixer, and a stone to chisel
+    out.push(`<g transform="${scT(mx)}"><ellipse rx="22" ry="6" fill="rgba(0,0,0,.16)"/><path d="M-13 0L-3 -20M13 0L3 -20" stroke="#3d4350" stroke-width="4" stroke-linecap="round"/><g transform="rotate(-24 0 -26)"><path d="M-13 -14Q-19 -26 -11 -40H11Q19 -26 13 -14z" fill="#f08a24" stroke="#a7540b" stroke-width="1.5"/><g class="drum"></g><ellipse cy="-40" rx="11" ry="4" fill="#5b4a3a" stroke="#a7540b"/></g></g>`);
+    out.push(`<g transform="${scT(st)}"><path d="M4 0l2 -13 13 -4 11 5 1 12 -13 5z" fill="#b9bec7" stroke="#777f8c"/><path d="M6 -13l12 4 12 -4M18 -9v14" fill="none" stroke="#8b93a0"/><g class="sparks"></g></g>`);
+    out.push(W("s",{vest:"#2a9d8f",hat:"#ffffff",skin:"#8d5a3b",tool:`<path d="M7 -18L15 -23" stroke="#8a5a34" stroke-width="2.6"/><rect x="13" y="-28" width="6" height="9" rx="1.5" fill="#59616e" transform="rotate(-30 16 -23)"/>`}));
+    out.push(`<g class="heap" transform="${scT(hp)}"></g><g class="plat"></g>`);
+    out.push(W("a",{vest:"#ff6b2c",hat:"#ffd400",skin:"#f2c299"})+W("b",{vest:"#c5d92d",hat:"#3a86ff",skin:"#c98d62",hair:"#3a2417"}));
+    out.push(`<g class="truck">${scTruckBody().join(`<g class="bed"></g>`)}</g><g class="dust"></g>`);
+    out.push(`<g class="mhome" style="display:none">${W("m",{vest:"#ef476f",hat:"#ffd400",skin:"#e0a878",tool:`<path d="M7 -18L13 -20l6 -1 -4 5z" fill="#cfd5dd" stroke="#59616e" stroke-width=".8"/>`})}</g><g class="fx"></g>`); }
+  const svg=`<svg viewBox="${VX} ${yTop.toFixed(0)} ${VW} ${(VB-yTop).toFixed(0)}" role="img" aria-label="house being built">${out.join("")}</svg>`;
+  if(plan){ BSCENES[sid]={sid,key,plan,G,s0,s1,B0,B1,done}; setTimeout(()=>sceneMount(sid),0); }
+  return `<div class="bscene" id="${sid}">${svg}${plan?`<button class="replay" hidden onclick="sceneReplay('${sid}')">🔁 Watch again</button>`:""}</div>`; };
+
+/* ---------- draw one moment ---------- */
+const SC_HEAP=[.72,1.55], SC_LIFT=[-.08,.9], SC_PICK=[.6,1.62], SC_DROP=[.02,1.16];
+function sceneSeek(S0,t){ const {plan:P,G,B0,B1}=S0, T=P.T, E=S0.el; const fin=t>=P.cheer;
+  // truck: backs in from the right, tips, drives off
+  const inK=1-Math.pow(1-clamp01(t/T.truckIn[1]),2), outK=Math.pow(clamp01((t-T.truckOut[0])/(T.truckOut[1]-T.truckOut[0])),2); const tx=1.02+(1-inK)*3+outK*3.6; const moving=(t<T.truckIn[1])||(outK>0&&outK<1);
+  const tp=scP(tx,1.36,0); E.truck.style.display=outK>=1?"none":""; E.truck.setAttribute("transform",`translate(${tp[0].toFixed(1)} ${(tp[1]+(moving?Math.sin(t*34)*.8:0)).toFixed(1)})`);
+  const tilt=ease((t-T.tip[0])/(T.tip[1]-T.tip[0]))-ease((t-T.untip[0])/(T.untip[1]-T.untip[0])); const pour=ease((t-T.pour[0])/(T.pour[1]-T.pour[0])); const bk=tilt.toFixed(2)+"|"+pour.toFixed(2); if(bk!==S0.bk){ E.bed.innerHTML=scBed(tilt*.82,1-pour); S0.bk=bk; }
+  // the heap of sand and bricks goes up with the tip and down with every load
+  let left=P.N; for(const l of P.loads) if(t>=l.walk) left-=l.n; const show=Math.min(9,left), hk=pour.toFixed(2)+"|"+left; if(hk!==S0.hk){ const f=pour*(.55+.45*left/P.N), w=46*Math.sqrt(f), hh=27*f;
+    E.heap.innerHTML=f>.01?`<ellipse rx="${w*1.04}" ry="${w*.4}" fill="rgba(0,0,0,.14)"/><path d="M${-w} 2Q${-w*.45} ${-hh*.8} ${-w*.1} ${-hh}Q${w*.4} ${-hh*.9} ${w} 2Q0 ${w*.48} ${-w} 2z" fill="#eccb84" stroke="#c49e55"/><path d="M${-w*.1} ${-hh}Q${w*.4} ${-hh*.9} ${w} 2Q${w*.4} ${w*.2} ${w*.1} ${w*.2}z" fill="#d9b468"/>`+Array.from({length:Math.round(show*pour)},(_,i)=>{ const x=[-22,-6,12,-14,4,20,-4,-28,24][i], y=[2,7,3,-6,-3,-3,-13,8,8][i]; return `<rect x="${x-7}" y="${y-4}" width="14" height="6.4" rx="1" fill="#ff7a00" stroke="#8a3d00" stroke-width=".9" transform="rotate(${[-8,6,14,10,-12,-6,4,18,-16][i]} ${x} ${y})"/>`; }).join(""):""; S0.hk=hk; }
+  // dust while tipping, behind the wheels, and sand sliding out
+  let ds=""; const pt=t-T.pour[0]; if(pt>0&&pt<1.5){ const hp=scP(...SC_HEAP); for(let i=0;i<9;i++){ const a=clamp01((pt-i*.05)/1.1); if(a>0&&a<1) ds+=`<circle cx="${(hp[0]+(i-4)*13*(.5+a)).toFixed(1)}" cy="${(hp[1]-6-a*24-(i%3)*6).toFixed(1)}" r="${(4+a*9).toFixed(1)}" fill="#e7d3a4" opacity="${((1-a)*.7).toFixed(2)}"/>`; }
+    if(pt<1) for(let i=0;i<12;i++){ const a=((pt*2.4+i/12)%1); const s=scP(1.0,1.45+(i%4)*.07,16); ds+=`<circle cx="${mix(s[0],hp[0]+(i%5-2)*7,a).toFixed(1)}" cy="${(mix(s[1],hp[1]-8,a)-Math.sin(a*3.14)*5).toFixed(1)}" r="2.6" fill="${i%3?"#eccb84":"#ff7a00"}"/>`; } }
+  if(moving&&t>.2) for(let i=0;i<4;i++){ const a=(t*1.8+i/4)%1; ds+=`<circle cx="${(tp[0]+(t<3?70:-34)-i*5).toFixed(1)}" cy="${(tp[1]+(t<3?78:14)-a*14).toFixed(1)}" r="${(3+a*6).toFixed(1)}" fill="#e7d3a4" opacity="${((1-a)*.5).toFixed(2)}"/>`; }
+  if(ds!==S0.ds){ E.dust.innerHTML=ds; S0.ds=ds; }
+  // carriers: heap -> lift -> heap
+  const hop=fin?Math.abs(Math.sin((t-P.cheer)*7))*7*clamp01((P.end-t)/.5):0;
+  for(const c of [0,1]){ const w=c?E.b:E.a, home=c?[.42,1.72]:SC_PICK, mine=P.loads.filter(l=>l.c===c); let pose={p:home,dir:1};
+    if(t<3.4) pose={p:mixP([-.75+c*-.25,1.75],home,ease((t-1.4)/1.8)),dir:1,walk:t>1.4&&t<3.2?t*11:null};
+    for(const l of mine){ if(t<l.p) break; const w0=l.walk,a=l.arr,b=a+P.PUT,e=b+P.BACK;
+      if(t<w0){ const k=(t-l.p)/P.PICK; pose={p:home,dir:1,lean:Math.sin(k*3.14)*42,arm:-30,arm2:-30}; }
+      else if(t<a) pose={p:mixP(home,SC_DROP,(t-w0)/P.WALK),dir:-1,walk:(t-w0)*11,load:Math.min(4,l.n)};
+      else if(t<b) pose={p:SC_DROP,dir:1,arm:-60,arm2:-60};
+      else if(t<e) pose={p:mixP(SC_DROP,home,(t-b)/P.BACK),dir:1,walk:(t-b)*12};
+      else pose={p:home,dir:1}; }
+    if(fin) pose=Object.assign(pose,{hop,arm:-100+Math.sin(t*9)*12,arm2:-203-Math.sin(t*9)*12,walk:null,load:0}); scPose(w,pose); }
+  // the chiseller (hammer up, tap, sparks)
+  const hit=(t*1.7)%1, busy=t>.4&&!fin; scPose(E.s,{p:[1.36,.78],dir:1,arm:fin?-100+Math.sin(t*9)*12:busy?-20-70*(hit<.7?ease(hit/.7):1-(hit-.7)/.3):-10,arm2:fin?-203-Math.sin(t*9)*12:-25,lean:fin?0:8,hop}); const sp=busy&&hit>.93?1:0; if(sp!==S0.sp){ E.sparks.innerHTML=sp?`<path d="M14 -18l-4 -7M19 -19l1 -8M24 -17l6 -5" stroke="#ffb000" stroke-width="2" stroke-linecap="round"/>`:""; S0.sp=sp; }
+  const dr=Math.floor(t*10)%4; if(dr!==S0.dr){ E.drum.innerHTML=[0,1,2].map(i=>{ const x=-15+((i*10+dr*2.5)%30); return `<path d="M${x} -16Q${x*1.25} -27 ${x*.8} -38" stroke="#ffd08a" stroke-width="2.4" fill="none"/>`; }).join(""); S0.dr=dr; }
+  // bricks in the wall, and where the bricklayer is
+  let laid=0, cur=null; for(const y of P.lays){ if(t>=y.t1-.16) laid++; if(!cur&&t<y.t1) cur=y; } const B=B0+laid, now=stageOf(B)||{i:S0.done?FLOOR_AT.length:0,slot:0,slots:0};
+  // a full stage stays brick for a moment, then the painted floor pops up
+  let popI=-1, popK=1; for(const y of P.lays) if(y.e.slot===y.e.slots-1&&t>=y.t1){ popI=y.e.i; popK=clamp01((t-y.t1-.1)/.6); }
+  let stg=now.i; if(popI>=0&&popK<=0) stg=popI; const lastLay=P.lays.filter(y=>t>=y.t1-.16).slice(-1)[0]; if(lastLay&&lastLay.e.slot===lastLay.e.slots-1&&t<lastLay.t1+.1) stg=lastLay.e.i;
+  if(B!==S0.B||stg!==S0.stg){ E.nw.forEach(b=>{ b.style.display=+b.dataset.b<B?"":"none"; }); E.stages.forEach(s=>{ const i=+s.el.dataset.i; s.el.style.display=i<=stg?"":"none"; if(s.floor) s.floor.style.display=i<stg||!s.wall?"":"none"; if(s.wall) s.wall.style.display=i>=stg?"":"none"; }); if(E.roof) E.roof.style.display=stg>=FLOOR_AT.length?"":"none";
+    const shown=stg!==now.i?{slot:lastLay.e.slots,slots:lastLay.e.slots}:now; E.count.textContent=stg>=FLOOR_AT.length?"🏆":`🧱 ${shown.slot}/${shown.slots}`;
+    const host=E.stages.find(s=>+s.el.dataset.i===stg); if(host&&host.slot){ host.slot.appendChild(E.m.el); } else E.fx.parentNode.insertBefore(E.m.el,E.fx); S0.B=B; S0.stg=stg; }
+  E.stages.forEach(s=>{ if(!s.floor) return; const i=+s.el.dataset.i; if(i===popI&&popK<1&&stg>i){ const a=scP(.5,.9,G.z0(i)); const k=popK<.6?mix(.86,1.09,ease(popK/.6)):mix(1.09,1,ease((popK-.6)/.4)); s.floor.setAttribute("transform",`translate(${a[0]} ${a[1]}) scale(${k.toFixed(3)}) translate(${-a[0]} ${-a[1]})`); s.pop=1; } else if(s.pop){ s.floor.removeAttribute("transform"); s.pop=0; } });
+  const rowsH=e=>G.h(e.i)/Math.ceil(e.slots/(SC_ROW[e.slots]||5)); const standZ=e=>G.z0(e.i)+Math.max(0,Math.floor(e.slot/(SC_ROW[e.slots]||5))*rowsH(e)-5);
+  const post=[.2,.6]; let mp={p:[...post,G.z0(S0.s0.i>=FLOOR_AT.length?0:S0.s0.i)+Math.max(0,Math.floor(S0.s0.slot/(SC_ROW[S0.s0.slots]||5))*(S0.s0.slots?rowsH(S0.s0):0)-5)],dir:-1}; let prev=mp.p, carry=0;
+  for(const l of P.loads){ const z=standZ(l.lay[0].e); const at=[...post,z]; if(t<l.take-.35) break; if(t<l.take){ mp={p:mixP(prev,at,clamp01((t-l.take+.35)/.35)),dir:-1,walk:t*13}; break; } if(t<l.take+.4){ mp={p:at,dir:-1,arm:-70,arm2:-70,lean:12}; prev=at; break; } prev=at; carry=l.n; let stop=false;
+    for(const y of l.lay){ const b=slotBox(G,y.e.i,y.e.slots,y.e.slot), to=[b.cx,b.cy,standZ(y.e)], dur=y.t1-y.t0; if(t<y.t0){ mp={p:mixP(prev,to,.0),dir:1,load:Math.min(4,carry),hop:popK<1?Math.abs(Math.sin(t*9))*5:0}; mp.p=[prev[0],prev[1],mix(prev[2],to[2],ease((t-(y.t0-.6))/.6))]; stop=true; break; }
+      if(t<y.t1){ const k=(t-y.t0)/dur, dir=scP(...to)[0]>=scP(...prev)[0]?1:-1; if(k<.5) mp={p:mixP(prev,to,ease(k/.5)),dir,walk:t*15,load:Math.min(4,carry)}; else mp={p:to,dir:b.left?-1:1,lean:14,arm:-30-55*Math.abs(Math.sin((k-.5)*2*6.28)),arm2:-20}; stop=true; break; }
+      prev=to; carry--; }
+    if(stop) break; mp={p:prev,dir:1}; }
+  if(fin||t>=P.lays[P.N-1].t1){ const z=S0.s1.slots?G.z0(S0.s1.i)+Math.max(0,Math.floor(S0.s1.slot/(SC_ROW[S0.s1.slots]||5))*rowsH(S0.s1)-5):G.z0(FLOOR_AT.length); const k=ease((t-P.lays[P.N-1].t1)/.7); mp={p:[mix(prev[0],.55,k),mix(prev[1],.55,k),stg>P.lays[P.N-1].e.i||S0.s1.slot?mix(prev[2],z,k):prev[2]],dir:1,arm:fin?-100+Math.sin(t*9)*12:null,arm2:fin?-203-Math.sin(t*9)*12:null,hop}; }
+  E.m.el.style.display=stg>=FLOOR_AT.length?"none":""; scPose(E.m,mp);
+  { const up=Math.max(0,mp.p[2]-G.z0(Math.min(stg,FLOOR_AT.length))); const pk=stg<FLOOR_AT.length&&popK>=1&&up>2?up.toFixed(0):""; if(pk!==S0.pk){ E.plank.innerHTML=pk?`<path d="M-13 1v${pk}M13 1v${pk}" stroke="#a87844" stroke-width="3"/><rect x="-18" y="-1.5" width="36" height="4" rx="1.5" fill="#d9a866" stroke="#8a5a34" stroke-width=".8"/>`:""; S0.pk=pk; } } // the plank he stands on
+  // the lift platform with its bricks
+  let lz=0, ln=0; for(const l of P.loads){ if(t<l.arr) break; const top=standZ(l.lay[0].e)+4; if(t<l.up){ lz=0; ln=t>=l.arr+P.PUT*.5?l.n:0; } else if(t<l.take+.2){ lz=top*ease((t-l.up)/.8); ln=l.n; } else { ln=0; lz=top*(1-ease((t-l.take-.4)/.6)); } }
+  const lk=lz.toFixed(1)+"|"+ln; if(lk!==S0.lk){ const p=scP(...SC_LIFT,lz); E.plat.innerHTML=isoBox(SC_O,-.17,.86,.2,.16,lz,4,"#8d99a8")+scBricks(Math.min(4,ln),p[0],p[1]-3); S0.lk=lk; }
+  // +1 above each new brick, stars when a floor is finished, confetti at the end
+  let fx=""; for(const y of P.lays){ const a=(t-(y.t1-.16))/.9; if(a>0&&a<1){ const b=slotBox(G,y.e.i,y.e.slots,y.e.slot), p=scP(b.tx,b.ty,b.z+b.h); fx+=`<text x="${(p[0]+(b.left?-8:8)).toFixed(1)}" y="${(p[1]-6-a*26).toFixed(1)}" text-anchor="middle" font-size="20" font-weight="800" fill="#c43d00" stroke="#fff" stroke-width="4" paint-order="stroke" opacity="${Math.min(1,(1-a)*2).toFixed(2)}">+1</text>`; if(a<.4) fx+=[-1,0,1].map(i=>`<circle cx="${(p[0]+i*(8+a*22)).toFixed(1)}" cy="${(p[1]+4-a*12).toFixed(1)}" r="${(2+a*7).toFixed(1)}" fill="#f3e3c0" opacity="${(.9-a*2.2).toFixed(2)}"/>`).join(""); } }
+  const burst=(a,z,n)=>{ if(a<=0||a>=1) return; const c=scP(.5,.5,z); for(let i=0;i<n;i++){ const g=i*2.399, r=(36+(i*37%70))*(1-Math.pow(1-a,2)); fx+=`<rect x="${(c[0]+Math.cos(g)*r*1.5).toFixed(1)}" y="${(c[1]+Math.sin(g)*r-22+a*a*70).toFixed(1)}" width="7" height="5" rx="1" fill="${["#ef476f","#ffd166","#06d6a0","#3a86ff","#ff8a1f"][i%5]}" opacity="${Math.min(1,(1-a)*2).toFixed(2)}" transform="rotate(${(i*47+a*360).toFixed(0)} ${(c[0]+Math.cos(g)*r*1.5).toFixed(1)} ${(c[1]+Math.sin(g)*r-22+a*a*70).toFixed(1)})"/>`; } };
+  for(const y of P.lays) if(y.e.slot===y.e.slots-1) burst((t-y.t1-.1)/1.3,G.z0(y.e.i)+G.h(y.e.i),26); burst((t-P.cheer)/2.2,G.z0(Math.min(S0.s1.i,FLOOR_AT.length))+30,18);
+  if(fx!==S0.fx){ E.fx.innerHTML=fx; S0.fx=fx; } }
+
+/* ---------- play, replay ---------- */
+function sceneMount(sid){ const S0=BSCENES[sid], box=document.getElementById(sid); for(const k in BSCENES) if(k!==sid&&!document.getElementById(k)) delete BSCENES[k]; if(!S0) return; if(!box){ delete BSCENES[sid]; return; }
+  const q=s=>box.querySelector(s), W=n=>scParts(document.getElementById(sid+n)); S0.box=box; S0.btn=q(".replay");
+  S0.el={truck:q(".truck"),bed:q(".bed"),heap:q(".heap"),dust:q(".dust"),plat:q(".plat"),fx:q(".fx"),count:q(".count"),sparks:q(".sparks"),drum:q(".drum"),roof:q(".roof"),nw:[...box.querySelectorAll(".bk.nw")],a:W("a"),b:W("b"),s:W("s"),m:W("m"),plank:document.querySelector("#"+sid+"m .plank"),
+    stages:[...box.querySelectorAll(".stage")].map(el=>({el,wall:el.querySelector(".wall"),floor:el.querySelector(".floor"),slot:el.querySelector(".mslot")}))};
+  const still=matchMedia("(prefers-reduced-motion: reduce)").matches; S0.t=still?S0.plan.end:(SCENE_CLOCK[S0.key]||0); sceneSeek(S0,S0.t); if(S0.t>=S0.plan.end){ S0.btn.hidden=still; return; }
+  // wait until the child can see it
+  if(typeof IntersectionObserver==="function"){ S0.vis=false; const io=new IntersectionObserver(es=>{ const v=es[es.length-1]; S0.vis=v.isIntersecting&&v.intersectionRatio>=.45; },{threshold:[0,.45,.9]}); io.observe(box); S0.io=io; } else S0.vis=true;
+  sceneRun(S0); }
+function sceneRun(S0){ if(S0.on) return; S0.on=true; let last=0; const step=now=>{ if(!document.body.contains(S0.box)){ S0.on=false; if(S0.io) S0.io.disconnect(); delete BSCENES[S0.sid]; return; }
+    const dt=last?Math.min(.06,(now-last)/1000):0; last=now; if(S0.vis!==false&&dt){ S0.t+=dt; SCENE_CLOCK[S0.key]=S0.t; sceneSeek(S0,Math.min(S0.t,S0.plan.end)); }
+    if(S0.t>=S0.plan.end){ S0.on=false; S0.btn.hidden=false; return; } requestAnimationFrame(step); }; requestAnimationFrame(step); }
+function sceneReplay(sid){ const S0=BSCENES[sid]; if(!S0||S0.on) return; S0.t=0; S0.btn.hidden=true; sceneRun(S0); }
+
+Object.assign(VI,{"🔁 Watch again":"🔁 Xem lại"});
 </script>
 <script>
 "use strict";
