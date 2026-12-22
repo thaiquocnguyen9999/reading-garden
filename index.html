@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Magnolia">
 <meta name="theme-color" content="#fbf6f1">
-<title>Magnolia Learning World V1.24</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2b2340">
+<title>Magnolia Learning World V1.25</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2b2340">
 <!--
   MAGNOLIA LEARNING DECK V1.1  —  single-file, offline-first prototype.
   No external libraries, fonts, CDNs or APIs. Everything below is HTML, CSS and plain JavaScript.
@@ -221,7 +221,7 @@ details>summary{cursor:pointer;font-weight:700}
    No real names, schools or personal details. Dated history is generated relative to
    the day the app is first opened, so the sample always looks "current".
    ===================================================================================== */
-const APP_VERSION = "1.24";
+const APP_VERSION = "1.25";
 const VERIFIED_ON = "2026-12-18"; // date the web sources marked "verified" were checked while building V1.0
 
 const SOURCES = {
@@ -7801,6 +7801,206 @@ const _amenSVG124=amenSVG; amenSVG=function(o,gx,gy,a,fh){ if(o.tw<100) return _
 
 Object.assign(VI,{"⬆️ Make it bigger!":"⬆️ Xây to hơn nữa!","⬆️ Build it higher!":"⬆️ Xây cao hơn nữa!","🧱 Keep building!":"🧱 Xây tiếp!","🗺️ Choose what to build next":"🗺️ Chọn nơi khác để xây","🗺️ What do you want to build?":"🗺️ Con muốn xây gì?","🏠 Houses":"🏠 Các ngôi nhà","⬆️ Make it bigger! (6 questions)":"⬆️ Xây to hơn nữa! (6 câu)","Or choose one activity:":"Hoặc chọn một bài:","It is bigger now!":"Giờ nơi này to hơn rồi!","🏆 This place is finished!":"🏆 Nơi này đã xây xong!"});
 VI_RX.push([/^(\S+) Watch the (.*) grow \(\+(\d+)\)$/,"$1 Xem $2 lớn lên (+$3)"],[/^The (.*) is open!$/,"$1 đã mở cửa!"]);
+</script>
+<script>
+/* =====================================================================================
+   V1.25 — TREES THAT REALLY GROW (the parent's ask: the Garden should be as exciting as the City)
+   Every tree now counts drops of water, the way a house counts bricks, so each bit of reading shows:
+     a finished book 6 · a reading session 2 · a journal entry 2 (+1 for an idea or special thought)
+     a watering can 3 (one can for every finished practice; the child chooses which tree gets it)
+   Eight kinds of tree, eight steps from sprout to giant, and a present at each step (nest, swing,
+   tree house, lights, slide, star). When a tree has new drops the child watches it happen: the
+   gardeners water it, the roots drink, the tree shoots up beside a measuring post.
+   Reading drops are worked out from the reading records, so old books already count. Only the cans
+   are stored: S.garden={cans, w:{bed:drops poured}, seen:{bed:drops already watched}, last}.
+   ===================================================================================== */
+(function(){ const st=document.createElement("style"); st.textContent=`
+.gscene{position:relative;max-width:640px;margin:0 auto}
+.gscene svg{display:block;width:100%;max-height:70vh;border-radius:16px}
+.gscene .replay{position:absolute;right:8px;top:8px;min-height:44px;padding:6px 14px;border-radius:22px;border:2px solid #2b2340;background:#fff;color:#2b2340;font-weight:800;font-size:1rem;cursor:pointer}
+.gscene .replay[hidden]{display:none}
+.canbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;border-radius:18px;padding:10px 14px;margin:0 0 12px;background:#dff3ff;color:#17324d;font-weight:700}
+.canbar .n{font-size:1.5rem}
+.treestill svg{width:100%;max-height:44vh;border-radius:14px;display:block}
+`; document.head.appendChild(st); })();
+
+/* ---------- drops, steps and heights ---------- */
+const TREE_STEPS=[ // drops needed, height in the picture, height in metres, name of the step, what arrives
+  {d:0,  h:0,  m:0,  name:"a seed",          gift:"", ic:"🌰", say:""},
+  {d:1,  h:18, m:.1, name:"a sprout",        gift:"a sprout", ic:"🌱", say:"A sprout came out of the ground!"},
+  {d:5,  h:44, m:.6, name:"a little plant",  gift:"a ladybird", ic:"🐞", say:"A ladybird moved in!"},
+  {d:12, h:78, m:1.8,name:"a young tree",    gift:"a bird's nest", ic:"🪺", say:"A bird built a nest in your tree!"},
+  {d:22, h:108,m:3.5,name:"a real tree",     gift:"a swing", ic:"🪢", say:"Your tree is strong enough for a swing!"},
+  {d:34, h:136,m:6,  name:"a big tree",      gift:"a tree house", ic:"🛖", say:"Your tree has a tree house!"},
+  {d:48, h:162,m:9,  name:"a tall tree",     gift:"fairy lights", ic:"💡", say:"Fairy lights shine in your tree!"},
+  {d:66, h:188,m:13, name:"a giant tree",    gift:"a slide", ic:"🛝", say:"A slide goes all the way down from the tree house!"},
+  {d:90,h:212,m:18, name:"a champion tree", gift:"a golden star", ic:"⭐", say:"A golden star shines on top of your tree!"}];
+const TREE_KIND={literature:{name:"Cherry tree",shape:"puff",c:["#ffd3e6","#f48fb9","#c75b8b"]}, maths:{name:"Apple tree",shape:"puff",c:["#a5e887","#4caf50","#2f7d3f"],dot:"#e63946"},
+  science:{name:"Pine tree",shape:"pine",c:["#7fd3a0","#2e9e6b","#17694a"]}, economics:{name:"Golden ginkgo",shape:"puff",c:["#fff2a0","#ffcf33","#c99400"]},
+  geography:{name:"Palm tree",shape:"palm",c:["#a7e07a","#4fb04a","#2c7a34"]}, technology:{name:"Maple tree",shape:"puff",c:["#ffc08a","#f4762f","#b24a14"]},
+  personal:{name:"Heart tree",shape:"heart",c:["#ffb3c0","#f0567a","#b52a50"]}, thinking:{name:"Willow tree",shape:"willow",c:["#cdeeb0","#86c95f","#4d8f3a"]}};
+function gardenState(){ const G=S.garden||(S.garden={}); G.cans=G.cans||0; G.w=G.w||{}; return G; }
+function treeStep(d){ let k=0; TREE_STEPS.forEach((s,i)=>{ if(d>=s.d) k=i; }); return k; }
+function treeCurve(d,key){ const k=treeStep(d), a=TREE_STEPS[k], b=TREE_STEPS[k+1]; if(!b){ const e=1-Math.exp(-(d-a.d)/120); return a[key]+(key==="h"?16:10)*e; } return a[key]+(b[key]-a[key])*(d-a.d)/(b.d-a.d); }
+const metres=m=>m<1?Math.round(m*100)+" cm":m.toFixed(1)+" m";
+const treeTall=d=>{ const m=treeCurve(d,"m"); return metres(m); };
+function treeDrops(){ const out={}, cat={}; BEDS.forEach(b=>out[b.id]=0); const add=(bed,n)=>{ if(out[bed]!=null) out[bed]+=n; };
+  (S.books||[]).forEach(b=>{ cat[b.id]=b.cat; if(b.status==="finished"||b.status==="revisit"||b.finished) add(b.cat,6); });
+  (S.readingSessions||[]).forEach(r=>add(cat[r.bookId]||"literature",2));
+  (S.journal||[]).forEach(j=>{ if(cat[j.bookId]) add(cat[j.bookId],2+(j.idea||j.meaningful?1:0)); });
+  const w=(S.garden&&S.garden.w)||{}; for(const k in w) add(k,w[k]); return out; }
+function treeInfo(bid){ const books=S.books.filter(k=>k.cat===bid && (k.status==="finished"||k.status==="reading"||k.status==="revisit")); const ids=new Set(books.map(k=>k.id)); const refl=S.journal.filter(j=>ids.has(j.bookId));
+  return {books,flowers:refl.filter(j=>j.meaningful).length,fruits:refl.filter(j=>j.idea).length,color:BEDS.find(b=>b.id===bid).color}; }
+
+/* ---------- one tree, foot at 0,0. d may be a fraction; pop={i,k}: present i is arriving (k 0..1) ---------- */
+function treeArt(bid,d,info,pop){ const K=TREE_KIND[bid], [hi,mid,dk]=K.c, h=treeCurve(Math.max(0,d),"h"), st=treeStep(d); const n=x=>x.toFixed(1); let s="";
+  if(d<=0) return {svg:`<ellipse cx="0" cy="-3" rx="9" ry="6" fill="#8a5a36" stroke="#5e3b20"/><path d="M-3 -5q3 -3 6 0" stroke="#c9945f" stroke-width="1.6" fill="none"/>`,h:8,R:8,cy:-4};
+  const gift=(i,x,y,svg)=>{ if(st<i) return ""; const k=pop&&pop.i===i?pop.k:1; if(k<=0) return ""; const z=k<.6?ease(k/.6)*1.25:1.25-.25*ease((k-.6)/.4); return `<g transform="translate(${n(x)} ${n(y)}) scale(${z.toFixed(3)})">${svg}</g>`; };
+  if(h<60){ // sprout and little plant: a stalk with pairs of leaves
+    s+=`<path d="M0 0Q${n(h*.08)} ${n(-h*.5)} 0 ${n(-h)}" stroke="#4a9a3f" stroke-width="${n(2.4+h*.05)}" fill="none" stroke-linecap="round"/>`; const pairs=1+Math.floor(h/13);
+    for(let i=0;i<pairs;i++){ const y=-h*(i+1)/pairs, l=(6+h*.2)*(1-.12*(pairs-1-i)*(i?0:1)); for(const q of [-1,1]) s+=`<ellipse cx="${n(q*l*.8)}" cy="${n(y-l*.12)}" rx="${n(l)}" ry="${n(l*.42)}" fill="${i===pairs-1&&h>30?mid:"#62bd55"}" stroke="${i===pairs-1&&h>30?dk:"#2f7d3f"}" transform="rotate(${q*-24} ${n(q*l*.8)} ${n(y-l*.12)})"/>`; }
+    s+=gift(2,h*.22,-h*.5,`<text font-size="13" text-anchor="middle">🐞</text>`); return {svg:s,h,R:h*.35,cy:-h*.7}; }
+  const R=Math.min(62,h*.31), cy=-(h-R*1.02), tw=3+h*.05, bark=bid==="geography"?"#b98a55":"#8a5a36"; const top=K.shape==="palm"?-h+R*.35:cy+R*.3;
+  // roots at the foot, then trunk
+  s+=`<path d="M${n(-tw*1.9)} 2Q${n(-tw*.8)} -3 ${n(-tw*.62)} ${n(top)}L${n(tw*.62)} ${n(top)}Q${n(tw*.8)} -3 ${n(tw*1.9)} 2Q0 ${n(tw*.7)} ${n(-tw*1.9)} 2z" fill="${bark}" stroke="#5e3b20"/><path d="M${n(-tw*.2)} -4L${n(-tw*.1)} ${n(top)}" stroke="#fff" stroke-opacity=".22" stroke-width="${n(tw*.4)}"/>`;
+  if(K.shape==="palm") for(let y=-8;y>top;y-=9) s+=`<path d="M${n(-tw*.7)} ${n(y)}q${n(tw*.7)} 4 ${n(tw*1.4)} 0" stroke="#7d5a30" stroke-width="1.4" fill="none"/>`;
+  const sw=gift(4,-R*.72,0,(()=>{ const t=cy+R*.45, b=-9, L=b-t; return `<g><path d="M${n(R*.72)} ${n(t+3)}L-9 ${n(t)}" stroke="${bark}" stroke-width="5" stroke-linecap="round"/><g>${LIFE_STILL?"":`<animateTransform attributeName="transform" type="rotate" values="-13 0 ${n(t)};13 0 ${n(t)};-13 0 ${n(t)}" keyTimes="0;.5;1" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1" dur="2.6s" repeatCount="indefinite"/>`}<path d="M-6 ${n(t)}V${b}M6 ${n(t)}V${b}" stroke="#c9a36a" stroke-width="1.6"/><rect x="-9" y="${b}" width="18" height="3.6" rx="1.5" fill="#e63946"/>${L>24?`<text y="${b}" font-size="15" text-anchor="middle">🧸</text>`:""}</g></g>`; })());
+  s+=sw;
+  // canopy
+  const ball=(x,y,r)=>`<circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}" fill="${mid}" stroke="${dk}" stroke-width="1.4"/>`, glow=(x,y,r)=>`<ellipse cx="${n(x-r*.25)}" cy="${n(y-r*.3)}" rx="${n(r*.55)}" ry="${n(r*.45)}" fill="${hi}" opacity=".75"/>`;
+  if(K.shape==="puff"){ const P=[[-.55,.18,.6],[.55,.18,.6],[-.3,-.35,.6],[.34,-.36,.58],[0,.1,.74]]; for(const [x,y,r] of P) s+=ball(x*R,cy+y*R,r*R); for(const [x,y,r] of P) s+=glow(x*R,cy+y*R,r*R);
+    if(K.dot) for(let i=0;i<Math.min(9,2+st);i++){ const a=i*2.4+.7, r=R*(.35+.5*((i*31)%10)/10); s+=`<circle cx="${n(Math.cos(a)*r)}" cy="${n(cy+Math.sin(a)*r*.8)}" r="${n(2.2+R*.045)}" fill="${K.dot}" stroke="#8f1d28" stroke-width=".8"/>`; } }
+  else if(K.shape==="pine"){ const L=3+(st>4?1:0), H=h*.86; for(let i=0;i<L;i++){ const y1=-(h-H)-i*H*.7/L, y0=y1-H*(.3+.7/L)*.82, w=R*(1.02-.22*i); s+=`<path d="M0 ${n(Math.max(-h,y0))}L${n(w)} ${n(y1)}Q${n(w*.5)} ${n(y1+7)} 0 ${n(y1+5)}Q${n(-w*.5)} ${n(y1+7)} ${n(-w)} ${n(y1)}z" fill="${mid}" stroke="${dk}" stroke-width="1.4" stroke-linejoin="round"/><path d="M${n(-w*.06)} ${n(Math.max(-h,y0)+6)}L${n(-w*.72)} ${n(y1-1)}L${n(-w*.3)} ${n(y1+2)}z" fill="${hi}" opacity=".6"/>`; } }
+  else if(K.shape==="palm"){ const y=-h+R*.42; for(const [a,l] of [[-178,1],[-2,1],[-150,1.06],[-30,1.06],[-122,1],[-58,1],[-90,.8]]){ const x2=Math.cos(a*.01745)*R*1.15*l, y2=y+Math.sin(a*.01745)*R*.62*l+R*.34, mx=x2*.55, my=Math.min(y,y2)-R*.36; s+=`<path d="M0 ${n(y)}Q${n(mx)} ${n(my)} ${n(x2)} ${n(y2)}Q${n(mx*1.02)} ${n(my+R*.36)} 0 ${n(y)}z" fill="${mid}" stroke="${dk}" stroke-width="1.3"/><path d="M0 ${n(y)}Q${n(mx)} ${n(my+R*.12)} ${n(x2*.92)} ${n(y2-1)}" stroke="${hi}" stroke-width="1.6" fill="none"/>`; } for(const x of [-.13,.13,0]) s+=`<circle cx="${n(x*R)}" cy="${n(y+R*(x?.1:.18))}" r="${n(R*.12)}" fill="#8a5a36" stroke="#5e3b20"/>`; }
+  else if(K.shape==="heart"){ const w=R*1.12, t=cy-R*.95, b=cy+R*1.02; s+=`<path d="M0 ${n(b)}C${n(-w*.5)} ${n(cy+R*.55)} ${n(-w*1.12)} ${n(cy+R*.1)} ${n(-w)} ${n(cy-R*.45)}C${n(-w*.85)} ${n(t-R*.12)} ${n(-w*.2)} ${n(t-R*.1)} 0 ${n(cy-R*.45)}C${n(w*.2)} ${n(t-R*.1)} ${n(w*.85)} ${n(t-R*.12)} ${n(w)} ${n(cy-R*.45)}C${n(w*1.12)} ${n(cy+R*.1)} ${n(w*.5)} ${n(cy+R*.55)} 0 ${n(b)}z" fill="${mid}" stroke="${dk}" stroke-width="1.6"/>`+glow(-w*.42,cy-R*.3,R*.62)+glow(w*.5,cy-R*.34,R*.4); }
+  else { s+=ball(0,cy-R*.15,R*.8)+ball(-R*.5,cy,R*.5)+ball(R*.5,cy,R*.5)+glow(0,cy-R*.2,R*.8); for(let i=0;i<11;i++){ const x=(i-5)/5*R*.98, l=R*(.75+.35*((i*7)%5)/5), y=cy+R*.12-Math.abs(i-5)*-1.2; s+=`<path d="M${n(x)} ${n(y-R*.2)}q${n((i-5)*.9)} ${n(l*.5)} ${n((i%2?1:-1)*2)} ${n(l)}" stroke="${i%2?mid:dk}" stroke-width="${n(3+R*.05)}" stroke-linecap="round" fill="none"/>`; } }
+  // presents
+  const hx=0, hy=cy+R*.55, z=Math.max(.62,R/62);
+  s+=gift(7,hx,hy,`<path d="M${n(12*z)} ${n(8*z)}Q${n(R*.75)} ${n(-hy*.35)} ${n(R*1.12)} ${n(-hy-3)}h${n(12*z)}" stroke="#c98f00" stroke-width="${n(12*z)}" fill="none" stroke-linecap="round"/><path d="M${n(12*z)} ${n(8*z)}Q${n(R*.75)} ${n(-hy*.35)} ${n(R*1.12)} ${n(-hy-3)}h${n(12*z)}" stroke="#ffd21f" stroke-width="${n(8*z)}" fill="none" stroke-linecap="round"/>`);
+  s+=gift(5,hx,hy,`<g transform="scale(${z.toFixed(2)})"><path d="M-13 14V${n(-hy/z)}M-5 14V${n(-hy/z)}${Array.from({length:Math.max(1,Math.floor((-hy/z-16)/8))},(_,i)=>`M-13 ${20+i*8}h8`).join("")}" stroke="#d9a866" stroke-width="2.2"/><path d="M-24 10L4 18 26 9 -2 3z" fill="#d9a866" stroke="#8a5a34"/><path d="M-18 9V-12L3 -6V15z" fill="#e8b878" stroke="#8a5a34"/><path d="M3 15V-6L20 -13V8z" fill="#c98f55" stroke="#8a5a34"/><path d="M-22 -10L-6 -27 9 -22 24 -13 3 -5z" fill="#e4572e" stroke="#9c3414"/><path d="M-6 -27L3 -5 -22 -10z" fill="#ff7b4f" stroke="#9c3414"/><path d="M-13 11V-3l7 2v14z" fill="#6b4226"/><circle cx="11" cy="-1" r="4" fill="#ffe066" stroke="#8a5a34"/></g>`);
+  s+=gift(3,R*.62,cy+R*.62,`<path d="M-15 0Q0 13 15 0z" fill="#a87844" stroke="#6b4226"/><path d="M-13 1l8 5M-3 1l7 6M6 1l5 3" stroke="#6b4226"/><text x="-2" y="1" font-size="15" text-anchor="middle">🐦</text><circle cx="9" cy="-1.5" r="3.6" fill="#cfeeff" stroke="#6aa8c9"/>`);
+  if(st>=6){ const c=["#ffe066","#ff6b6b","#4dabf7","#69db7c","#ff9ff3"]; let L=""; for(const [y,w] of [[-.35,.8],[.2,.98]]){ L+=`<path d="M${n(-w*R)} ${n(y*R)}Q0 ${n((y+.42)*R)} ${n(w*R)} ${n(y*R)}" stroke="#2b2340" stroke-width="1" fill="none"/>`; for(let i=0;i<7;i++){ const u=i/6, x=-w*R+2*w*R*u, yy=y*R+.42*R*2*u*(1-u); L+=`<circle cx="${n(x)}" cy="${n(yy+3)}" r="3.4" fill="${c[i%5]}" stroke="#fff" stroke-width=".8">${LIFE_STILL?"":`<animate attributeName="opacity" values="1;.35;1" dur="${1.2+(i%3)*.4}s" repeatCount="indefinite"/>`}</circle>`; } } s+=gift(6,0,cy,L); }
+  // one leaf per book, flowers and golden fruit from the journal (same meaning as before)
+  if(info){ info.books.slice(0,40).forEach((k,j)=>{ const a=j*2.39996, rr=R*(.35+.55*((j*37)%10)/10), x=Math.cos(a)*rr, y=cy+Math.sin(a)*rr*.72; s+=`<ellipse cx="${n(x)}" cy="${n(y)}" rx="6.5" ry="3.6" fill="${k.status==="reading"?"#e9ffd2":"#1f8a3a"}" stroke="#14532d" stroke-width=".9" transform="rotate(${(j*47)%180} ${n(x)} ${n(y)})"><title>${esc(k.title)}</title></ellipse>`; });
+    for(let f=0;f<Math.min(info.flowers,12);f++){ const a=f*1.9+.6, x=Math.cos(a)*R*.8, y=cy+Math.sin(a)*R*.55-4; s+=[0,1,2,3,4].map(p=>`<ellipse cx="${n(x)}" cy="${n(y-5)}" rx="3.6" ry="5.6" fill="#fff" stroke="${info.color}" stroke-width="1.6" transform="rotate(${p*72} ${n(x)} ${n(y)})"/>`).join("")+`<circle cx="${n(x)}" cy="${n(y)}" r="3" fill="#ffd84d"/>`; }
+    for(let f=0;f<Math.min(info.fruits,10);f++){ const a=f*2.6+1.3; s+=`<circle cx="${n(Math.cos(a)*R*.6)}" cy="${n(cy+Math.sin(a)*R*.45+R*.2)}" r="6.4" fill="#ffd21f" stroke="#fff6b0" stroke-width="1.6"/>`; } }
+  s+=gift(8,0,-h-4,`<path d="M0 -15L4.4 -5 15 -4.4 6.8 2.6 9.4 13 0 7.2 -9.4 13 -6.8 2.6 -15 -4.4 -4.4 -5z" fill="#ffd21f" stroke="#c98f00" stroke-width="1.6"/>`);
+  return {svg:s,h,R,cy}; }
+
+/* ---------- the garden picture: same planters, new trees ---------- */
+gardenSVG=function(){ const tw=110, th=55, GW=9.4, GD=5.6, o={tw,th,ox:40+GD*tw/2,oy:270}, UP=40; const VW=Math.round((GW+GD)*tw/2+80), VH=Math.round(o.oy+(GW+GD)*th/2+50); const out=[]; const ideasAll=S.journal.filter(j=>j.idea).length; const D=treeDrops();
+  out.push(`<defs><linearGradient id="g3sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fd3ff"/><stop offset="1" stop-color="#eaf8ff"/></linearGradient></defs><rect y="${-UP}" width="${VW}" height="${VH+UP}" fill="url(#g3sky)"/>`);
+  out.push(`<g class="sun"><g class="rays">${Array.from({length:12},(_,i)=>`<rect x="${VW-104}" y="22" width="8" height="26" rx="4" fill="#ffc94d" transform="rotate(${i*30} ${VW-100} 95)"/>`).join("")}</g><circle cx="${VW-100}" cy="95" r="44" fill="#ffd84d"/><circle cx="${VW-114}" cy="88" r="5" fill="#5a3b00"/><circle cx="${VW-86}" cy="88" r="5" fill="#5a3b00"/><path d="M${VW-116} 106 Q${VW-100} 120 ${VW-84} 106" stroke="#5a3b00" stroke-width="4" fill="none" stroke-linecap="round"/></g>`);
+  out.push(`<g class="cloud c1"><ellipse cx="160" cy="80" rx="70" ry="26" fill="#fff"/><ellipse cx="205" cy="64" rx="48" ry="26" fill="#fff"/></g><g class="cloud c2"><ellipse cx="560" cy="60" rx="56" ry="20" fill="#fff"/><ellipse cx="595" cy="48" rx="36" ry="18" fill="#fff"/></g>`);
+  if(ideasAll>=3) out.push(`<g opacity=".5">${["#ff6b6b","#ffa94d","#ffe066","#69db7c","#4dabf7","#9775fa"].map((c,i)=>`<path d="M160 330 A360 250 0 0 1 880 330" stroke="${c}" stroke-width="12" fill="none" transform="translate(0 ${i*12})"/>`).join("")}</g>`);
+  out.push(isoBox(o,0,0,GW,GD,-16,16,"#6fbf62"),isoTile(o,0,2.55,GW,.5,"#e8d5b0","#d4bf95")); [2.3,4.65,7.0].forEach(x=>out.push(isoTile(o,x,0,.5,GD,"#e8d5b0","#d4bf95")));
+  const items=[], signs=[]; for(let x=.2;x<GW;x+=.55) items.push({k:x-1, s:isoBox(o,x,-.08,.1,.1,0,24,"#fff6e8")}); for(let y=.2;y<GD;y+=.55) items.push({k:y-1, s:isoBox(o,-.08,y,.1,.1,0,24,"#fff6e8")});
+  { const c=isoP(o,8.6,4.9,0); items.push({k:13.4, s:`<ellipse cx="${c[0]}" cy="${c[1]}" rx="46" ry="20" fill="#7cc8f2" stroke="#4a9fd0" stroke-width="3"/><text x="${c[0]-8}" y="${c[1]+6}" font-size="22">🦆</text>`}); }
+  BEDS.forEach((b,i)=>{ const gx=.25+(i%4)*2.35, gy=.3+Math.floor(i/4)*2.75, w=1.9; const d=D[b.id], T=treeInfo(b.id), c=isoP(o,gx+w/2,gy+w/2,14), k=treeStep(d), nx=TREE_STEPS[k+1]; const A=treeArt(b.id,d,T);
+    let s=`<g class="plant" data-bed="${b.id}" onclick="bedInfo('${b.id}')" role="button" aria-label="${esc(b.name)}: ${TREE_KIND[b.id].name}, ${d?treeTall(d):"a seed"}, ${T.books.length} books" style="cursor:pointer">`;
+    s+=isoBox(o,gx,gy,w,w,0,14,"#a0703f")+isoTile(o,gx+.08,gy+.08,w-.16,w-.16,d?"#5f7f35":"#6e4426",null).replace("<polygon",`<polygon transform="translate(0 -14)"`);
+    s+=`<ellipse cx="${c[0]}" cy="${c[1]}" rx="${(12+A.R*.75).toFixed(1)}" ry="${(5+A.R*.3).toFixed(1)}" fill="rgba(0,0,0,.16)"/><g transform="translate(${c[0]} ${c[1]})"><g class="sway" style="transform-origin:0 0;animation-delay:${-i*.7}s">${A.svg}</g></g></g>`; items.push({k:gx+gy+w,s});
+    const sp=isoP(o,gx+w+.12,gy+w*.5,0), f=nx?(d-TREE_STEPS[k].d)/(nx.d-TREE_STEPS[k].d):1;
+    signs.push(`<g onclick="bedInfo('${b.id}')" style="cursor:pointer" transform="translate(${(sp[0]-46).toFixed(1)} ${(sp[1]-6).toFixed(1)})"><rect x="41" y="16" width="10" height="26" fill="#a7774e"/><rect width="92" height="44" rx="9" fill="#fff8ee" stroke="${b.color}" stroke-width="4"/><text x="18" y="23" font-size="18" text-anchor="middle">${b.emo}</text><text x="56" y="21" font-size="14" font-weight="800" text-anchor="middle" fill="#3b2a1a">${esc(b.short||b.name)}</text><rect x="8" y="29" width="62" height="8" rx="4" fill="#d5e3ec"/><rect x="8" y="29" width="${(62*f).toFixed(1)}" height="8" rx="4" fill="#2f9be0"/><text x="80" y="38" font-size="12" text-anchor="middle">${nx?nx.ic:"🏆"}</text><text x="86" y="-5" font-size="13" font-weight="800" text-anchor="end" fill="#1d3b22">${T.books.length?"🍃"+T.books.length:""}</text></g>`); });
+  items.sort((a,b)=>a.k-b.k); out.push(...items.map(x=>x.s),...signs);
+  out.push(`<g class="fly f1"><text font-size="30">🦋</text></g><g class="fly f2"><text font-size="26">🐝</text></g><g class="fly f3"><text font-size="26">🦋</text></g>`);
+  { const a=isoP(o,.6,GD-.3,0); out.push(`<text x="${a[0]-10}" y="${a[1]}" font-size="40">${S.profile.avatar||"🦉"}</text>`); }
+  return `<svg viewBox="0 ${-UP} ${VW} ${VH+UP}" role="img" aria-label="Reading garden" class="garden2">${out.join("")}${lifeGarden()}</svg>`; };
+
+/* ---------- the growing scene ---------- */
+const GSCENES={}, GCLOCK={}; let gsNo=0; const GS_K=1.15;
+/* t: the gardeners walk in, each drop (or handful of drops) falls and the tree shoots up, a new step stops the show */
+function growPlan(B0,B1){ const N=B1-B0, G=Math.min(N,9), ev=[]; let t=1.9; for(let i=0;i<G;i++){ const a=B0+Math.floor(N*i/G), b=B0+Math.floor(N*(i+1)/G); const e={a,b,n:b-a,t0:t,hit:t+.45,t1:t+.95,up:[]}; for(let k=treeStep(a)+1;k<=treeStep(b);k++) e.up.push(k); t=e.t1-.15; if(e.up.length){ e.gift=t+.1; t+=2.1; } ev.push(e); } return {ev,N,cheer:t+.2,end:t+3}; }
+function growSVG(sid,bid,B0,B1){ const o=SC_O, nx=TREE_STEPS[Math.min(TREE_STEPS.length-1,treeStep(B1)+1)]; const topH=Math.max(120,Math.max(nx.h,treeCurve(B1,"h"))*GS_K+20), VX=-252, VW=505, yT=-(topH+62), VB=150; const out=[]; const px=168, foot=8;
+  out.push(`<defs><linearGradient id="${sid}sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a9dcff"/><stop offset="1" stop-color="#eef9ff"/></linearGradient></defs><rect x="${VX}" y="${yT}" width="${VW}" height="${VB-yT}" fill="url(#${sid}sky)"/>`);
+  out.push(`<g class="gsun" transform="translate(-205 ${yT+44})"><circle r="24" fill="#ffd84d"/><circle cx="-8" cy="-4" r="2.6" fill="#5a3b00"/><circle cx="8" cy="-4" r="2.6" fill="#5a3b00"/><path d="M-9 6q9 9 18 0" stroke="#5a3b00" stroke-width="2.4" fill="none" stroke-linecap="round"/></g>`);
+  out.push(`<path d="M${VX} -26Q-150 -50 -20 -38T${VX+VW} -30V${VB}H${VX}z" fill="#8fd07c"/>`+[-236,-206,206,234].map((x,i)=>`<g transform="translate(${x} ${i%2?-16:-6})"><circle cy="-14" r="15" fill="#5fbf69"/><circle cx="-11" cy="-7" r="10" fill="#4fae5a"/><circle cx="11" cy="-7" r="10" fill="#469f51"/></g>`).join(""));
+  // a block of earth, cut open at the front so the roots can be seen
+  out.push(isoBox(o,-.62,-.62,1.24,1.24,-44,44,"#9a6a3c")+isoTile(o,-.62,-.62,1.24,1.24,"#7cc765","#5a9d48")+`<g class="roots"></g><text x="-66" y="66" font-size="13">🪱</text><g fill="#7d5229"><circle cx="-88" cy="44" r="3"/><circle cx="70" cy="60" r="3.4"/><circle cx="96" cy="36" r="2.6"/><circle cx="-34" cy="86" r="2.6"/></g><ellipse class="wet" rx="0" ry="0" fill="#5b4a2a" opacity=".55"/>`);
+  // measuring post: a mark for every step near the tree, the next present waits at its height
+  const y=h=>foot-h*GS_K; let P=`<rect x="${px-6}" y="${(y(0)-topH+foot).toFixed(1)}" width="12" height="${(topH-foot).toFixed(1)}" fill="#fff" stroke="#8a5a34" stroke-width="2"/>`; for(let h=0;h<topH/GS_K-14;h+=14) if((h/14)%2) P+=`<rect x="${px-5}" y="${(y(h)-14*GS_K).toFixed(1)}" width="10" height="${(14*GS_K).toFixed(1)}" fill="#ff8a5c"/>`;
+  TREE_STEPS.forEach((s,i)=>{ if(!i||i>treeStep(B1)+1) return; const yy=y(s.h).toFixed(1); P+=`<g class="mark" data-i="${i}"><path d="M${px-10} ${yy}h20" stroke="#2b2340" stroke-width="2"/><circle cx="${px+27}" cy="${yy}" r="13" fill="#fff" stroke="#8a5a34" stroke-width="2"/><text x="${px+27}" y="${(+yy+5.5).toFixed(1)}" font-size="15" text-anchor="middle">${s.ic}</text></g>`; });
+  P+=`<rect class="gain" x="${px-6}" width="12" fill="#35c46a" stroke="#14713a" stroke-width="1.5"/><g class="ptr"><path d="M0 0l-13 -8v16z" fill="#2f9be0" stroke="#fff" stroke-width="1.5"/><rect x="-68" y="-12" width="54" height="24" rx="8" fill="#2f9be0"/><text class="tall" x="-41" y="5.5" font-size="14" font-weight="800" text-anchor="middle" fill="#fff"></text></g>`;
+  if(treeStep(B1)<TREE_STEPS.length-1) out.push(`<path d="M-70 ${y(nx.h).toFixed(1)}H${px-10}" stroke="#7d8894" stroke-width="2" stroke-dasharray="5 5"/>`);
+  out.push(`<g class="post">${P}</g><g class="gtree"></g>`);
+  const can=`<g transform="translate(9 -20)"><path d="M-3 -4a5 5 0 0 1 9 -1" stroke="#1d6fa5" stroke-width="2" fill="none"/><path d="M-5 -4h12l1 11h-14z" fill="#2f9be0" stroke="#1d6fa5"/><path d="M7 3L17 -4M14.6 -7l4.6 5" stroke="#1d6fa5" stroke-width="2.6"/></g>`;
+  out.push(scWorker(sid+"b",{vest:"#7b5cd6",hat:"#f3cf6b",skin:"#8d5a3b",tool:`<path d="M7 -18V2" stroke="#8a5a34" stroke-width="2.6"/><path d="M3 0h8l-1 9 -3 3 -3 -3z" fill="#aab2bd" stroke="#59616e"/>`})+scWorker(sid+"a",{vest:"#ff7fb0",hat:"#f3cf6b",skin:"#f2c299",hair:"#3a2417",trousers:"#3f8f5a",tool:can}));
+  out.push(`<g class="cloudy"><ellipse cx="-22" rx="30" ry="15" fill="#fff" stroke="#c3d3e4"/><ellipse cx="22" cy="2" rx="28" ry="13" fill="#fff" stroke="#c3d3e4"/><ellipse cx="0" cy="-9" rx="26" ry="16" fill="#fff"/><circle cx="-7" cy="-4" r="2.2" fill="#2b2340"/><circle cx="7" cy="-4" r="2.2" fill="#2b2340"/><path d="M-5 3q5 5 10 0" stroke="#2b2340" stroke-width="1.8" fill="none" stroke-linecap="round"/></g><g class="gfx"></g>`);
+  return {svg:`<svg viewBox="${VX} ${yT.toFixed(0)} ${VW} ${(VB-yT).toFixed(0)}" role="img" aria-label="tree growing">${out.join("")}</svg>`,yT,px,foot}; }
+function growSceneHTML(bid,B0,B1){ const sid="gs"+(++gsNo), P=growSVG(sid,bid,B0,B1), plan=B1>B0?growPlan(B0,B1):{ev:[],N:0,cheer:0,end:0}; GSCENES[sid]={sid,bid,B0,B1,plan,yT:P.yT,px:P.px,foot:P.foot,info:treeInfo(bid),key:bid+"|"+B0+"|"+B1}; setTimeout(()=>growMount(sid),0);
+  return `<div class="gscene" id="${sid}">${P.svg}<button class="replay" hidden onclick="growReplay('${sid}')">🔁 Watch again</button></div>`; }
+function growRoots(d){ const L=clamp01(.1+treeCurve(d,"h")/215); let s=""; for(const [x0,y0,pts] of [[-8,54,[[-14,16],[-8,30],[-16,40]]],[8,54,[[12,14],[8,28],[18,38]]],[-34,42,[[-20,14],[-34,24],[-52,30]]],[34,42,[[20,14],[36,24],[54,28]]],[0,58,[[2,14],[-2,26],[2,40]]]]){ const all=[[0,0],...pts], m=L*3; let p=`M${x0} ${y0}`; for(let i=1;i<=3;i++){ const f=clamp01(m-i+1); if(f<=0) break; const a=all[i-1], b=all[i]; p+=`L${(x0+mix(a[0],b[0],f)).toFixed(1)} ${(y0+mix(a[1],b[1],f)).toFixed(1)}`; } s+=`<path d="${p}" stroke="#f0d9b0" stroke-width="${(1.6+L*3).toFixed(1)}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`; } return s; }
+function growSeek(g,t){ const {plan:P,el:E,B0,B1}=g, fin=t>=P.cheer; const n=x=>x.toFixed(1);
+  // how much water the tree has had, and the present that is arriving
+  let d=B0, pop=null, squash=0, cur=null; for(const e of P.ev){ if(t<e.hit) break; const k=clamp01((t-e.hit)/.5); d=e.a+(e.b-e.a)*ease(k); squash=k<1?Math.sin(k*Math.PI*2)*(1-k):0; if(e.up.length){ if(t<e.gift+.9){ pop={i:e.up[e.up.length-1],k:clamp01((t-e.gift)/.8)}; } if(t>=e.gift&&t<e.gift+2.1) cur=e; } }
+  if(!P.N) d=B1; const dk=d.toFixed(2)+"|"+(pop?pop.i+":"+pop.k.toFixed(2):""); if(dk!==g.dk){ E.tree.innerHTML=`<ellipse rx="${n(10+treeCurve(d,"h")*.3)}" ry="${n(4+treeCurve(d,"h")*.09)}" fill="rgba(0,0,0,.16)"/><g class="tb">${treeArt(g.bid,d,g.info,pop).svg}</g>`; E.roots.innerHTML=growRoots(d); E.tall.textContent=d>0?treeTall(d):"0 cm"; g.dk=dk; g.tb=E.tree.querySelector(".tb"); }
+  const sway=Math.sin(t*1.6)*1.1+(cur?Math.sin(t*26)*1.6*clamp01(1-(t-cur.gift)/.6):0); E.tree.setAttribute("transform",`translate(0 ${g.foot}) scale(${GS_K})`); g.tb.setAttribute("transform",`rotate(${sway.toFixed(2)}) scale(${(1-squash*.1).toFixed(3)} ${(1+squash*.13).toFixed(3)})`);
+  E.ptr.setAttribute("transform",`translate(${g.px-9} ${n(g.foot-treeCurve(d,"h")*GS_K)})`); { const y0=g.foot-treeCurve(B0,"h")*GS_K, y1=g.foot-treeCurve(d,"h")*GS_K; E.gain.setAttribute("y",n(y1)); E.gain.setAttribute("height",n(Math.max(0,y0-y1))); } // green = how much it grew this time
+  E.marks.forEach(m=>m.setAttribute("opacity",+m.dataset.i<=treeStep(d)?"1":".75"));
+  // cloud floats in over the tree, rains while there are drops, then leaves
+  const inC=ease(t/1.6), outC=ease((t-P.cheer)/1.4), cx=mix(300,0,inC)-outC*330, cyy=Math.max(g.yT+34,-treeCurve(d,"h")*GS_K-58); g.cy=g.cy==null||t<.1?cyy:g.cy+(cyy-g.cy)*.12; E.cloud.style.display=P.N&&outC<1?"":"none"; E.cloud.setAttribute("transform",`translate(${n(cx+Math.sin(t*1.5)*6)} ${n(g.cy)})`);
+  const raining=P.N&&t>1.6&&t<P.cheer-.2; let fx=""; if(raining) for(let i=0;i<12;i++){ const a=(t*1.5+i*.283)%1, x=-34+((i*29)%70); fx+=`<path d="M${n(x)} ${n(mix(g.cy+14,g.foot,a))}v8" stroke="#4aa8e8" stroke-width="2.4" stroke-linecap="round" opacity=".75"/>`; }
+  E.wet.setAttribute("rx",n(26*clamp01((t-1.6)/2))); E.wet.setAttribute("ry",n(11*clamp01((t-1.6)/2))); E.wet.setAttribute("cy",g.foot);
+  // big counted drops: fall, sink to the roots, climb as "+1"
+  for(const e of P.ev){ const a=(t-e.t0)/.45; if(a>0&&a<1) fx+=`<g transform="translate(0 ${n(mix(g.cy+10,g.foot+2,a*a))})"><path d="M0 -13Q10 1 0 6Q-10 1 0 -13z" fill="#2f9be0" stroke="#fff" stroke-width="1.6"/></g>`; const b=(t-e.hit)/.9; if(b>0&&b<1){ fx+=[-1,-.5,.5,1].map(q=>`<circle cx="${n(q*(8+b*34))}" cy="${n(g.foot-Math.sin(b*3.14)*14)}" r="${n(3*(1-b)+.6)}" fill="#4aa8e8"/>`).join("")+[-1,1].map(q=>`<circle cx="${n(q*(8+(1-b)*14))}" cy="${n(mix(92,54,b))}" r="3.4" fill="#4fc3ff" opacity="${(1-b).toFixed(2)}"/>`).join("")+`<text x="-46" y="${n(-20-b*34)}" text-anchor="middle" font-size="22" font-weight="800" fill="#1769aa" stroke="#fff" stroke-width="4" paint-order="stroke" opacity="${Math.min(1,(1-b)*2).toFixed(2)}">+${e.n} 💧</text>`; } }
+  const burst=(a,yy,m)=>{ if(a<=0||a>=1) return; for(let i=0;i<m;i++){ const q=i*2.399, r=(40+(i*37%70))*(1-Math.pow(1-a,2)); fx+=`<ellipse cx="${n(Math.cos(q)*r*1.5)}" cy="${n(yy+Math.sin(q)*r+a*a*70)}" rx="5" ry="3" fill="${["#ef476f","#ffd166","#06d6a0","#3a86ff",TREE_KIND[g.bid].c[1]][i%5]}" opacity="${Math.min(1,(1-a)*2).toFixed(2)}" transform="rotate(${(i*47+a*360).toFixed(0)} ${n(Math.cos(q)*r*1.5)} ${n(yy+Math.sin(q)*r+a*a*70)})"/>`; } };
+  for(const e of P.ev) if(e.up.length) burst((t-e.gift)/1.6,-treeCurve(e.b,"h")*GS_K*.6,26); if(P.N) burst((t-P.cheer)/2.2,-treeCurve(B1,"h")*GS_K*.7,18);
+  if(cur){ const s=TREE_STEPS[cur.up[cur.up.length-1]], k=ease((t-cur.gift)/.3)*(1-ease((t-cur.gift-1.8)/.3)); fx+=`<g transform="translate(0 ${n(g.yT+30)}) scale(${k.toFixed(3)})"><rect x="-84" y="-21" width="168" height="42" rx="21" fill="#fff" stroke="#ffb000" stroke-width="4"/><text y="9" font-size="25" text-anchor="middle">🎉 ${s.ic} 🎉</text></g>`; }
+  if(fin&&P.N) fx+=[0,1].map(i=>`<text x="${n(Math.sin(t*1.3+i*2.6)*95)}" y="${n(-60-Math.cos(t*1.9+i*2)*32)}" font-size="20">🦋</text>`).join("");
+  if(fx!==g.fx){ E.fx.innerHTML=fx; g.fx=fx; }
+  // the two gardeners: one waters, one digs, both cheer
+  const hop=fin&&P.N?Math.abs(Math.sin((t-P.cheer)*7))*7*clamp01((P.end-t)/.5):0, w=ease((t-.2)/1.5), walking=P.N&&t>.2&&t<1.7; const up={arm:-100+Math.sin(t*9)*12,arm2:-203-Math.sin(t*9)*12,hop};
+  scPose(E.a,Object.assign({p:P.N?mixP([-1.5,.95],[-.2,.52],w):[-.2,.52],dir:1,walk:walking?t*11:null},walking?{}:fin||!P.N?(P.N&&t<P.end-.1?up:{}):{arm:12+Math.sin(t*5)*7,arm2:-30,lean:7}));
+  scPose(E.b,Object.assign({p:P.N?mixP([1.6,1.0],[.56,.2],w):[.56,.2],dir:-1,walk:walking?t*11+1:null},walking?{}:fin||!P.N?(P.N&&t<P.end-.1?up:{}):{arm:-18+Math.sin(t*6)*22,arm2:-24+Math.sin(t*6)*20,lean:10+Math.sin(t*6)*5})); }
+function growMount(sid){ const g=GSCENES[sid], box=document.getElementById(sid); for(const k in GSCENES) if(k!==sid&&!document.getElementById(k)) delete GSCENES[k]; if(!g) return; if(!box){ delete GSCENES[sid]; return; }
+  const q=s=>box.querySelector(s); g.box=box; g.btn=q(".replay"); g.el={tree:q(".gtree"),roots:q(".roots"),wet:q(".wet"),ptr:q(".ptr"),gain:q(".gain"),tall:q(".tall"),marks:[...box.querySelectorAll(".mark")],cloud:q(".cloudy"),fx:q(".gfx"),a:scParts(document.getElementById(sid+"a")),b:scParts(document.getElementById(sid+"b"))};
+  g.t=LIFE_STILL?g.plan.end:(GCLOCK[g.key]||0); growSeek(g,g.t); if(g.t>=g.plan.end){ g.btn.hidden=!g.plan.N||LIFE_STILL; return; }
+  if(typeof IntersectionObserver==="function"){ g.vis=false; const io=new IntersectionObserver(es=>{ const v=es[es.length-1]; g.vis=v.isIntersecting&&v.intersectionRatio>=.45; },{threshold:[0,.45,.9]}); io.observe(box); g.io=io; } else g.vis=true; growRun(g); }
+function growRun(g){ if(g.on) return; g.on=true; let last=0; const step=now=>{ if(!document.body.contains(g.box)){ g.on=false; if(g.io) g.io.disconnect(); delete GSCENES[g.sid]; return; } const dt=last?Math.min(.06,(now-last)/1000):0; last=now; if(g.vis!==false&&dt){ g.t+=dt; GCLOCK[g.key]=g.t; growSeek(g,Math.min(g.t,g.plan.end)); } if(g.t>=g.plan.end){ g.on=false; g.btn.hidden=false; return; } requestAnimationFrame(step); }; requestAnimationFrame(step); }
+function growReplay(sid){ const g=GSCENES[sid]; if(!g||g.on) return; g.t=0; g.cy=null; g.btn.hidden=true; growRun(g); }
+
+/* ---------- the panel: scene + words + what to do next ---------- */
+/* which tree has drops the child has not watched yet; remembered as watched once it has been put on screen */
+function growNews(bid){ const G=gardenState(), D=treeDrops(); if(!G.seen){ G.seen=Object.assign({},D); const f=bid||BEDS.map(b=>b.id).sort((a,b)=>D[b]-D[a])[0]; if(D[f]) G.seen[f]=Math.max(0,D[f]-8); } // first visit: the tallest tree shows its latest growth
+  const up=BEDS.map(b=>b.id).filter(id=>D[id]>(G.seen[id]||0)&&(!bid||id===bid)).sort((a,b)=>(D[b]-(G.seen[b]||0))-(D[a]-(G.seen[a]||0))); BEDS.forEach(b=>{ if(D[b.id]<(G.seen[b.id]||0)) G.seen[b.id]=D[b.id]; });
+  if(up.length){ const id=up[0]; UI.grow={id,from:G.seen[id]||0,to:D[id]}; G.seen[id]=D[id]; G.last=id; save(); } else if(UI.grow&&(D[UI.grow.id]!==UI.grow.to)) UI.grow=null;
+  return UI.grow&&(!bid||UI.grow.id===bid)?UI.grow:null; }
+function growWords(id,from,to){ const k=treeStep(to), nx=TREE_STEPS[k+1], b=BEDS.find(x=>x.id===id), add=to-from; const T=TREE_KIND[id].name;
+  return `${add?`<div class="bnum">💧 +${add} drop${add===1?"":"s"} for your ${b.emo} ${T}</div>`:`<div class="bnum">${b.emo} ${T}</div>`}
+   ${add&&k>treeStep(from)?`<div style="font-size:1.3rem">🎉 <b>${TREE_STEPS[k].say}</b></div>`:""}
+   ${to?`<div>📏 Your tree is <b>${treeTall(to)}</b> tall</div>${add&&from?`<div style="color:#14713a;font-weight:800">⬆️ It grew ${metres(treeCurve(to,"m")-treeCurve(from,"m"))} just now!</div>`:""}`:`<div>A seed is waiting for water! 🌰</div>`}
+   ${nx?`<div>Next present: ${nx.ic} ${nx.gift} · <b>${nx.d-to}</b> more drops to go</div>`:`<div>🏆 This is a champion tree. It keeps growing!</div>`}`; }
+function growReadBtn(id){ return `<button class="btn pink sm" onclick="closeModal();UI.quiz=null;UI.sr=null;UI.tab='garden';UI.sub.g='stories';UI.lib={lvl:0,bed:'${id}',lim:36};renderChild();window.scrollTo(0,0)">📖 Read a book for this tree</button>`; }
+function growCanBtn(id){ const c=gardenState().cans; return c?`<button class="btn sm" onclick="waterTree('${id}')">🚿 Water it (${c} can${c===1?"":"s"})</button>`:""; }
+function growPanel(N,extra){ return `<div class="buildpanel growpanel" style="margin:0 0 12px">${growSceneHTML(N.id,N.from,N.to)}${growWords(N.id,N.from,N.to)}<div class="row" style="gap:8px;justify-content:center;margin-top:8px">${growReadBtn(N.id)}${growCanBtn(N.id)}${extra||""}</div></div>`; }
+function waterTree(id){ const G=gardenState(); if(!G.cans) return; if(!G.seen) G.seen=treeDrops(); G.cans--; G.w[id]=(G.w[id]||0)+3; if(UI.grow&&UI.grow.id===id&&GCLOCK[id+"|"+UI.grow.from+"|"+UI.grow.to]===undefined) G.seen[id]=UI.grow.from; save(); closeModal(); UI.quiz=null; UI.sr=null; UI.tab="garden"; UI.sub.g="garden"; growNews(id); renderChild(); window.scrollTo(0,0); }
+
+/* Garden page: the tree that has just grown on top, then the whole garden */
+const _cGarden125=cGarden; cGarden=function(v){ _cGarden125(v); if((UI.sub.g||"garden")!=="garden") return; const wrap=v.querySelector(".garden-wrap"); if(!wrap) return; const c=gardenState().cans, N=growNews();
+  wrap.insertAdjacentHTML("beforebegin",(N?growPanel(N):"")+(c?`<div class="canbar"><span class="n">🚿 × ${c}</span><span>You have water! Tap a tree to water it.</span></div>`:""));
+  const p=wrap.nextElementSibling; if(p&&/^Tap a plant/.test(p.textContent)) p.textContent="Tap a tree to see how tall it is and read its books. Every book, every journal page and every watering can makes a tree grow. Leaves are books, flowers are special thoughts, golden fruits are new ideas."; };
+/* tapping a tree: the tree itself, big, before its books */
+const _bedInfo125=bedInfo; bedInfo=function(bid){ _bedInfo125(bid); const box=$("#modalRoot .box"); if(!box) return; const d=treeDrops()[bid], h=box.querySelector("h2"); const html=`<div class="buildpanel growpanel" style="margin:0 0 12px"><div class="treestill">${growSceneHTML(bid,d,d)}</div>${growWords(bid,d,d)}<div class="row" style="gap:8px;justify-content:center;margin-top:8px">${growCanBtn(bid)}${growReadBtn(bid)}</div><div class="small muted" style="margin-top:6px">📖 a book = 6 💧 · ⏱️ reading time = 2 💧 · 📝 journal = 2 💧 · 🚿 a can = 3 💧</div></div>`; if(h) h.insertAdjacentHTML("afterend",html); else box.insertAdjacentHTML("afterbegin",html); };
+/* a finished book: its tree grows right there */
+const _sStories125=sStories; sStories=function(g){ _sStories125(g); const R=UI.sr; if(!R||R.stage!=="done") return; const card=g.querySelector(".card"); const s=STORIES.find(x=>x.id===R.id), b=s&&S.books.find(x=>x.storyId===s.id); if(!card||!b) return; const N=growNews(b.cat); if(!N) return;
+  const html=growPanel(N,`<button class="btn soft sm" onclick="UI.sr=null;UI.tab='garden';UI.sub.g='garden';renderChild();window.scrollTo(0,0)">🌳 See my garden</button>`); const first=card.querySelector(".buildpanel"); if(first) first.insertAdjacentHTML("beforebegin",html); else card.insertAdjacentHTML("beforeend",html); };
+/* a finished practice: one watering can, given once */
+const _renderQuizEnd125=renderQuizEnd; renderQuizEnd=function(v){ _renderQuizEnd125(v); const Q=UI.quiz; if(!Q||!Q.results||!Q.results.length) return; const G=gardenState(); if(!Q.can125){ Q.can125=true; G.cans++; save(); } const card=v.querySelector(".card"); if(!card) return;
+  const D=treeDrops(); const near=BEDS.map(b=>b.id).filter(id=>TREE_STEPS[treeStep(D[id])+1]).sort((a,b)=>(TREE_STEPS[treeStep(D[a])+1].d-D[a])-(TREE_STEPS[treeStep(D[b])+1].d-D[b])).slice(0,3);
+  const html=`<div class="canbar" style="margin:12px 0;justify-content:center"><span class="n">🚿 +1</span><span>You won a watering can! Which tree will you water?</span><span class="row" style="gap:8px">${G.cans?near.map(id=>`<button class="btn sm leaf" onclick="waterTree('${id}')">${BEDS.find(b=>b.id===id).emo} ${TREE_KIND[id].name}</button>`).join(""):""}<button class="btn soft sm" onclick="UI.quiz=null;UI.tab='garden';UI.sub.g='garden';renderChild();window.scrollTo(0,0)">🌳 All my trees</button></span></div>`;
+  const p=[...card.querySelectorAll(".buildpanel")].pop(); if(p) p.insertAdjacentHTML("afterend",html); else card.insertAdjacentHTML("beforeend",html); };
+
+Object.assign(VI,{"Cherry tree":"Cây anh đào","Apple tree":"Cây táo","Pine tree":"Cây thông","Golden ginkgo":"Cây bạch quả vàng","Palm tree":"Cây cọ","Maple tree":"Cây phong","Heart tree":"Cây trái tim","Willow tree":"Cây liễu",
+ "A sprout came out of the ground!":"Mầm cây đã nhú lên khỏi mặt đất!","A ladybird moved in!":"Một chú bọ rùa đã dọn đến ở!","A bird built a nest in your tree!":"Một chú chim đã làm tổ trên cây của con!","Your tree is strong enough for a swing!":"Cây của con đủ khỏe để treo xích đu!","Your tree has a tree house!":"Cây của con có nhà trên cây rồi!","Fairy lights shine in your tree!":"Đèn nháy sáng lung linh trên cây của con!","A slide goes all the way down from the tree house!":"Có cầu trượt từ nhà trên cây xuống tận đất!","A golden star shines on top of your tree!":"Ngôi sao vàng tỏa sáng trên ngọn cây của con!",
+ "📏 Your tree is":"📏 Cây của con cao","tall":" ","A seed is waiting for water! 🌰":"Một hạt giống đang chờ nước! 🌰","more drops to go":"giọt nước nữa","🏆 This is a champion tree. It keeps growing!":"🏆 Đây là cây vô địch. Cây vẫn tiếp tục lớn!","📖 Read a book for this tree":"📖 Đọc sách cho cây này","You have water! Tap a tree to water it.":"Con có nước rồi! Bấm vào một cây để tưới.","You won a watering can! Which tree will you water?":"Con được một bình tưới! Con muốn tưới cây nào?","🌳 All my trees":"🌳 Tất cả cây của con","🌳 See my garden":"🌳 Xem khu vườn",
+ "📖 a book = 6 💧 · ⏱️ reading time = 2 💧 · 📝 journal = 2 💧 · 🚿 a can = 3 💧":"📖 một cuốn sách = 6 💧 · ⏱️ giờ đọc = 2 💧 · 📝 nhật ký = 2 💧 · 🚿 một bình = 3 💧",
+ "Tap a tree to see how tall it is and read its books. Every book, every journal page and every watering can makes a tree grow. Leaves are books, flowers are special thoughts, golden fruits are new ideas.":"Bấm vào một cây để xem cây cao bao nhiêu và đọc sách của cây. Mỗi cuốn sách, mỗi trang nhật ký và mỗi bình tưới đều làm cây lớn lên. Lá là sách, hoa là suy nghĩ đặc biệt, quả vàng là ý tưởng mới."});
+/* the translator looks up the text without its leading emoji */
+{ const cut=x=>x.replace(/^[^A-Za-z0-9"“(£]+/,""), cutV=x=>x.replace(/^[^\p{L}\p{N}]+/u,"");
+  for(const k of ["📏 Your tree is","🏆 This is a champion tree. It keeps growing!","📖 Read a book for this tree","🌳 All my trees","🌳 See my garden","📖 a book = 6 💧 · ⏱️ reading time = 2 💧 · 📝 journal = 2 💧 · 🚿 a can = 3 💧"]){ VI[cut(k)]=cutV(VI[k]); delete VI[k]; }
+  const vt=x=>VI[x]||x, vg={"a sprout":"mầm cây","a ladybird":"bọ rùa","a bird's nest":"tổ chim","a swing":"xích đu","a tree house":"nhà trên cây","fairy lights":"đèn nháy","a slide":"cầu trượt","a golden star":"ngôi sao vàng"};
+  for(const id in TREE_KIND){ const T=TREE_KIND[id].name, e=BEDS.find(b=>b.id===id).emo; VI_RX.push([new RegExp("^(\\d+) drops? for your "+e+" "+T+"$"),"$1 giọt nước cho "+e+" "+vt(T)]); }
+  TREE_STEPS.forEach(s=>{ if(s.gift) VI["Next present: "+s.ic+" "+s.gift+" ·"]="Quà tiếp theo: "+s.ic+" "+vg[s.gift]+" · còn"; }); VI_RX.push([/^It grew (.+) just now!?$/,"Cây vừa cao thêm $1!"],[/^Water it \((\d+) cans?\)$/,"Tưới cây ($1 bình)"]); }
 </script>
 <script>
 "use strict";
