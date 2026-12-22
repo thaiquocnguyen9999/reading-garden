@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Magnolia">
 <meta name="theme-color" content="#fbf6f1">
-<title>Magnolia Learning World V1.20</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2b2340">
+<title>Magnolia Learning World V1.21</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2b2340">
 <!--
   MAGNOLIA LEARNING DECK V1.1  —  single-file, offline-first prototype.
   No external libraries, fonts, CDNs or APIs. Everything below is HTML, CSS and plain JavaScript.
@@ -221,7 +221,7 @@ details>summary{cursor:pointer;font-weight:700}
    No real names, schools or personal details. Dated history is generated relative to
    the day the app is first opened, so the sample always looks "current".
    ===================================================================================== */
-const APP_VERSION = "1.20";
+const APP_VERSION = "1.21";
 const VERIFIED_ON = "2026-12-18"; // date the web sources marked "verified" were checked while building V1.0
 
 const SOURCES = {
@@ -1485,7 +1485,7 @@ function cMe(v){
 function childRedeem(p){ const e=requestRedemption(p); if(e) return toast(e); toast("Asked a grown-up! ⏳ They will decide."); renderChild(); }
 
 /* ----- PIN (DEMONSTRATION ONLY — not real security) ----- */
-function askPin(onOk){ let entered=""; const draw=()=>{ const box=modal(`<div style="text-align:center"><h2>🔒 Grown-ups only</h2><p class="muted small">Demonstration PIN — not real security. Sample PIN: ${S.sample?"1234":"(set by parent)"}</p><div class="pindots">${[0,1,2,3].map(i=>`<i class="${i<entered.length?"f":""}"></i>`).join("")}</div><div id="pinmsg" class="small" style="min-height:24px;color:var(--red)"></div>
+function askPin(onOk, opts={}){ let entered=""; const draw=()=>{ const box=modal(`<div style="text-align:center"><h2>🔒 Grown-ups only</h2><p class="muted small">${opts.noHint?"Ask a grown-up to type the PIN.":`Demonstration PIN — not real security. Sample PIN: ${S.sample?"1234":"(set by parent)"}`}</p><div class="pindots">${[0,1,2,3].map(i=>`<i class="${i<entered.length?"f":""}"></i>`).join("")}</div><div id="pinmsg" class="small" style="min-height:24px;color:var(--red)"></div>
    <div class="pinpad">${[1,2,3,4,5,6,7,8,9,"⌫",0,"✕"].map(k=>`<button data-k="${k}">${k}</button>`).join("")}</div></div>`, {sticky:true});
    $$(".pinpad button",box).forEach(b=>b.onclick=()=>{ const k=b.dataset.k; if(k==="✕") return closeModal(); if(k==="⌫"){ entered=entered.slice(0,-1); return draw(); } entered+=k; if(entered.length<4) return draw();
      if(entered===S.settings.pin){ closeModal(); if(onOk) onOk(); else renderParent(); } else { entered=""; draw(); $("#pinmsg").textContent="That PIN is not right."; } }); };
@@ -6820,6 +6820,220 @@ const _migrate120=migrate; migrate=function(o){ o=_migrate120(o); if(o&&o.settin
 
 Object.assign(VI,{"💰 My money":"💰 Tiền của con","Spend":"Tiêu","Savings":"Tiết kiệm","Investments":"Đầu tư","cash you have been given":"tiền mặt con đã nhận","📈 Invest some":"📈 Đầu tư một ít","💵 Take out to spend":"💵 Rút ra để tiêu","🐷 Sell to Savings":"🐷 Bán về Tiết kiệm","Where should the money go?":"Con muốn để tiền ở đâu?","Spend it":"Tiêu","A grown-up gives you the cash":"Người lớn đưa tiền mặt cho con","Save it":"Tiết kiệm","Invest: Steady fund":"Đầu tư: Quỹ Rùa (ổn định)","Invest: Adventure fund":"Đầu tư: Quỹ Tên lửa (mạo hiểm)","Goes up and down a little":"Lên xuống một chút","Can go up or down a lot!":"Có thể lên hoặc xuống nhiều!","Or keep your points — that's fine too!":"Hoặc giữ điểm — cũng được nhé!","Keep my points":"Giữ điểm","Steady fund":"Quỹ Rùa (ổn định)","Adventure fund":"Quỹ Tên lửa (mạo hiểm)","A grown-up will give you the cash.":"Người lớn sẽ đưa tiền mặt cho con.","📈 Invest from Savings":"📈 Đầu tư từ Tiết kiệm","💵 Take money out to spend":"💵 Rút tiền ra để tiêu","🐷 Sell investments to Savings":"🐷 Bán đầu tư về Tiết kiệm","All":"Tất cả","📊 My investments, day by day":"📊 Tiền đầu tư của con theo từng ngày","today":"hôm nay","📅 Your chart starts tomorrow — come back to see if it went up or down!":"📅 Biểu đồ bắt đầu từ ngày mai — quay lại xem tăng hay giảm nhé!","🏦 My real Junior ISA":"🏦 Tài khoản Junior ISA thật của con","📈 This is a practice investment: the funds are pretend, but they move like real ones. Investments can go down as well as up — that's why we keep some money in Savings too.":"📈 Đây là đầu tư tập: quỹ là giả, nhưng lên xuống giống quỹ thật. Đầu tư có thể giảm cũng như tăng — vì vậy mình luôn giữ một ít tiền trong Tiết kiệm.","Lots of big companies all over the world. Goes up and down a little.":"Nhiều công ty lớn khắp thế giới. Lên xuống một chút.","A few new tech companies. Can jump up or fall down a lot!":"Vài công ty công nghệ mới. Có thể tăng vọt hoặc giảm mạnh!"});
 VI_RX.push([/^Swap (\d+) ⭐ for (.*)$/,"Đổi $1 ⭐ lấy $2"],[/^Grows a little every week \((.*)% a year\)$/,"Lớn thêm một chút mỗi tuần ($1%/năm)"],[/^\+(.*)% a year, paid every Monday$/,"+$1%/năm, trả mỗi thứ Hai"],[/^You own:$/,"Con có:"],[/^⬆️ up today · 30 days:$/,"⬆️ hôm nay tăng · 30 ngày:"],[/^⬇️ down today · 30 days:$/,"⬇️ hôm nay giảm · 30 ngày:"]);
+</script>
+<script>
+"use strict";
+/* =====================================================================================
+   [V1.21]  Asked by the parent on 22 Dec 2026: a Solution for the questions after a book.
+     - First the child looks back at the page (V1.13). If the next answer is still not right
+       (or two different answers were not right), "🔑 Show the solution" appears.
+     - Only a grown-up can open it (parent PIN), so the child thinks first.
+     - It shows the right answer, why it is right, and the words in the book that prove it.
+       Then the child answers again in their own words.
+     - An answer given after the solution counts as "with help" and does not earn the +2 key-idea points.
+   Built-in books have a written solution for every question: [answer, why, page index, open question?].
+   Library books (Pratham) have the same four questions; the solution is taken from the book's own words.
+   ===================================================================================== */
+const SOLUTIONS={
+ mouse:[["Grandma saw the mouse first.","The first page says “Grandma saw it first.” She screamed and jumped up on the sofa.",0],
+  ["They hid because they were scared of the mouse.","Each time someone looked at the mouse, they “fled” under the bed. Fled means ran away quickly. People run away and hide when they are scared.",6],
+  ["Baby felt happy and excited. She was not scared.","The book says Baby was “clapping happily”. Then she ran after the mouse!",8],
+  ["For example: “I was scared of a spider because it moved fast, so I called Mum.”","This question is about you, so many answers can be right. Say what the animal was, how you felt, and what you did.",8,true]],
+ glasses:[["Nani keeps losing her glasses.","The first sentence says “Nani keeps losing her glasses.” Glasses are also called spectacles.",0],
+  ["She found out what Nani had done all day. She listened to everyone and used the clues.","A detective looks for clues. Nani, Raju and Amma each told Richa something Nani did that day, so she knew new places to look.",5],
+  ["They were on Nani's desk, wrapped in wool, next to her pen and under the phone.","The clues fit: Nani had been knitting (wool), writing a letter (pen) and talking on the phone.",9],
+  ["For example: “I would help them look, and give them a special box to keep their things in.”","Many answers can be right. Say one kind thing you would do to help.",9,true]],
+ smiles:[["Shanti and Arun were good friends.","The first sentence tells us their names. They shared secrets and ran races together.",0],
+  ["She looked sad and quiet. She walked in slowly with her head bent.","The book says “Her head was bent. She looked sad.” She did not look up or answer her name.",1],
+  ["Because four of her front teeth had gone missing, and she did not want anyone to see.","When Shanti opened her mouth to laugh, her friends saw the gap. That is why she had not smiled or talked all day.",5],
+  ["He ran to show her a big, green, rubber frog. Yes, it was kind.","Arun saw that his friend was sad and had an idea to make her smile. Trying to cheer up a friend is kind.",4]],
+ tinku:[["Because he could not sleep.","Tinku said “I am not sleepy, Ma.” He turned left and right, but he could not sleep, so he went out to see what he could find.",1],
+  ["Any two of these: a firefly, a bat, a fox, an owl, a cricket.","Tinku met each one in the dark and asked, “Will you be my friend?” Look at pages 4 to 8 to find them all.",3],
+  ["Nocturnal means awake at night and resting in the day.","Ma explains it: nocturnal animals eat, play and work at night, and they rest during the day.",9],
+  ["For example: “Yes, because I would like to see the moon and hear an owl.”","Many answers can be right. Say yes or no, then give your reason with “because”.",10,true]],
+ cheep:[["The sparrows went “cheep, cheep, cheep”.","The page says “Cheep, cheep, cheep call the sparrows.” Sparrows are small birds.",3],
+  ["The tap went drip, drip, drip.","The page says “Drip, drip, drip goes the tap.” Drops of water were falling from it.",4],
+  ["Because the sounds all around made a happy beat, and the child's feet wanted to move.","The book says it is hard to keep down “these merry feet” when sounds “tap a happy beat”. Merry means happy.",3],
+  ["For example: “I can hear a car outside and the clock ticking.”","Many answers can be right. Be very quiet for ten seconds, then name the sounds you hear.",10,true]],
+ hen:[["Little Red Hen found the wheat.","The first sentence says “Little Red Hen found some grains of wheat.”",0],
+  ["Because she did all the work and nobody helped her.","The cat, the dog and the duck said “Not I” every time she asked for help. At the end she said, “I did all the work, so I will eat it.”",4],
+  ["They probably felt sad or sorry, and hungry too.","The book does not tell us, so we think about it: they wanted the bread, but they got none because they had not helped.",4],
+  ["For example: “I would help her plant the wheat, because then we could share the bread.”","Many answers can be right. In the story the duck said “Not I.” Say what you would do instead.",0,true]],
+ hare:[["Tortoise won the race.","The last page says “Tortoise had crossed the finish line.” Hare woke up too late.",4],
+  ["Because he stopped to have a nap.","Hare was far ahead and thought the race was too easy. While he slept, Tortoise walked past him.",2],
+  ["Keep going and don't give up. Don't boast.","Tortoise was slow but he never stopped. Hare was fast, but he boasted and slept. “Slow and steady won the race!”",4],
+  ["For example: “Riding my bike was hard. I fell off, but I kept trying and now I can do it.”","This question is about you, so many answers can be right. Say what was hard and how you kept trying.",0,true]],
+ pigs:[["Straw, sticks and bricks.","The first pig used straw, the second pig used sticks, and the third pig used bricks.",0],
+  ["Because bricks are strong and hard.","The wolf huffed and puffed, but “the brick house stood strong”. Straw and sticks are light, so they blew down.",3],
+  ["They felt happy and safe.","The three pigs “danced and sang”. People dance and sing when they are happy. The wolf had gone away.",4],
+  ["For example: “I would build a brick house because it is strong.”","Many answers can be right. Pick a house, then give your reason with “because”.",0,true]],
+ lion:[["She nibbled the ropes of the net with her teeth until the lion was free.","The lion was caught in a hunter's net. Nibbled means took lots of tiny bites.",3],
+  ["Because he thought a tiny mouse could not help a big lion.","The lion said, “How can a tiny mouse help a lion?” Later he found out that he was wrong.",1],
+  ["Small friends can be a big help. It is good to be kind.","The lion was kind and let the mouse go. Later the little mouse saved him. He said, “little friends can be great friends.”",4],
+  ["For example: “My friend helped me when I fell over in the playground.”","This question is about you, so many answers can be right. Say who helped you and what they did.",0,true]],
+ kite:[["He painted a red dragon.","The page says “He painted a red dragon on it.”",0],
+  ["Because they gave it a tail. They tied on a long ribbon.","Before the ribbon, the kite kept falling. Gran said, “Maybe it needs a tail.” After that it flew up and up.",3],
+  ["He probably felt sad or cross.","The book does not tell us, so we think about it: Ben tried hard, but the kite fell down again. Most people would feel disappointed.",2],
+  ["For example: “I would paint a rocket because I love space.”","Many answers can be right. Say your picture, then give your reason with “because”.",0,true]],
+ bees:[["A bee has six legs.","The first page says bees have “six legs and four wings”. Be careful: four is the number of wings.",0],
+  ["Because bees carry pollen, and that helps plants to make fruit.","Bees take pollen from flower to flower. Then the plants can make seeds and fruit, like apples.",2],
+  ["Bees make honey.","The page says “bees turn nectar into honey”. They store it in little wax cells.",3],
+  ["We can grow flowers for them.","The last page says we can help bees “by growing flowers in our gardens and window boxes”. Bees drink nectar from flowers.",4]],
+ puppy:[["Lily found the puppy under a bench.","The first page says “Under a bench was a little brown puppy.”",0],
+  ["They looked at the puppy's collar. It had a phone number, so Dad called it.","The collar had the name Biscuit and a phone number on it. That is how Dad could talk to the owner.",2],
+  ["He felt very happy.","He ran and shouted “Biscuit!”, and the puppy jumped into his arms. He had found his lost puppy.",3],
+  ["To be safe. The puppy was scared, and a scared dog might bite.","The puppy was shaking, so it was frightened. It is careful and kind to wait with a grown-up and not touch a dog you don't know.",1]],
+ space:[["The Sun is a star.","The page says “The Sun is a star.” It gives us light and heat.",1],
+  ["Because it can hurt your eyes.","The Sun is very, very bright and hot, so the book says never to look straight at it.",1],
+  ["In 1969.","The page says “In 1969, astronauts walked on the Moon for the first time.”",2],
+  ["For example: “I would like to float in a space station because it looks fun.”","Many answers can be right. Say what you would like to do, then give your reason with “because”.",4,true]]
+};
+
+/* ---------- library books: the solution comes from the book's own words ---------- */
+const SOL_WHO={
+ "Fat King Thin Dog": "the fat king, the thin dog, a bird",
+ "Listen to My Body": "a child who tells us about their own body",
+ "Goloo the Circle": "Goloo the circle",
+ "Rani's First Day at School": "a child and Mummy, and other children at school",
+ "Can and Can't": "animals: cats, fish, pigs, dogs, ants, crows, monkeys",
+ "Going to a Wedding": "a child, their father, mother and brother, and their grandfather and grandmother",
+ "Going Home": "a child going home from school",
+ "What Does Anu See?": "Anu",
+ "Sister, Sister, Where Does the Sun Go at Night?": "a little brother and his sister",
+ "Sister, Sister, Where Does Thunder Come From?": "a little brother and his sister",
+ "Sister, Sister Why is the Sky So Blue?": "a little brother and his sister",
+ "Sister, Sister, Why Don't Things Fall Up?": "a little brother and his sister",
+ "What Shall I Wear Today?": "a child who tries on lots of clothes",
+ "Do and Don't": "a child getting ready in the morning",
+ "My Car": "Khaidi and Papa",
+ "Colours of Nature": "a child who sees a butterfly, a bee, a fish, a frog and a duck",
+ "Happy and Sad (Tell me now series)": "a baby, a boy, a girl, an old man and a lady",
+ "Naughty or Not (Tell me now series)": "a boy and a girl",
+ "Going to Buy a Book": "a child, their brother and grandfather",
+ "I Can Climb!": "a boy and Papa",
+ "I Can Make Things!": "a boy, his mother and his sister",
+ "I Am Not Afraid!": "a girl and a cat",
+ "I Can Help!": "a girl, her brother, her mother and her father",
+ "Anaya's Thumb": "Anaya, her parents and a baby elephant",
+ "Under My Bed": "a child and Ma",
+ "My Best Friend": "a child and the friend in the mirror",
+ "Busy Ants": "ants",
+ "Clean Cat": "a cat, Cheena, Ma and Pa",
+ "Noisy Crows": "a crow and Mr Fox",
+ "It's All the Cat's Fault!": "a child, Miss and the cat",
+ "The cat and the monkey": "a granny, mamma, a kid, a monkey and a cat",
+ "Subami's Family": "Subaami, Swetha, Sujan and Shreyas",
+ "The Cave Party": "a tiger, deer and a lion",
+ "Climb and Hop": "a child and their mother",
+ "Me and my Strong Kite": "a child and their father",
+ "What Makes You Special?": "animals: a turtle, a cheetah, a whale and a canary",
+ "Amazing Ants": "Ramu and the ants",
+ "Where Is My Mother?": "Tammy the turtle, mama and an angelfish",
+ "Timmi's dream": "Timmi and her dog",
+ "Dadhi's crazy specatal day": "a child and dadhi",
+ "Golu Detective": "Golu",
+ "Kalaywani teacher class": "a child, the teacher and a cat",
+ "School going Boy Story": "a boy and a dog",
+ "Monkey in the Kitchen": "a mother, her child and a monkey",
+ "Monkey at home": "a monkey",
+ "Mischievous Monkey": "a monkey",
+ "Naughty Children": "a teacher and the students",
+ "Diwali": "a child and their mother",
+ "Manya's perfect dress": "Manya",
+ "My best friend": "a child and the friend in the mirror",
+ "Tita": "Tita and her mother",
+ "Shambu and the little man": "Shambu and the tiny man",
+ "Cute Rat": "a rat",
+ "My Juggling Grandma": "Grandma and grandpa",
+ "Dia's favourite festivals": "Dia and her family",
+ "Many Bananas": "someone who is hungry and eats many bananas",
+ "Viva.., the curious girl": "Viva and her teacher",
+ "Best Friends Forever": "Salima and Begum",
+ "The day of an owl": "an owl, a vulture and other birds",
+ "Our earth is precious": "Rosella and Rangan",
+ "The Clever Tortoise and the Foolish Fox": "a tortoise and a fox",
+ "And this is how the earth got colour.": "an artist",
+ "A Brighter Day": "a bear and a cactus",
+ "Drigo lost in Space": "a dragon called Drigo",
+ "The Carpenter's last job": "a carpenter and his employer",
+ "Why Can't We Glow Like Fireflies?": "fireflies",
+ "Ananya's first story": "Ananya, her friends, her mom and her dad",
+ "The Monkey in You": "a monkey",
+ "Am I Alone?": "Bhola",
+ "The Many Tails of Jiril the Squirrel": "Jiril the squirrel",
+ "My best friend and I": "Neha and Aiyana",
+ "The Mango Tree": "a mango tree and a bird",
+ "Food Thieves": "an owl, Mr. Bat, a baby bat and a woodcutter",
+ "The Nose-less King": "a king and a bulbuli bird",
+ "Bunty and Bubbly": "Bunty and the Soap King, Bubbly",
+ "Too Many Bananas": "Sringeri Srinivas",
+ "Annual Haircut Day": "Sringeri Srinivas",
+ "Kaka and Munni: A Folktale from Punjab": "Kaka and Munni",
+ "The Moon and The Cap": "a child, Papa, mother, Chintu and the moon",
+ "The Unusual Rainmaking Duet": "the Singer and the Dinosaur",
+ "The Story of Stories": "Bear, who is a journalist",
+ "Guess this place? Ghost Town!": "Rama, Ravana, Sita and Vibheeshana",
+ "Mittai Lals' Sweet Dream": "Mittai Lal",
+ "Frog in the Movie": "Raju, Dimpy, Pinky and Sharma uncle",
+ "The Indigo Fairy and the Frogs": "Kian the Indigo Fairy, his mother and the frogs",
+ "The Jungle School": "Tota the parrot, Hirni the deer, Darpok the rabbit, Zhoola the monkey, Mota the elephant and Lamboo the giraffe"
+ };
+const SOL_NOTNAME=new Set(["hear", "whose", "india", "darkness", "americas", "holi", "sanskrit", "than", "towards", "because", "thank", "world", "deepavali", "diwali", "indian", "ocean", "help", "hindi", "dhanyawaad", "kolkata", "bangalore", "service", "nature", "green", "potato", "beans", "singing", "ooh", "hyderabad", "war", "sea", "museum", "english", "antarctica", "mars", "radio", "murshidabad", "winter", "bye", "nosy", "brahmaputra", "tree", "jungle", "home", "bow", "telugu", "delhi", "ooty", "bollywood", "shadow", "soap", "srinagar", "captain"]);
+const _libStory121=libStory; libStory=function(b){ const fresh=!STORIES.some(x=>x.id==="pb"+b.c); const s=_libStory121(b); const w=SOL_WHO[b.t]; // the checker must accept the solution's own words
+  if(fresh && w && s.qs[0]) s.qs[0][1]=[...new Set(s.qs[0][1].concat((w.toLowerCase().match(/[a-z]+/g)||[]).filter(x=>x.length>2 && !SOL_COMMON.has(x))))]; return s; };
+const SOL_COMMON=new Set("the and who his her their him tells about own other others with called going from home getting ready morning tries lots clothes sees someone eats many thin fat little old this school body".split(" "));
+function solWho(s){ // words the book data lists as "who", kept only when the book uses them like a name or they are a person/animal word
+  const text=s.pages.join(" "); const kin=/^(mother|father|mum|mummy|dad|daddy|ma|pa|amma|appa|papa|grandma|grandpa|grandmother|grandfather|nani|nana|dadi|dadaji|brother|sister|baby|boy|girl|king|queen|teacher|friend|man|woman|farmer|cat|dog|puppy|kitten|mouse|rat|lion|tiger|elephant|monkey|bird|crow|sparrow|parrot|owl|hen|cock|duck|cow|goat|sheep|horse|donkey|fox|wolf|bear|rabbit|squirrel|fish|frog|snake|crocodile|turtle|tortoise|ant|bee|butterfly|spider|caterpillar|sun|moon|river|wind|tree)s?$/i;
+  const out=[]; (s.lib.who||[]).forEach(w=>{ if(SOL_NOTNAME.has(w)) return; const W=w[0].toUpperCase()+w.slice(1); const named=new RegExp("[a-z,;] "+W.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\b").test(text); if((named||kin.test(w)) && !out.includes(W)) out.push(W); }); return out; }
+function solutionOf(s, qi){ const fixed=(SOLUTIONS[s.id]||[])[qi]; if(fixed) return {ans:fixed[0], why:fixed[1], page:fixed[2], open:!!fixed[3]};
+  const q=s.qs[qi], last=s.pages.length-1;
+  if(s.lib && qi===0 && SOL_WHO[s.lib.t]){ const w=SOL_WHO[s.lib.t]; return {ans:w[0].toUpperCase()+w.slice(1)+".", why:"“Who” asks for the people or animals in the story. Look at the words and the pictures together to find them.", page:0, open:false, full:true}; }
+  if(s.lib && qi===0){ const who=solWho(s); let page=who.length?s.pages.findIndex(p=>new RegExp("\\b"+who[0]+"\\b","i").test(p)):0; if(page<0) page=0;
+    return who.length?{ans:"The book talks about: "+who.join(", ")+".", why:"“Who” asks for the people or animals in the story. The app picked these from the words of the book, so look at the pictures together too: there may be more.", page, open:false}
+      :{ans:"Look for the people or animals on the page and in the pictures.", why:"“Who” asks for the people or animals in the story. This book does not give clear names, so look at the pictures together and say who you see: a girl, a boy, a cat…", page:0, open:true}; }
+  if(s.lib && qi===1) return {ans:"The ending is on the last page. Read it together, then say it in your own words.", why:"“At the end” means the last thing that happens in the story.", page:last, open:false, full:true};
+  if(s.lib && qi===2) return {ans:"For example: “I think they felt happy because everything was all right at the end.”", why:"The book may not say the feeling. Look at the last page and the faces in the picture, choose a feeling word that fits, then say why with “because”.", page:last, open:true, full:true};
+  if(s.lib && qi===3) return {ans:"For example: “I liked the end best because it was funny.”", why:"This question is about what you think, so many answers can be right. Choose one part, then say why with “because”.", page:0, open:true};
+  return {ans:"Words that answer this question: "+(q[1]||[]).slice(0,5).join(", ")+".", why:"Read the page together and find where the book talks about this.", page:q[2], open:false, full:true}; }
+function solQuote(s, qi, o){ if(o.open && !o.full) return ""; const text=s.pages[o.page]||""; if(o.full) return text; const toks=text.split(/\s+/).filter(Boolean); const hit=lbSentences(text, s.lib&&qi===0?solWho(s):s.qs[qi][1]); return hit.length?hit.map(ix=>ix.map(i=>toks[i]).join(" ")).join(" … "):text; }
+
+/* ---------- when the button appears ---------- */
+function solReady(R, qi){ return !!((R.solOK||{})[qi]); }
+const _srBackToQ121=srBackToQ; srBackToQ=function(){ const R=UI.sr; if(R && R.lb){ R.lbDone=R.lbDone||{}; R.lbDone[R.lb.qi]=true; } return _srBackToQ121(); };
+const _sqCheck121=sqCheck; sqCheck=function(){ const R=UI.sr; const ta=$("#sqT"); const t=((ta&&ta.value)||"").trim().toLowerCase();
+  if(R && t){ const qi=R.qi; const T=(R.solTry=R.solTry||{}); T[qi]=T[qi]||[]; if(!T[qi].includes(t)) T[qi].push(t); if((R.lbDone||{})[qi] || T[qi].length>=2) (R.solOK=R.solOK||{})[qi]=true; }
+  return _sqCheck121(); };
+const _sqFbHTML121=sqFbHTML; sqFbHTML=function(a){ let h=_sqFbHTML121(a); const R=UI.sr; if(!R || a.key) return h; const qi=R.ans.indexOf(a); if(qi<0) return h;
+  if((R.solUsed||{})[qi]) h=h.replace(" Find the key idea for +2 more!","");
+  if(!solReady(R, qi)) return h;
+  return h+`<div class="row" id="solRow" style="margin-top:8px;align-items:center"><button class="btn soft" onclick="solAsk()">🔑 Show the solution</button><span class="small muted">Ask a grown-up to open it.</span></div>`; };
+
+/* ---------- opening it: grown-up PIN, then the solution ---------- */
+function solAsk(){ const R=UI.sr; if(!R || R.stage!=="qs") return; if(SRS.on && SRS.ans){ SRS.ans=false; srsMark(); srsUI(); } const id=R.id, qi=R.qi;
+  askPin(()=>{ const N=UI.sr; if(N && N.id===id && N.qi===qi && N.stage==="qs") solShow(); }, {noHint:true}); }
+function solShow(){ const R=UI.sr; const s=STORIES.find(x=>x.id===R.id); const qi=R.qi; const o=solutionOf(s, qi); const quote=solQuote(s, qi, o);
+  (R.solUsed=R.solUsed||{})[qi]=true; R.paid=R.paid||{}; R.paid[qi]=Object.assign({}, R.paid[qi], {key:true});
+  modal(`<div id="solBox" style="text-align:left"><h2 style="margin-top:0">🔑 Solution</h2>
+    <div style="font-size:1.2rem;font-weight:800" data-noi18n>${esc(s.qs[qi][0])}</div>
+    <div class="jfb" style="font-size:1.25rem">✅ <b>${o.open?"A good answer":"The answer"}</b><div data-noi18n>${esc(o.ans)}</div></div>
+    <div class="jfb">💡 <b>Why?</b><div data-noi18n>${esc(o.why)}</div></div>
+    ${quote?`<div class="jfb">📖 <b>In the book, page ${o.page+1}</b><div data-noi18n>${esc(quote)}</div></div>`:""}
+    <div class="row" style="margin-top:12px"><button class="btn soft" onclick="solSay()">🔊 Hear the solution</button><button class="btn leaf" onclick="solDone()">🗣️ Now say it in my own words</button></div></div>`, {sticky:true}); }
+function solSay(){ const R=UI.sr; if(!R) return; const o=solutionOf(STORIES.find(x=>x.id===R.id), R.qi); speak((o.ans+" "+o.why).replace(/[“”]/g,""), .85); }
+function solDone(){ const R=UI.sr; try{ speechSynthesis.cancel(); }catch(e){} closeModal(); if(!R) return; if(SRS.on) srsMark(); const ta=$("#sqT"); if(ta){ ta.value=""; ta.placeholder="Now answer again 😊"; }
+  const fb=$("#sqFb"); if(fb) fb.innerHTML=`<div class="jfb">🗣️ <b>Now you know!</b> Say the answer in your own words, then press ✔.</div>`; }
+
+/* ---------- learning record: an answer after the solution counts as "with help" ---------- */
+let SOL_HELPED=null;
+const _recordAttempt121=recordAttempt; recordAttempt=function(o){ if(SOL_HELPED && o && o.skill==="e.comp" && SOL_HELPED.has(o.q)){ o.helped=true; o.note=(o.note?o.note+"; ":"")+"after a grown-up opened the solution"; } return _recordAttempt121.apply(this, arguments); };
+const _storyFinish121=storyFinish; storyFinish=function(){ const R=UI.sr; const s=R?STORIES.find(x=>x.id===R.id):null; const used=Object.keys((R&&R.solUsed)||{});
+  if(s && used.length) SOL_HELPED=new Set(used.map(i=>s.title+": "+s.qs[i][0]));
+  try{ return _storyFinish121.apply(this, arguments); } finally{ SOL_HELPED=null; } };
+
+Object.assign(VI,{"Show the solution":"Xem lời giải","Ask a grown-up to open it.":"Nhờ người lớn mở giúp con.","Solution":"Lời giải","The answer":"Câu trả lời đúng","A good answer":"Một câu trả lời hay","Why?":"Vì sao?",
+ "Hear the solution":"Nghe lời giải","Now say it in my own words":"Giờ con tự nói lại","Now you know!":"Giờ con biết rồi!","Say the answer in your own words, then press ✔.":"Con nói lại câu trả lời theo cách của con, rồi bấm ✔.",
+ "Ask a grown-up to type the PIN.":"Nhờ người lớn nhập mã PIN."});
+VI_RX.push([/^In the book, page (\d+)$/,"Trong sách, trang $1"]);
 </script>
 <script>
 "use strict";
