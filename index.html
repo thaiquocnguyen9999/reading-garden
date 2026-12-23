@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Magnolia">
 <meta name="theme-color" content="#fbf6f1">
-<title>Magnolia Learning World V1.27</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2b2340">
+<title>Magnolia Learning World V1.28</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2b2340">
 <!--
   MAGNOLIA LEARNING DECK V1.1  —  single-file, offline-first prototype.
   No external libraries, fonts, CDNs or APIs. Everything below is HTML, CSS and plain JavaScript.
@@ -221,7 +221,7 @@ details>summary{cursor:pointer;font-weight:700}
    No real names, schools or personal details. Dated history is generated relative to
    the day the app is first opened, so the sample always looks "current".
    ===================================================================================== */
-const APP_VERSION = "1.27";
+const APP_VERSION = "1.28";
 const VERIFIED_ON = "2026-12-18"; // date the web sources marked "verified" were checked while building V1.0
 
 const SOURCES = {
@@ -8363,6 +8363,51 @@ function bigStages(id,B){ return `<div style="font-size:1.15rem;margin:6px 0">${
 Object.assign(VI,{"Make it bigger! (6 questions)":"Xây to hơn nữa! (6 câu)","Main building":"Tòa nhà chính","Clock tower":"Tháp đồng hồ","Library":"Thư viện","Second floor":"Tầng 2","Third floor":"Tầng 3","Fourth floor":"Tầng 4","Play court":"Sân bóng","Science lab":"Phòng khoa học","Sports hall":"Nhà thể thao","School garden":"Vườn trường","Canteen":"Nhà ăn","Gate and school bus":"Cổng trường và xe buýt","Sand and slide":"Cát và cầu trượt","Swings":"Xích đu","See-saw":"Bập bênh","Rocket tower":"Tháp tên lửa","Climbing net":"Lưới leo","Roundabout":"Đu quay","Splash pad":"Sân phun nước","Trees and stepping stones":"Cây và bậc nhảy","Skate park":"Sân trượt ván","Zip line":"Đu dây","Little train":"Tàu lửa nhỏ","Big wheel":"Vòng quay lớn","Dig the big hole":"Đào hố lớn","Blue tiles":"Lát gạch xanh","Fill it with water":"Bơm nước","Ladders and umbrellas":"Thang và ô dù","Tall slide":"Cầu trượt cao","Diving board and palms":"Ván nhảy và cây dừa","Changing rooms":"Phòng thay đồ","Baby pool and sunbeds":"Hồ em bé và ghế nằm","Ice cream café":"Quán kem","Wave pool":"Hồ tạo sóng","Twisty slides":"Cầu trượt xoắn","Pirate ship":"Tàu cướp biển"});
 // the translator sees each piece of text without the emoji in front of it
 VI_RX.push([/^Step (\d+) of (\d+):(.*)$/,"Bước $1 / $2:$3"],[/^more bricks? to finish it$/,"viên gạch nữa là xong"],[/^Finished: (\S+) (.*)!$/,(m,e,n)=>`Xong: ${e} ${VI[n]||n}!`]);
+</script>
+<script>
+/* =====================================================================================
+   V1.28 — CHAMPION ROUNDS AND RESTING HOUSES (Thai 2026-12-23, every subject)
+   The child loves building and can keep repeating one house, so one skill gets all the
+   practice. Now:
+   • 🏆 Champion: when a skill is strong (last 12 quiz answers in 14 days ≥ 85% right, no
+     help), its rounds are harder (top difficulty) and 3 questions longer.
+   • 😴 Resting: a champion skill that has had 20+ questions today rests until tomorrow.
+     Tapping it (or "Build it higher") suggests other houses in the same district, weakest
+     first, plus one from another district. Mixed rounds simply leave resting skills out.
+   Today's plan and memory warm-ups are never blocked.
+   ===================================================================================== */
+const CHAMP_N=12, CHAMP_ACC=.85, CHAMP_MIN=10, REST_TODAY=20, CHAMP_EXTRA=3;
+function champStats(id){ const from=addDays(today(),-14); const at=S.attempts.filter(a=>a.skill===id&&a.src==="quiz"&&a.date>=from&&!a.helped&&a.mode!=="help");
+  const last=at.slice(-CHAMP_N); const ok=last.filter(a=>a.ok).length; const t=today();
+  return {n:last.length, acc:last.length?ok/last.length:0, todayN:S.attempts.filter(a=>a.skill===id&&a.src==="quiz"&&a.date===t).length}; }
+function isChamp(id){ if(!SKILL[id]||!SKILL[id].gen) return false; const s=champStats(id); return s.n>=CHAMP_MIN&&s.acc>=CHAMP_ACC; }
+function isResting(id){ return isChamp(id)&&champStats(id).todayN>=REST_TODAY; }
+function restAlternatives(id,k){ const br=allBricks(); const d=districtOf(id); const ok=x=>x!==id&&SKILL[x]&&SKILL[x].gen&&!isResting(x);
+  const score=x=>{ const s=champStats(x); return (isChamp(x)?1000:0)+(br[x]||0)+s.todayN*3; };
+  const same=d?SKILLS.filter(s=>d.test(s)).map(s=>s.id).filter(ok).sort((a,b)=>score(a)-score(b)):[];
+  const others=DISTRICTS.filter(x=>!x.locked&&x!==d).flatMap(x=>SKILLS.filter(s=>x.test(s)).map(s=>s.id)).filter(ok).sort((a,b)=>score(a)-score(b));
+  const pick=same.slice(0,(k||4)-1); const o=others.find(x=>!pick.includes(x)); if(o) pick.push(o); return pick; }
+function restAsk(id){ const k=SKILL[id]; const alts=restAlternatives(id,4); const br=allBricks();
+  modal(`<div style="text-align:center"><div style="font-size:3.2rem">🏆😴</div><h2 style="margin:4px 0">${k.emo} ${esc(k.kid)}: Champion!</h2>
+   <p style="font-size:1.15rem">You are so good at this that the house is <b>resting until tomorrow</b>.<br>Builders who learn lots of things build the best cities!</p><p><b>Try building one of these:</b></p></div>
+   ${alts.map(x=>{ const d=districtOf(x); return `<div class="row" style="gap:8px;align-items:center;margin:6px 0"><button class="btn soft" style="min-width:230px;justify-content:flex-start" onclick="closeModal();buildAsk('${x}')">${SKILL[x].emo} ${esc(SKILL[x].kid)}</button><span class="small">${d?d.emo+" "+esc(d.name):""} · 🧱 ${br[x]||0}</span></div>`; }).join("")}
+   <div style="text-align:center;margin-top:8px"><button class="btn ghost" onclick="closeModal()">OK</button></div>`); }
+const _startQuiz128=startQuiz; startQuiz=function(o){ o=Object.assign({},o||{}); const free=o.planItem||o.memory||o.force;
+  if(!free&&Array.isArray(o.skills)&&o.skills.length){ const awake=o.skills.filter(x=>!isResting(x));
+    if(!awake.length){ closeModal&&closeModal(); restAsk(o.skills[0]); return; }
+    o.skills=awake; }
+  const champ=free?[]:(o.skills||[]).filter(isChamp);
+  if(champ.length&&champ.length===(o.skills||[]).length) o.n=(o.n||5)+CHAMP_EXTRA;
+  const r=_startQuiz128.call(this,o); if(UI.quiz){ UI.quiz.champ=champ; if(champ.length) setTimeout(()=>toast("🏆 Champion round: harder questions!"),300); } return r; };
+const _difficultyFor128=difficultyFor; difficultyFor=function(id){ const d=_difficultyFor128(id); return UI.quiz&&UI.quiz.champ&&UI.quiz.champ.includes(id)?3:d; };
+/* tapping a resting house */
+const _buildAsk128=buildAsk; buildAsk=function(id){ if(isResting(id)) return restAsk(id); return _buildAsk128.apply(this,arguments); };
+/* finish screen: instead of "Build it higher" on a resting house, offer something new */
+if(typeof nextButtons==="function"){ const _nb128=nextButtons; nextButtons=function(kind,id,B){ if(kind!=="place"&&SKILL[id]&&isResting(id))
+   return `<div class="nextbuild"><p style="font-size:1.15rem;margin:4px 0">🏆 Champion! ${SKILL[id].emo} ${esc(SKILL[id].kid)} is resting until tomorrow.</p><button class="btn pink big" onclick="restAsk('${id}')">🧱 Build something new</button><button class="btn soft" onclick="buildNext()">🗺️ Choose what to build next</button></div>`;
+  return _nb128.apply(this,arguments); }; }
+Object.assign(VI,{"🏆 Champion round: harder questions!":"🏆 Vòng vô địch: câu khó hơn!","Try building one of these:":"Thử xây một trong những nhà này:","🧱 Build something new":"🧱 Xây cái mới","You are so good at this that the house is":"Con giỏi phần này quá nên ngôi nhà","resting until tomorrow":"được nghỉ đến ngày mai","Builders who learn lots of things build the best cities!":"Người thợ học được nhiều thứ sẽ xây được thành phố đẹp nhất!"});
+VI_RX.push([/^(.*): Champion!$/,"$1: Vô địch!"],[/^🏆 Champion! (.*) is resting until tomorrow\.$/,"🏆 Vô địch! $1 được nghỉ đến ngày mai."]);
 </script>
 <script>
 "use strict";
