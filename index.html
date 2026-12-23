@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Magnolia">
 <meta name="theme-color" content="#fbf6f1">
-<title>Magnolia Learning World V1.28</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2b2340">
+<title>Magnolia Learning World V1.29</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2b2340">
 <!--
   MAGNOLIA LEARNING DECK V1.1  —  single-file, offline-first prototype.
   No external libraries, fonts, CDNs or APIs. Everything below is HTML, CSS and plain JavaScript.
@@ -221,7 +221,7 @@ details>summary{cursor:pointer;font-weight:700}
    No real names, schools or personal details. Dated history is generated relative to
    the day the app is first opened, so the sample always looks "current".
    ===================================================================================== */
-const APP_VERSION = "1.28";
+const APP_VERSION = "1.29";
 const VERIFIED_ON = "2026-12-18"; // date the web sources marked "verified" were checked while building V1.0
 
 const SOURCES = {
@@ -8408,6 +8408,104 @@ if(typeof nextButtons==="function"){ const _nb128=nextButtons; nextButtons=funct
   return _nb128.apply(this,arguments); }; }
 Object.assign(VI,{"🏆 Champion round: harder questions!":"🏆 Vòng vô địch: câu khó hơn!","Try building one of these:":"Thử xây một trong những nhà này:","🧱 Build something new":"🧱 Xây cái mới","You are so good at this that the house is":"Con giỏi phần này quá nên ngôi nhà","resting until tomorrow":"được nghỉ đến ngày mai","Builders who learn lots of things build the best cities!":"Người thợ học được nhiều thứ sẽ xây được thành phố đẹp nhất!"});
 VI_RX.push([/^(.*): Champion!$/,"$1: Vô địch!"],[/^🏆 Champion! (.*) is resting until tomorrow\.$/,"🏆 Vô địch! $1 được nghỉ đến ngày mai."]);
+</script>
+<script>
+"use strict";
+/* =====================================================================================
+   V1.29 — 🤝 FRIENDSHIP VILLAGE: the Friends & feelings section becomes a City district
+   (the parent asked, 2026-12-23). Every part of Friends & feelings is a house:
+   the 9 scenario topics, the two sorting games, Brave words, the feelings diary (daily
+   check-in), the Calm-down corner, and Friendship stories (library books about feelings,
+   school and friends). Bricks use the City's rule: 1 per answer, 2 if the first choice was
+   great; a check-in is 3, a finished calm-down tool 2, a brave sentence said 1, a book 6.
+   The houses are pseudo-skills in SKILL only (never in SKILLS), so curriculum, mastery,
+   benchmarks and plans are not touched. Friendship bricks live in S.friends.br; work done
+   before V1.29 is credited once (S.friends.brV), and that credit must never be removed.
+   ===================================================================================== */
+const FR_HOUSES=[
+ ...FR_CATS.map(c=>({id:"fr."+c.id, emo:c.emo, kid:c.kid, go:{cat:c.id}})),
+ {id:"fr.bully", emo:"🕵️", kid:"Is it bullying?", go:{sort:"stop"}},
+ {id:"fr.tell",  emo:"🛟", kid:"Sort it or tell?", go:{sort:"tell"}},
+ {id:"fr.words", emo:"🦁", kid:"Brave words", go:{v:"words"}},
+ {id:"fr.diary", emo:"💬", kid:"Feelings diary", go:{v:"checkin"}},
+ {id:"fr.calm",  emo:"🎈", kid:"Calm-down corner", go:{v:"calm"}},
+ {id:"fr.books", emo:"📚", kid:"Friendship stories", go:{v:"books"}}];
+const FR_HOUSE=Object.fromEntries(FR_HOUSES.map(h=>[h.id,h]));
+for(const h of FR_HOUSES) SKILL[h.id]={id:h.id, subj:"friends", title:h.kid, kid:h.kid, emo:h.emo, frHouse:true, gen:function(){ return null; }};
+const FR_SORT_HOUSE={stop:"fr.bully", tell:"fr.tell"};
+DISTRICTS.splice(DISTRICTS.findIndex(d=>d.locked),0,{id:"friends", emo:"🤝", name:"Friendship Village", col:"#ffc4d6", test:k=>k.subj==="friends"});
+
+/* ---------- bricks ---------- */
+function frBr(){ const F=frS(); F.br=F.br||{};
+  if(!F.brV){ const add=(id,n)=>{ F.br[id]=(F.br[id]||0)+n; };
+    for(const [sid,r] of Object.entries(F.res||{})){ const s=FR_SC.find(x=>x.id===sid); if(s&&r.n) add("fr."+s.c, r.best?2:1); }
+    for(const [k,s] of Object.entries(F.sorts||{})) if(FR_SORT_HOUSE[k]) add(FR_SORT_HOUSE[k], (s.n||0)+(s.ok||0));
+    add("fr.words", Object.keys(F.words||{}).length); add("fr.diary", (F.checkins||[]).length*3);
+    F.brV=1; save(); }
+  return F.br; }
+function frAddBr(id,n){ const b=frBr(); b[id]=(b[id]||0)+n; save(); }
+function frBookBricks(){ if(typeof LIB==="undefined"||typeof libRead!=="function") return 0; return LIB.filter(b=>b.tg&&(b.tg.includes("feelings")||b.tg.includes("school"))&&libRead(b.c)).length*6; }
+const _allBricks129=allBricks; allBricks=function(){ const o=_allBricks129.apply(this,arguments); try{ const b=frBr(); for(const h of FR_HOUSES) if(h.id!=="fr.books") o[h.id]=b[h.id]||0; o["fr.books"]=frBookBricks(); }catch(e){} return o; };
+const _districtState129=districtState; districtState=function(d,br){ if(!d||d.id!=="friends") return _districtState129.apply(this,arguments); br=br||allBricks();
+  const houses=FR_HOUSES.map(h=>houseOf(h.id,br)); return {d, houses, floors:houses.reduce((x,h)=>x+h.floors,0), built:houses.filter(h=>h.started).length, people:houses.reduce((x,h)=>x+h.people,0), stars:houses.filter(h=>h.lv>=3&&h.started).length}; };
+
+/* a house in Friendship Village has a ⭐ when every scenario in it was answered well first time */
+const _houseOf129=houseOf; houseOf=function(id,br){ const h=_houseOf129.apply(this,arguments); if(FR_HOUSE[id]){ const c=FR_HOUSE[id].go.cat; let full=false;
+    if(c){ const b=frBest(c); full=b.n>0&&b.best===b.n; } else if(FR_HOUSE[id].go.sort){ const s=(frS().sorts||{})[FR_HOUSE[id].go.sort]; full=!!s&&s.ok===s.n; }
+    h.lv=full?3:h.started?2:0; } return h; };
+
+/* ---------- tapping a house: go to that part of Friends & feelings ---------- */
+function frBuildGo(id){ closeModal(); const g=(FR_HOUSE[id]||{}).go||{}; UI.quiz=null; UI.tab="friends"; UI.frFrom=id;
+  if(g.cat) return frPlayStart(g.cat); if(g.sort) return frSortStart(g.sort);
+  if(g.v==="checkin") return frGo("checkin",{ci:{step:0,ev:[]}}); if(g.v==="books"){ frGo("home"); setTimeout(()=>{ const el=[...document.querySelectorAll("#cview h3")].find(h=>/Stories about friends/.test(h.textContent)); if(el) el.scrollIntoView({block:"center",behavior:"smooth"}); },150); return; }
+  frGo(g.v||"home"); }
+const _startQuiz129=startQuiz; startQuiz=function(o){ const sk=(o&&o.skills)||[]; if(sk.length&&sk.every(x=>FR_HOUSE[x])) return frBuildGo(sk[Math.floor(Math.random()*sk.length)]); return _startQuiz129.apply(this,arguments); };
+const _buildGo129=buildGo; buildGo=function(id){ if(FR_HOUSE[id]) return frBuildGo(id); return _buildGo129.apply(this,arguments); };
+function frGoLabel(id){ const g=FR_HOUSE[id].go; return g.cat?"🎭 Build it! (5 stories)":g.sort?"🧱 Build it! (sorting game)":g.v==="words"?"🦁 Build it with brave words":g.v==="checkin"?"💬 Tell me about your day":g.v==="calm"?"🎈 Build it with a calm-down tool":"📚 Read a friendship story"; }
+const _buildAsk129=buildAsk; buildAsk=function(id){ _buildAsk129.apply(this,arguments); if(!FR_HOUSE[id]) return; const b=document.querySelector("#modalRoot .btn.pink.big"); if(b) b.textContent=frGoLabel(id);
+  const p=[...document.querySelectorAll("#modalRoot p.small.muted")].find(x=>/Every question/.test(x.textContent)); if(p) p.textContent=frRuleText(id); };
+function frRuleText(id){ const g=FR_HOUSE[id].go; return g.cat||g.sort?"Every answer = 1 brick. A great first choice = 2 bricks!":g.v==="words"?"Every brave sentence you say = 1 brick.":g.v==="checkin"?"Telling me about your day = 3 bricks (once a day).":g.v==="calm"?"Every calm-down tool you finish = 2 bricks.":"Every friendship story you read = 6 bricks."; }
+const _streetAsk129=streetAsk; streetAsk=function(kind,id){ if(!(kind==="district"&&id==="friends")) return _streetAsk129.apply(this,arguments);
+  const br=allBricks(); modal(`<div style="text-align:center"><h2 style="margin:4px 0">🤝 Friendship Village</h2><p>Which house do you want to build?</p></div>
+   ${FR_HOUSES.map(h=>{ const s=houseOf(h.id,br); return `<div class="row" style="gap:8px;align-items:center;margin:6px 0"><button class="btn soft" style="min-width:210px;justify-content:flex-start" onclick="closeModal();buildAsk('${h.id}')">${h.emo} ${esc(h.kid)}</button><span class="small">${s.started?`🏢 ${s.floors}`:"🚧"}</span><div style="flex:1;min-width:60px">${wBar(s.prog,"#e98a5f")}</div></div>`; }).join("")}
+   <div class="row" style="justify-content:center;gap:8px;margin-top:10px"><button class="btn pink" onclick="closeModal();frPlayStart('mixed')">🎲 Build the whole street (5 mixed stories)</button><button class="btn ghost" onclick="closeModal()">Not now</button></div>`); };
+
+/* ---------- earning bricks in Friends & feelings, and showing the build ---------- */
+function frSnap(){ UI.frB0=allBricks(); }
+function frBuildPanel(ids){ const b0=UI.frB0; if(!b0) return ""; const br=allBricks(); ids=ids.filter(id=>(br[id]||0)>(b0[id]||0)); if(!ids.length) return "";
+  const id=ids.sort((a,b)=>(br[b]-b0[b])-(br[a]-b0[a]))[0]; const W=S.world||(S.world={}); W.last={kind:"house",id,B0:b0[id]||0,B1:br[id],at:Date.now()}; save();
+  return `<div class="buildpanel" style="margin-top:14px">${bigHouseSVG(id,b0[id]||0,br[id])}${houseLine(id,b0[id]||0,br[id])}${ids.slice(1).map(x=>`<div class="small">🧱 +${br[x]-(b0[x]||0)} for ${SKILL[x].emo} ${esc(SKILL[x].kid)}</div>`).join("")}${typeof nextButtons==="function"?nextButtons("house",id,br[id]):""}<button class="btn soft sm" style="margin-top:6px" onclick="UI.tab='world';UI.sub.w='d:friends';renderChild();window.scrollTo(0,0)">🏙️ See it in Friendship Village</button></div>`; }
+/* scenarios */
+const _frPlayStart129=frPlayStart; frPlayStart=function(cat){ frSnap(); return _frPlayStart129.apply(this,arguments); };
+const _frPick129=frPick; frPick=function(k){ const f=UI.fr; const s=FR_SC.find(x=>x.id===f.q[f.i]); const first=!f.picked.length; const r=_frPick129.apply(this,arguments);
+  if(s && first) frAddBr("fr."+s.c, s.o[k][1]===2?2:1); return r; };
+const _frPlayView129=frPlayView; frPlayView=function(v){ _frPlayView129(v); const f=UI.fr; if(!f.done) return; const card=v.querySelector(".card"); if(card) card.insertAdjacentHTML("beforeend",frBuildPanel([...new Set(f.q.map(id=>"fr."+FR_SC.find(x=>x.id===id).c))])); if(typeof sceneMountAll==="function") sceneMountAll(); };
+/* sorting games */
+const _frSortStart129=frSortStart; frSortStart=function(k){ frSnap(); return _frSortStart129.apply(this,arguments); };
+const _frSortPick129=frSortPick; frSortPick=function(b){ const f=UI.fr; const G=FR_SORTS[f.k]; const card=G.cards[f.order[f.i]]; if(FR_SORT_HOUSE[f.k]) frAddBr(FR_SORT_HOUSE[f.k], b===card[1]?2:1); return _frSortPick129.apply(this,arguments); };
+const _frSortView129=frSortView; frSortView=function(v){ _frSortView129(v); const f=UI.fr; if(f.i<FR_SORTS[f.k].cards.length) return; const card=v.querySelector(".card"); if(card) card.insertAdjacentHTML("beforeend",frBuildPanel([FR_SORT_HOUSE[f.k]])); };
+/* brave words */
+const _frWordDone129=frWordDone; frWordDone=function(k){ frAddBr("fr.words",1); _frWordDone129.apply(this,arguments); toast("🦁 Brave voice! +1 brick for the Brave words house"); };
+/* daily check-in: 3 bricks the first time each day */
+const _frCheckinSave129=frCheckinSave; frCheckinSave=function(){ frSnap(); const first=!frS().checkins.some(x=>x.date===today()); if(first) frAddBr("fr.diary",3); return _frCheckinSave129.apply(this,arguments); };
+const _frCheckinView129=frCheckinView; frCheckinView=function(v){ _frCheckinView129(v); if(UI.fr.ci.step!==3) return; const card=v.querySelector(".card"); if(card){ const p=frBuildPanel(["fr.diary"]); if(p) card.insertAdjacentHTML("beforeend",p); UI.frB0=null; } };
+/* calm-down corner: a finished tool = 2 bricks (once per tool per day) */
+function frCalmDone(tool){ const F=frS(); F.calmDone=F.calmDone||{}; const key=today()+":"+tool; if(F.calmDone[key]) return; F.calmDone[key]=1;
+  Object.keys(F.calmDone).forEach(k=>{ if(!k.startsWith(today())) delete F.calmDone[k]; }); frAddBr("fr.calm",2); toast("🎈 +2 bricks for the Calm-down corner house"); }
+const _frBreathe129=frBreathe; frBreathe=function(){ _frBreathe129.apply(this,arguments); setTimeout(()=>{ if(UI.tab==="friends"&&UI.fr&&UI.fr.tool==="balloon") frCalmDone("balloon"); },4200*10+300); };
+const _frCalmView129=frCalmView; frCalmView=function(v){ _frCalmView129(v); const t=UI.fr.tool; if(!t||t==="balloon") return;
+  if(t==="senses"&&(UI.fr.si||0)<5) return; const card=v.querySelector(".card"); if(!card) return;
+  if(t==="senses"){ frCalmDone("senses"); return; }
+  card.insertAdjacentHTML("beforeend",`<button class="btn leaf" style="margin-top:12px" onclick="frCalmDone('${t}');this.disabled=true;this.textContent='✓ Well done!'">✓ I did it</button>`); };
+
+/* ---------- Friends page: show Friendship Village at the top ---------- */
+const _cFriends129=cFriends; cFriends=function(v){ _cFriends129(v); if(UI.fr&&UI.fr.v!=="home") return; const br=allBricks(); const st=districtState(DISTRICTS.find(d=>d.id==="friends"),br);
+  const h=v.querySelector(".hello"); if(h) h.insertAdjacentHTML("afterend",`<button class="card" style="width:100%;text-align:left;margin:12px 0 0;border:3px solid #ffc4d6" onclick="UI.tab='world';UI.sub.w='d:friends';renderChild();window.scrollTo(0,0)"><b style="font-size:1.15rem">🤝 My Friendship Village</b><br><span class="small">🏠 ${st.built} of ${st.houses.length} houses started · 🏢 ${st.floors} floors · ⭐ ${st.stars}. Every story you practise builds it! Tap to see it.</span></button>`); };
+/* parent: Friendships & behaviour overview shows the village */
+const _frPOverview129=frPOverview; frPOverview=function(p){ _frPOverview129(p); const br=allBricks(); const rows=FR_HOUSES.map(h=>{ const s=houseOf(h.id,br); return `<tr><td>${h.emo} ${esc(h.kid)}</td><td>${s.B}</td><td>${s.started?s.floors:"—"}</td></tr>`; }).join("");
+  p.insertAdjacentHTML("beforeend",`<div class="card" style="margin-top:14px"><h3 style="margin-top:0">🤝 ${FRL("Friendship Village in her City","Làng Tình bạn trong Thành phố của con")}</h3><div class="tablewrap"><table><tr><th>${FRL("House","Nhà")}</th><th>${FRL("Bricks","Gạch")}</th><th>${FRL("Floors","Tầng")}</th></tr>${rows}</table></div></div>`); };
+
+Object.assign(VI,{"Friendship Village":"Làng Tình bạn","🤝 Friendship Village":"🤝 Làng Tình bạn","🤝 My Friendship Village":"🤝 Làng Tình bạn của con","🏙️ See it in Friendship Village":"🏙️ Xem ở Làng Tình bạn","Feelings diary":"Nhật ký cảm xúc","Friendship stories":"Truyện tình bạn","✓ I did it":"✓ Con làm xong rồi","🎲 Build the whole street (5 mixed stories)":"🎲 Xây cả phố (5 tình huống trộn)"});
 </script>
 <script>
 "use strict";
