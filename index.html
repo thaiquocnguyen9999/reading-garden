@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Magnolia">
 <meta name="theme-color" content="#fbf6f1">
-<title>Magnolia Learning World V1.29</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2b2340">
+<title>Magnolia Learning World V1.30</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2b2340">
 <!--
   MAGNOLIA LEARNING DECK V1.1  —  single-file, offline-first prototype.
   No external libraries, fonts, CDNs or APIs. Everything below is HTML, CSS and plain JavaScript.
@@ -221,7 +221,7 @@ details>summary{cursor:pointer;font-weight:700}
    No real names, schools or personal details. Dated history is generated relative to
    the day the app is first opened, so the sample always looks "current".
    ===================================================================================== */
-const APP_VERSION = "1.29";
+const APP_VERSION = "1.30";
 const VERIFIED_ON = "2026-12-18"; // date the web sources marked "verified" were checked while building V1.0
 
 const SOURCES = {
@@ -6381,16 +6381,15 @@ function nowBuildingPanel(){ const W=S.world||{}; let id=W.last&&SKILL[W.last.id
 function skillRows(houses){ return houses.map(h=>{ const k=SKILL[h.id]; const can=!!k.gen; return `<div class="row" style="gap:8px;align-items:center;margin:4px 0"><button class="btn soft sm" style="min-width:200px;justify-content:flex-start" ${can?`onclick="startQuiz({skills:['${h.id}'],n:${h.id==="m.plus"||h.id==="m.minus"?8:5},title:SKILL['${h.id}'].kid})"`:"disabled"}>${k.emo} ${esc(k.kid)}</button><span class="small">${h.started?`🏢 ${h.floors}`:"🚧"}${h.lv>=3&&h.started?" ⭐":""}</span><div style="flex:1;min-width:60px">${wBar(h.prog,"#e98a5f")}</div></div>`; }).join(""); }
 cWorld=function(v){ let sub=UI.sub.w||"city"; if(sub==="house") sub="d:maths"; const br=allBricks();
   if(sub.startsWith("d:")){ const d=DISTRICTS.find(x=>x.id===sub.slice(2)); if(d && !d.locked){ const st=districtState(d,br);
-      const map=d.id==="maths"?isoMapSVG(mathsTownBlocks(),{per:3,houseCols:3,tw:60,fh:15,label:d.name,click:b=>`streetAsk('area','${b.id}')`}):isoMapSVG([{id:d.id,emo:d.emo,name:d.name,col:d.col,houses:st.houses}],{per:1,houseCols:5,tw:80,fh:20,label:d.name,click:b=>`streetAsk('district','${d.id}')`});
-      v.innerHTML=`<button class="btn ghost sm" onclick="UI.sub.w='city';renderChild()">⬅ My City</button><h1>${d.emo} ${esc(d.name)}</h1><p class="tapbuild">👆 Tap a house to build it, or tap a street name to build the whole street!</p><div class="card" style="padding:8px">${map}</div>
+      const map=streetsHTML(d.id==="maths"?mathsTownBlocks():[{id:d.id,emo:d.emo,name:d.name,col:d.col,houses:st.houses}], b=>d.id==="maths"?`streetAsk('area','${b.id}')`:`streetAsk('district','${d.id}')`);
+      v.innerHTML=`<button class="btn ghost sm" onclick="cityBack()">⬅ My City</button><h1>${d.emo} ${esc(d.name)}</h1><p class="tapbuild">👆 Tap a house to build it, or tap a green street sign to build the whole street!</p><div class="card" style="padding:8px">${map}</div>
        <div class="card" style="margin-top:12px"><p style="font-size:1.15rem;margin:0 0 8px">🏠 ${st.built} of ${st.houses.length} houses started · 🏢 ${st.floors} floors · ⭐ ${st.stars} secure · 👨‍👩‍👧 ${st.people} people</p>
-       <p class="small muted">Every skill is a house. Every question = 1 brick, right first time = 2 bricks.${d.id==="english"?" Every book you read = 6 bricks for the Reading house.":""} Windows light up 💡 when you know the skill, and a ⭐ appears when it is secure.</p>${skillRows(st.houses)}</div>`; return; } sub="city"; }
+       <p class="small muted">Every skill is a house. Every question = 1 brick, right first time = 2 bricks.${d.id==="english"?" Every book you read = 6 bricks for the Reading house.":""} Windows light up 💡 when you know the skill, and a ⭐ appears when it is secure.</p>${skillRows(st.houses)}</div>`; ctFit(v); return; } sub="city"; }
   const blocks=cityBlocks(br); const sts=DISTRICTS.filter(d=>!d.locked).map(d=>districtState(d,br));
   const tot={houses:sts.reduce((a,s)=>a+s.built,0), all:sts.reduce((a,s)=>a+s.houses.length,0), floors:sts.reduce((a,s)=>a+s.floors,0), people:sts.reduce((a,s)=>a+s.people,0), stars:sts.reduce((a,s)=>a+s.stars,0)};
-  v.innerHTML=`<h1>🏙️ My City</h1>${nowBuildingPanel()}<p class="tapbuild">👆 Tap a house to build it, or tap a district to go there!</p><div class="card" style="padding:8px">${isoMapSVG(blocks,{per:3,houseCols:4,tw:56,fh:14,click:b=>b.locked?"":`UI.sub.w='d:${b.id}';renderChild()`})}</div>
+  v.innerHTML=`<h1>🏙️ My City</h1>${nowBuildingPanel()}<p class="tapbuild">👆 Tap an area to go there!</p><div class="card" style="padding:8px">${cityMapHTML(blocks)}</div>
    <div class="card" style="margin-top:12px"><p style="font-size:1.15rem;margin:0 0 8px">🏠 ${tot.houses} of ${tot.all} houses started · 🏢 ${tot.floors} floors · ⭐ ${tot.stars} secure · 👨‍👩‍👧 ${tot.people} people live here</p>
-   <p class="small muted">Each subject is a district, and each skill is a house in it. Tap a district to see it up close. Physics, Chemistry and Biology open when you go to secondary school.</p>
-   <div class="bigchoice" style="margin-top:8px">${DISTRICTS.map((d,i)=>{ if(d.locked) return `<button disabled style="opacity:.55"><span class="emo">${d.emo}</span>${esc(d.name)}<span class="small">🔒 ${esc(d.locked)}</span></button>`; const s=sts.find(x=>x.d===d); return `<button onclick="UI.sub.w='d:${d.id}';renderChild()"><span class="emo">${d.emo}</span>${esc(d.name)}<span class="small">🏠 ${s.built}/${s.houses.length} · 🏢 ${s.floors}</span></button>`; }).join("")}</div></div>`; };
+   <p class="small muted">Each subject is an area, and each skill is a house in it. Physics, Chemistry and Biology open when you go to secondary school.</p></div>`; ctFit(v); };
 CHILD_TABS.forEach(t=>{ if(t[0]==="world"){ t[1]="🏙️"; t[2]="My City"; } });
 const _renderChild117=renderChild; renderChild=function(){ const r=_renderChild117.apply(this,arguments); if(UI.tab==="world") $$("#child .childnav button").forEach(b=>b.classList.toggle("on", b.getAttribute("aria-label")==="My City")); return r; };
 
@@ -6670,10 +6669,10 @@ const _buildPanel1194=buildPanel; buildPanel=function(Q){ let h=_buildPanel1194.
 /* tell the child what opens next, under the City map */
 const _cWorld1193=cWorld; cWorld=function(v){
   if(UI.sub.w==="d:centre"){ const B=townCentreBlock(); const f=cityFloors();
-    v.innerHTML=`<button class="btn ghost sm" onclick="UI.sub.w='city';renderChild()">⬅ My City</button><h1>🏙️ Town Centre</h1><p class="tapbuild">👆 Tap a place to build it!</p><div class="card" style="padding:8px">${isoMapSVG([B],{per:1,houseCols:4,tw:120,fh:24,label:"Town Centre"})}</div>
-     <div class="card" style="margin-top:12px"><p style="font-size:1.15rem;margin:0 0 8px">🧱 Each place is built by its own activities. Tap one to build it!</p><div class="bigchoice">${B.amen.map(a=>`<button onclick="amenAsk('${a.id}')" style="${a.open?"":"opacity:.8"}"><span class="emo">${a.emo}</span>${esc(a.name)}<span class="small">${a.open?"✅ Open":`🚧 ${a.B}/${a.need}`}</span></button>`).join("")}</div></div>`; return; }
+    v.innerHTML=`<button class="btn ghost sm" onclick="cityBack()">⬅ My City</button><h1>🏙️ Town Centre</h1><p class="tapbuild">👆 Tap a place to build it!</p><div class="card" style="padding:8px">${centreHTML(B.amen)}</div>
+     <p class="small muted" style="margin:10px 4px">🧱 Each place is built by its own activities. Tap one to build it!</p>`; ctFit(v); return; }
   _cWorld1193(v); if((UI.sub.w||"city")!=="city") return; const B=townCentreBlock(); const nx=B.amen.filter(a=>!a.open).sort((x,y)=>(x.need-x.B)-(y.need-y.B))[0]; const card=v.querySelectorAll(".card")[1]; if(!card) return;
-  card.insertAdjacentHTML("afterend",`<div class="card" style="margin-top:12px;background:var(--sun-soft);cursor:pointer" onclick="UI.sub.w='d:centre';renderChild()"><b>🏙️ Town Centre:</b> ${B.amen.map(a=>`<span title="${esc(a.name)}" style="font-size:1.5rem;${a.open?"":"opacity:.35"}">${a.emo}</span>`).join(" ")}${nx?`<div style="margin-top:4px">Closest: ${nx.emo} <b>${esc(nx.name)}</b> — only <b>${nx.need-nx.B}</b> more bricks!</div>${wBar(nx.prog,"#f2a600")}<div class="small">👆 Tap to build</div>`:`<div>Everything is open — what a City!</div>`}</div>`); };
+  card.insertAdjacentHTML("afterend",`<div class="card" style="margin-top:12px;background:var(--sun-soft);cursor:pointer" onclick="cityGo('centre')"><b>🏙️ Town Centre:</b> ${B.amen.map(a=>`<span title="${esc(a.name)}" style="font-size:1.5rem;${a.open?"":"opacity:.35"}">${a.emo}</span>`).join(" ")}${nx?`<div style="margin-top:4px">Closest: ${nx.emo} <b>${esc(nx.name)}</b> — only <b>${nx.need-nx.B}</b> more bricks!</div>${wBar(nx.prog,"#f2a600")}<div class="small">👆 Tap to build</div>`:`<div>Everything is open — what a City!</div>`}</div>`); };
 
 Object.assign(VI,{"Town Centre":"Trung tâm Thành phố","Playground":"Sân chơi","Supermarket":"Siêu thị","Car park":"Bãi đỗ xe","Petrol station":"Trạm xăng","Garage":"Gara sửa xe","Sports park":"Khu thể thao","Swimming pool":"Hồ bơi","Fountain square":"Quảng trường đài phun nước","School":"Trường học","Furniture shop":"Cửa hàng nội thất","✅ Open! Your City built it.":"✅ Đã mở! Thành phố của con đã xây được.","Build any house in any district to get floors.":"Xây nhà ở bất kỳ khu nào để có thêm tầng.","Everything is open — what a City!":"Mở hết rồi — thành phố tuyệt quá!","👆 Tap a place to see it!":"👆 Bấm vào một nơi để xem!","✅ Open":"✅ Đã mở"});
 VI_RX.push([/^🔒 (\d+) floors$/,"🔒 $1 tầng"],[/^Next: (.*) opens at (\d+) floors — only (\d+) more!$/,"Tiếp theo: $1 mở khi có $2 tầng — chỉ còn $3 nữa!"]);
@@ -8506,6 +8505,95 @@ const _frPOverview129=frPOverview; frPOverview=function(p){ _frPOverview129(p); 
   p.insertAdjacentHTML("beforeend",`<div class="card" style="margin-top:14px"><h3 style="margin-top:0">🤝 ${FRL("Friendship Village in her City","Làng Tình bạn trong Thành phố của con")}</h3><div class="tablewrap"><table><tr><th>${FRL("House","Nhà")}</th><th>${FRL("Bricks","Gạch")}</th><th>${FRL("Floors","Tầng")}</th></tr>${rows}</table></div></div>`); };
 
 Object.assign(VI,{"Friendship Village":"Làng Tình bạn","🤝 Friendship Village":"🤝 Làng Tình bạn","🤝 My Friendship Village":"🤝 Làng Tình bạn của con","🏙️ See it in Friendship Village":"🏙️ Xem ở Làng Tình bạn","Feelings diary":"Nhật ký cảm xúc","Friendship stories":"Truyện tình bạn","✓ I did it":"✓ Con làm xong rồi","🎲 Build the whole street (5 mixed stories)":"🎲 Xây cả phố (5 tình huống trộn)"});
+</script>
+<script>
+/* =====================================================================================
+   V1.30 — A CITY MAP THAT CANNOT BE MIS-TAPPED (Thai 2026-12-23)
+   On the old map each name sat on the area in front of it (the "Geography Harbour" sign was
+   drawn on Arts Corner), and tiny houses, places and locked plots all took taps, so a tap
+   often opened something else. Now every area is its own city block between the roads:
+   • the name sign is inside the block it names, and names never overlap;
+   • the WHOLE block is one button, and roads between blocks do nothing;
+   • on the City map a tap only chooses the area; houses and places are tapped one step in,
+     where each has its own block and its own name;
+   • locked blocks are grey, say when they open, and never open anything else.
+   The half-3D houses and places are the same drawings as before.
+   Used by cWorld in 103_city.js and 107_centre.js. A new district needs nothing extra here.
+   ===================================================================================== */
+(function(){ const st=document.createElement("style"); st.textContent=`
+.ctmap{background:#8a8f99;border-radius:20px;padding:12px;overflow:hidden}
+.ctrow{display:flex;gap:14px}
+.ctroad{position:relative;height:34px;overflow:hidden}
+.ctroad::before{content:"";position:absolute;left:0;right:0;top:50%;margin-top:-1px;border-top:2px dashed rgba(255,255,255,.75)}
+.ctcar{position:absolute;inset:0;animation:ctDrive 14s linear infinite;pointer-events:none}
+.ctcar i{position:absolute;left:0;top:3px;font-style:normal;font-size:20px;line-height:28px}
+.ctcar.r i{transform:scaleX(-1)}
+.ctcar.l{animation-name:ctDriveL}
+@keyframes ctDrive{from{transform:translateX(-30px)}to{transform:translateX(100%)}}
+@keyframes ctDriveL{from{transform:translateX(100%)}to{transform:translateX(-30px)}}
+.cttile{min-width:0;margin:0;padding:8px 6px;border:3px solid var(--ct,#86c06c);border-radius:18px;background:linear-gradient(#dff2ff 0,#eef9ff 45%,#a6dd8f 45.5%,#97d47e);color:#2b2340;font:inherit;display:flex;flex-direction:column;align-items:center;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+.cttile>*{pointer-events:none}
+.cttile:active{transform:scale(.97);box-shadow:0 0 0 5px #ffb000}
+.cttile:focus-visible{outline:4px solid #ffb000;outline-offset:2px}
+.ctsign{background:#fff;border:2px solid #2b2340;border-radius:14px;padding:4px 10px;font-weight:800;font-size:1.12rem;line-height:1.2;max-width:100%;text-align:center;overflow-wrap:break-word}
+.cttile svg{display:block;width:100%;height:150px;margin:auto 0 4px;padding-top:6px;box-sizing:border-box}
+.ctst{background:rgba(255,255,255,.88);border-radius:10px;padding:2px 8px;font-size:.92rem;font-weight:700;text-align:center}
+.cttile.lock{background:#d5d5d8;border:3px dashed #8f8f96;color:#55555e;cursor:default}
+.cttile.lock .ctsign{background:#ececef;border-color:#8f8f96}
+.lock .ctst{margin-top:auto}.ctlock{font-size:2.6rem;line-height:1.3;opacity:.75}
+.cttile.lock:active{transform:none;box-shadow:none}
+.ctstreet{min-width:0;display:flex;flex-direction:column;gap:8px}
+.ctname{margin:0;border:2px solid #fff;border-radius:12px;background:#1f6f4a;color:#fff;font:inherit;font-weight:800;font-size:1.05rem;padding:8px 10px;cursor:pointer;touch-action:manipulation}
+.ctname>*{pointer-events:none}
+.ctname:active{box-shadow:0 0 0 5px #ffb000}
+.ctstreet .ctrow{gap:10px;flex:1}
+.house .ctsign{font-size:.98rem;padding:3px 7px;border-radius:11px}
+@media (max-width:599px){.ctmap{padding:8px}.ctrow{gap:10px}.ctroad{height:26px}.ctcar i{top:0;font-size:17px;line-height:24px}.cttile{padding:6px 4px}.cttile svg{height:104px}.ctsign{font-size:.95rem;padding:3px 7px}.ctst{font-size:.8rem;padding:2px 6px}.house .ctsign{font-size:.8rem;padding:2px 5px}.ctstreet .ctrow{gap:8px}.ctname{font-size:.95rem}}
+@media (min-width:1100px){.cttile svg{height:170px}}
+@media (prefers-reduced-motion:reduce){.ctcar{animation:none}}`; document.head.appendChild(st); })();
+
+function ctSize(){ const w=window.innerWidth; return w<600?0:w<1100?1:2; }
+/* put blocks {span,html} into rows of `cols`; the first one that fits is taken, so no row has a hole while blocks remain */
+function ctRows(items, cols){ const L=items.slice(), rows=[]; while(L.length){ let left=cols; const r=[]; for(;;){ const i=L.findIndex(x=>Math.min(x.span,cols)<=left); if(i<0) break; const x=L.splice(i,1)[0]; left-=Math.min(x.span,cols); r.push(x); } rows.push(r); } return rows; }
+function ctMap(rows){ const cars=["🚗","🚌","🚕","🚚","🚙","🚓","🏍️"];
+  return `<div class="ctmap">${rows.map((r,i)=>(i?`<div class="ctroad" aria-hidden="true"><div class="ctcar ${i%2?"r":"l"}" style="animation-duration:${11+i*2}s;animation-delay:-${i*3}s"><i style="left:${LIFE_STILL?20+i*9:0}%">${cars[i%cars.length]}</i></div></div>`:"")+`<div class="ctrow">${r.map(x=>x.html(`flex:${x.span} 1 0`)).join("")}</div>`).join("")}</div>`; }
+const CT_O={tw:56,th:28,ox:0,oy:0}, CT_BIG={tw:120,th:60,ox:0,oy:0};
+/* data-fit: "own" = zoom to this drawing; any other word = drawings with that word share one scale, so taller houses look taller */
+function ctSvg(inner, fit, minW){ return `<svg data-fit="${fit}" data-minw="${minW||0}" aria-hidden="true" preserveAspectRatio="xMidYMax meet"><g>${inner}</g></svg>`; }
+function ctHouses(houses,col){ const n=houses.length, c=Math.max(1,Math.min(5,Math.ceil(Math.sqrt(n*1.4)))), d=Math.ceil(n/c); const it=houses.map((h,i)=>({k:i%c+Math.floor(i/c),s:isoHouse(CT_O,i%c,Math.floor(i/c),h,col,14)})).sort((a,b)=>a.k-b.k);
+  return isoTile(CT_O,-.15,-.15,c+.3,d+.3,"#a6dd8f","#6fae55")+it.map(x=>x.s).join(""); }
+function ctCentre(amen){ const it=amen.map((a,i)=>({k:i%5+Math.floor(i/5),s:amenSVG(CT_O,i%5,Math.floor(i/5),a,14).replace(/<text[^>]*>🧱[^<]*<\/text>/,"")})).sort((a,b)=>a.k-b.k); return isoTile(CT_O,-.15,-.15,5.3,Math.ceil(amen.length/5)+.3,"#cfd3da","#9aa0ab")+it.map(x=>x.s).join(""); }
+function ctFit(v){ const L=[...v.querySelectorAll("svg[data-fit]")].map(s=>{ let b; try{ b=s.firstChild.getBBox(); }catch(e){ return null; } return {s,f:s.dataset.fit,b,w:Math.max(+s.dataset.minw,b.width),h:b.height}; }).filter(Boolean); const m={};
+  L.forEach(x=>{ if(x.f==="own") return; const g=m[x.f]||(m[x.f]={w:0,h:0}); g.w=Math.max(g.w,x.w); g.h=Math.max(g.h,x.h); });
+  L.forEach(x=>{ const g=m[x.f]||x; x.s.setAttribute("viewBox",`${(x.b.x+x.b.width/2-g.w/2-2).toFixed(1)} ${(x.b.y+x.b.height-g.h-2).toFixed(1)} ${(g.w+4).toFixed(1)} ${(g.h+4).toFixed(1)}`); }); }
+function ctSign(emo,name){ return `<span class="ctsign"><span>${emo}</span> <span>${esc(name)}</span></span>`; }
+
+/* the second tap of a double tap must not press something on the page that has just opened */
+let ctAt=0; function ctTap(fn){ if(Date.now()-ctAt<450) return; fn(); }
+function cityGo(id){ ctTap(()=>{ ctAt=Date.now(); UI.sub.w="d:"+id; renderChild(); window.scrollTo(0,0); }); }
+function cityBack(){ ctAt=Date.now(); UI.sub.w="city"; renderChild(); const m=document.querySelector("#child .ctmap"); if(m) m.scrollIntoView({block:"start"}); }
+function cityLocked(id){ const d=DISTRICTS.find(x=>x.id===id), vi=S.settings.lang==="vi"; toast(`🔒 ${vi&&VI[d.name]||d.name}: ${vi&&VI[d.locked]||d.locked}`); }
+
+function cityMapHTML(blocks){ const cols=[2,3,4][ctSize()]; const open=blocks.filter(b=>!b.locked&&b.id!=="centre"), centre=blocks.find(b=>b.id==="centre"), lock=blocks.filter(b=>b.locked);
+  const L=open.map(b=>({span:1,html:s=>`<button class="cttile" data-area="${b.id}" style="${s};--ct:${b.col}" onclick="cityGo('${b.id}')">${ctSign(b.emo,b.name)}${ctSvg(ctHouses(b.houses,b.col),"own",190)}<span class="ctst">🏠 ${b.houses.filter(h=>h.started).length}/${b.houses.length} · 🏢 ${b.houses.reduce((x,h)=>x+h.floors,0)}</span></button>`}));
+  if(centre) L.splice(cols,0,{span:1+(cols-(open.length+1)%cols)%cols,html:s=>`<button class="cttile" data-area="centre" style="${s};--ct:#ffb000" onclick="cityGo('centre')">${ctSign(centre.emo,centre.name)}${ctSvg(ctCentre(centre.amen),"own")}<span class="ctst">✅ ${centre.amen.filter(a=>a.open).length}/${centre.amen.length}</span></button>`});
+  const K=lock.map(b=>({span:1,html:s=>`<button class="cttile lock" data-area="${b.id}" style="${s}" onclick="cityLocked('${b.id}')">${ctSign(b.emo,b.name)}<span class="ctlock">🔒</span><span class="ctst">${esc(b.locked)}</span></button>`}));
+  return ctMap(ctRows(L,cols).concat(ctRows(K,Math.min(3,cols)))); }
+function ctHouse(h,col){ const k=SKILL[h.id]; return {span:1,html:s=>`<button class="cttile house isohouse" data-house="${h.id}" style="${s};--ct:${col}" onclick="ctTap(()=>buildAsk('${h.id}'))">${ctSign(k.emo,k.kid)}${ctSvg(isoHouse(CT_O,0,0,h,col,14),"house")}<span class="ctst">${h.started?`🏢 ${h.floors}`:"🚧"}${h.lv>=3&&h.started?" ⭐":""}</span></button>`}; }
+/* streets = [{id,emo,name,col,houses}], ask = the onclick of a street sign */
+function streetsHTML(streets, ask){ const z=ctSize(), one=streets.length===1, cols=one?[3,4,6][z]:[3,5,8][z];
+  const L=streets.map(b=>{ const n=Math.min(b.houses.length,one?cols:3); return {span:one?cols:Math.min(cols,Math.max(2,n)),html:s=>`<div class="ctstreet" style="${s}"><button class="ctname" onclick="ctTap(()=>${ask(b)})"><span>${b.emo}</span> <span>${esc(b.name)}</span></button>${ctRows(b.houses.map(h=>ctHouse(h,b.col)),Math.min(cols,one?cols:3)).map(r=>`<div class="ctrow">${r.map(x=>x.html("flex:1 1 0")).join("")}</div>`).join("")}</div>`}; });
+  return ctMap(ctRows(L,cols)); }
+function centreHTML(amen){ const cols=[2,3,4][ctSize()]; const big={school:2,pool:2};
+  return ctMap(ctRows(amen.map(a=>({span:cols>2&&big[a.id]||1,html:s=>`<button class="cttile" data-place="${a.id}" style="${s};--ct:${a.open?"#ffb000":"#c9b48a"}" onclick="ctTap(()=>amenAsk('${a.id}'))">${ctSign(a.emo,a.name)}${ctSvg(amenSVG(CT_BIG,0,0,Object.assign({},a,{open:true}),24),"own",120)}<span class="ctst">${BIG[a.id]?`${a.open?"✅":"🚧"} ${bigDone(a.id,a.B)}/${BIG[a.id].stages.length}`:a.open?"✅ Open":`🧱 ${a.B}/${a.need}`}</span></button>`})),cols)); }
+/* turning the tablet changes how many blocks fit in a row */
+(function(){ let z=ctSize(); window.addEventListener("resize",()=>{ const n=ctSize(); if(n===z) return; z=n; if(UI.tab==="world"&&!UI.quiz&&document.querySelector("#child .ctmap")) renderChild(); }); })();
+
+Object.assign(VI,{"Tap an area to go there!":"Bấm vào một khu để đến đó!","Tap a house to build it, or tap a green street sign to build the whole street!":"Bấm vào một ngôi nhà để xây, hoặc bấm biển tên phố màu xanh để xây cả phố!",
+ "Each subject is an area, and each skill is a house in it. Physics, Chemistry and Biology open when you go to secondary school.":"Mỗi môn học là một khu, mỗi kỹ năng là một ngôi nhà trong khu đó. Vật lý, Hóa học và Sinh học sẽ mở khi con lên cấp 2.",
+ "Tap a place to build it!":"Bấm vào một nơi để xây!","Tap to build":"Bấm để xây","Each place is built by its own activities. Tap one to build it!":"Mỗi nơi được xây bằng bài tập riêng. Bấm vào để xây!","Open":"Đã mở"});
+/* translateNode drops a leading emoji before it looks a sentence up, so these patterns start after it */
+VI_RX.push([/^(\d+) of (\d+) houses started · 🏢 (\d+) floors · ⭐ (\d+) secure · 👨‍👩‍👧 (\d+) people(?: live here)?$/,"$1 / $2 nhà đã khởi công · 🏢 $3 tầng · ⭐ $4 vững · 👨‍👩‍👧 $5 người"]);
 </script>
 <script>
 "use strict";
