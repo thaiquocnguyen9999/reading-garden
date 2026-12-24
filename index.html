@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Magnolia">
 <meta name="theme-color" content="#fbf6f1">
-<title>Magnolia Learning World V1.30</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2b2340">
+<title>Magnolia Learning World V1.31</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2b2340">
 <!--
   MAGNOLIA LEARNING DECK V1.1  —  single-file, offline-first prototype.
   No external libraries, fonts, CDNs or APIs. Everything below is HTML, CSS and plain JavaScript.
@@ -221,7 +221,7 @@ details>summary{cursor:pointer;font-weight:700}
    No real names, schools or personal details. Dated history is generated relative to
    the day the app is first opened, so the sample always looks "current".
    ===================================================================================== */
-const APP_VERSION = "1.30";
+const APP_VERSION = "1.31";
 const VERIFIED_ON = "2026-12-18"; // date the web sources marked "verified" were checked while building V1.0
 
 const SOURCES = {
@@ -2769,7 +2769,7 @@ function typedHTML(Q){ const q=Q.q; const tries=q.opts.filter((o,k)=>Q.picked.in
     <button class="btn leaf big" ${dis} onclick="typedCheck()">Check ✔</button>${extra}</div>`; }
 function padKey(k){ const el=$("#typeIn"); if(!el||el.disabled) return; if(k==="del") el.value=el.value.slice(0,-1); else if(el.value.length<4) el.value+=k; }
 function peekWord(){ const q=UI.quiz.q; const el=$("#peek"); if(!el) return; el.innerHTML=`<span style="font-size:2.6rem;font-weight:800;letter-spacing:3px">${esc(q.ans)}</span>`; UI.quiz.q.peeks=(UI.quiz.q.peeks||0)+1; if(UI.quiz.q.peeks>1) UI.quiz.hinted=true;
-  clearTimeout(peekWord._t); peekWord._t=setTimeout(()=>{ const e=$("#peek"); if(e) e.innerHTML=`<span class="muted">🙈 Covered! Now write it.</span>`; const i=$("#typeIn"); if(i) i.focus(); },3000); }
+  clearTimeout(peekWord._t); peekWord._t=setTimeout(()=>{ const e=$("#peek"); if(e) e.innerHTML=`<button class="btn soft" onclick="peekWord()">🙈 Covered! Tap to see it again</button>`; const i=$("#typeIn"); if(i) i.focus(); },3000); }
 const _renderQuiz14=renderQuiz; renderQuiz=function(v){ _renderQuiz14(v); const Q=UI.quiz; if(!Q||Q.stage!=="q"||!Q.q) return; const q=Q.q;
   const qq=v.querySelector(".quizq"); const ans=v.querySelector(".answers");
   if(q.typed && ans){
@@ -3141,7 +3141,7 @@ const _pStudio14=pStudio; pStudio=function(m){ _pStudio14(m); const R=S.readAlou
 Object.assign(VI,{"Sounds & reading aloud":"Âm & đọc to","Hear the sounds, push the sound buttons, then read out loud.":"Nghe âm, bấm nút âm, rồi đọc to.","Sound cards":"Thẻ âm","Tap to hear a sound":"Chạm để nghe âm","Sound buttons":"Nút âm","Say each sound, then blend":"Đọc từng âm, rồi ghép lại","Alien words":"Từ người ngoài hành tinh","Made-up words — just sound them out":"Từ bịa ra — cứ đánh vần thôi","Read aloud":"Đọc to","Sentences and poems":"Câu và bài thơ","Listen and choose":"Nghe và chọn","Which word did you hear?":"Con nghe thấy từ nào?",
  "Tap a card. Listen. Say it back. Then think of another word with that sound!":"Chạm vào thẻ. Nghe. Nói lại. Rồi nghĩ thêm một từ có âm đó!","Year 1 sounds":"Âm của Year 1","Same sound, other spelling":"Cùng âm, cách viết khác","Year 2 spellings":"Cách viết của Year 2","Blend it for me":"Ghép giúp con","Just the word":"Chỉ đọc từ","Yes!":"Có!","Not yet":"Chưa","Again":"Làm lại","Sounds":"Âm",
  "Read to a grown-up, a toy, or the cat! Poems are good to learn by heart.":"Đọc cho người lớn, cho thú bông, hay cho mèo nghe! Thơ thì nên học thuộc.","Read it to me first":"Đọc cho con nghe trước","Listen to me read":"Nghe con đọc","For the grown-up — tick what you heard":"Dành cho người lớn — đánh dấu những gì nghe được","Another text":"Bài khác","Save ✔":"Lưu ✔",
- "Listen, then type the word.":"Nghe, rồi gõ từ đó.","Hear the word":"Nghe từ","Say it slowly":"Đọc chậm","Look, then cover":"Nhìn, rồi che","Type the answer.":"Gõ đáp án.","I wrote it on paper":"Con viết ra giấy","Show me choices":"Cho con xem lựa chọn","Type it instead":"Con gõ đáp án","Show me the word":"Cho con xem từ","Yes, the same":"Đúng, giống hệt","Not quite":"Chưa đúng","Write the word on paper. Then look:":"Viết từ ra giấy. Rồi nhìn:","Is yours the same, letter by letter?":"Từ của con có giống từng chữ không?","Covered! Now write it.":"Che rồi! Giờ con viết đi.",
+ "Listen, then type the word.":"Nghe, rồi gõ từ đó.","Covered! Tap to see it again":"Che rồi! Bấm để xem lại","Hear the word":"Nghe từ","Say it slowly":"Đọc chậm","Look, then cover":"Nhìn, rồi che","Type the answer.":"Gõ đáp án.","I wrote it on paper":"Con viết ra giấy","Show me choices":"Cho con xem lựa chọn","Type it instead":"Con gõ đáp án","Show me the word":"Cho con xem từ","Yes, the same":"Đúng, giống hệt","Not quite":"Chưa đúng","Write the word on paper. Then look:":"Viết từ ra giấy. Rồi nhìn:","Is yours the same, letter by letter?":"Từ của con có giống từng chữ không?","Covered! Now write it.":"Che rồi! Giờ con viết đi.",
  "Measuring":"Đo lường","3-D shapes":"Hình khối 3-D","Moves and turns":"Di chuyển và xoay","Swap and check":"Đổi chỗ và kiểm tra","Then or now?":"Trước đây hay bây giờ?","Apostrophes":"Dấu nháy","Lists and describing":"Liệt kê và miêu tả","Sound-alike words":"Từ đồng âm","Listening for sounds":"Nghe âm","Reading aloud":"Đọc to","Habitats":"Môi trường sống","Healthy me":"Cơ thể khoẻ mạnh","Like a scientist":"Như nhà khoa học","Hot and cold places":"Nơi nóng và lạnh","Maps":"Bản đồ","Bug hunt":"Tìm lỗi","Safe online":"An toàn trên mạng","Listening ears for words":"Đôi tai nghe từ","The device voice says sounds in an approximate way. Your school's phonics programme shows the exact pure sounds — ask the teacher which one they use.":"Giọng đọc của máy chỉ phát âm gần đúng. Chương trình phonics của trường có âm chuẩn — hỏi cô giáo trường dùng chương trình nào."});
 </script>
 <style>
@@ -5264,7 +5264,8 @@ function hwStage(L){ const it=(G().items.hw||{})[L]; return it?it.st:1; }
 function hwAccOf(L){ const r=S.handwriting.filter(h=>h.letter===L && h.acc!=null).slice(-3); return r.length?Math.round(r.reduce((a,b)=>a+b.acc,0)/r.length):null; }
 function hwStars2score(s){ return s>=3?1:s===2?0.6:0.2; }
 
-function sHand(w){ const H=UI.hw;
+const HW_BOX=`display:flex;align-items:center;justify-content:center;padding:4px;font-family:${HW_FONT.replace(/"/g,"'")}`;
+function sHand(w){ const H=UI.hw; clearTimeout(hwShowModel._t);
   if(!H){ const plan=growPick("hw", hwPool(), 6, HW_MAX); const A=G().items.hw||{};
     const conf=hwPool().filter(k=>itemState(A[k])==="confused"); const top=hwPool().filter(k=>A[k]&&A[k].st>=HW_MAX);
     w.innerHTML=`<h1>✍️ Handwriting</h1>
@@ -5279,13 +5280,19 @@ function sHand(w){ const H=UI.hw;
      <p class="small muted" style="margin-top:12px">Practising on paper matters most. A grown-up can print sheets in the Parent area (Studio).</p>`; return; }
   const L=H.list[H.i]; const s=hwStage(L); H.stage=s; const f=HW_FAMILIES.find(x=>x.id===hwFamOf(L)); 
   w.innerHTML=`<h1>${f.emo} ${HW_STAGE[s].emo} ${HW_STAGE[s].kid}</h1><p class="muted">Letter ${H.i+1} of ${H.list.length} · Level ${s} of ${HW_MAX}</p>
-   ${s>=3?`<p style="margin:0 0 6px">${s===3?"Look at the letter, then write it on the lines.":"Look carefully — it hides in 3 seconds!"}</p>`:""}
-   <div style="display:flex;gap:12px;align-items:stretch;max-width:900px">${s>=3?`<div id="hwModel" class="card" data-noi18n style="flex:0 0 150px;display:flex;align-items:center;justify-content:center;font-family:${HW_FONT.replace(/"/g,"'")};font-size:${s===3?(L.length>1?"3.6rem":"6rem"):"1.4rem"};padding:4px">${s===3?esc(L):"👀"}</div>`:""}<div style="position:relative;flex:1;max-width:720px"><canvas id="hwC" width="720" height="320" style="width:100%;touch-action:none;background:#fff;border-radius:20px;border:3px solid var(--line)"></canvas></div></div>
-   <div class="row" style="margin-top:10px"><button class="btn soft" onclick="hwClear()">🧽 Clear</button><button class="btn leaf big" onclick="hwCheck()">Check ✔</button><button class="btn soft" onclick="speak('${L.length>1?L.split("").join(" "):L}')">🔊</button>${s===4?`<button class="btn ghost sm" onclick="hwPeek()">👀 Peek</button>`:""}</div><div id="hwR" style="font-size:1.4rem;margin-top:8px"></div>`;
+   ${s>=3?`<p style="margin:0 0 6px">${s===3?"Look at the letter, then write it on the lines.":"Look carefully — it hides in 3 seconds! Forgot it? Tap 👀 to see it again."}</p>`:""}
+   <div style="display:flex;gap:12px;align-items:stretch;max-width:900px">${s===3?`<div id="hwModel" class="card" data-noi18n style="flex:0 0 150px;${HW_BOX};font-size:${L.length>1?"3.6rem":"6rem"}">${esc(L)}</div>`:s===4?`<div style="flex:0 0 150px;display:flex;flex-direction:column;gap:8px"><button id="hwModel" class="card" data-noi18n aria-label="Show or hide the letter" onclick="hwPeek()" style="flex:1;min-height:110px;width:100%;cursor:pointer;color:inherit;${HW_BOX}"></button><button id="hwShow" class="btn soft" onclick="hwPeek()" style="background:var(--sun-soft);width:100%;padding:10px 6px;font-size:1rem;line-height:1.25"></button></div>`:""}<div style="position:relative;flex:1;max-width:720px"><canvas id="hwC" width="720" height="320" style="width:100%;touch-action:none;background:#fff;border-radius:20px;border:3px solid var(--line)"></canvas></div></div>
+   <div class="row" style="margin-top:10px"><button class="btn soft" onclick="hwClear()">🧽 Clear</button><button class="btn leaf big" onclick="hwCheck()">Check ✔</button><button class="btn soft" onclick="speak('${L.length>1?L.split("").join(" "):L}')">🔊</button></div><div id="hwR" style="font-size:1.4rem;margin-top:8px"></div>`;
   hwSetup(L);
   if(s===4){ UI.hw.peeked=false; hwShowModel(3000); if(speechOK()) setTimeout(()=>speak(L.length>1?L.split("").join(" "):L),300); } }
-function hwShowModel(ms){ const m=$("#hwModel"); if(!m) return; const L=HWS&&HWS.L; m.style.fontSize=(L&&L.length>1)?"3.6rem":"6rem"; m.textContent=L; clearTimeout(hwShowModel._t); hwShowModel._t=setTimeout(()=>{ const e=$("#hwModel"); if(e){ e.style.fontSize="1.4rem"; e.textContent="🙈"; } },ms); }
-function hwPeek(){ if(UI.hw) UI.hw.peeked=true; hwShowModel(1500); }
+/* [V1.31] From memory: the letter hides after 3 seconds, but the child can always bring it back.
+   Opened by the child, it stays until the child hides it, so there is time to look and write. */
+function hwModelPaint(show){ const m=$("#hwModel"), b=$("#hwShow"); if(!m||!HWS) return; HWS.shown=show;
+  m.style.fontSize=show?(HWS.L.length>1?"3.6rem":"6rem"):"4rem"; m.textContent=show?HWS.L:"🙈";
+  if(b) b.innerHTML=show&&HWS.kept?"Hide the letter":"👀 Show the letter"; }
+function hwShowModel(ms){ clearTimeout(hwShowModel._t); if(!HWS) return; HWS.kept=false; hwModelPaint(true); hwShowModel._t=setTimeout(()=>hwModelPaint(false),ms); }
+function hwPeek(){ if(!HWS||HWS.stage!==4) return; clearTimeout(hwShowModel._t); if(HWS.kept){ HWS.kept=false; hwModelPaint(false); return; }
+  if(UI.hw) UI.hw.peeked=true; HWS.kept=true; hwModelPaint(true); }
 function hwStart(fam){ const list = fam ? growPick("hw", hwPool(fam), 6, HW_MAX) : growPick("hw", hwPool(), 6, HW_MAX);
   UI.hw={fam:fam||"mix", list, i:0, res:[]}; renderChild(); }
 
@@ -5356,7 +5363,7 @@ function hwShowMarks(r){ if(!HWS || r.free) return; const ctx=HWS.ctx; hwPaintGu
 function hwTip(r){ if(r.stars>=3) return ""; const t=[]; if(r.neat<.9) t.push("Write it once, slowly — no scribbling or going over again."); if(r.spill>.15) t.push(r.free?"Look at the model again: make the shape the same.":"Keep your finger on the grey line — the red bits slipped off."); if(r.cover<.85) t.push(r.free?"Some parts of the letter are missing.":"The blue parts were missed — finish the whole letter."); return t.slice(0,2).map(x=>`<div class="small" style="margin-top:4px">👉 ${x}</div>`).join(""); }
 function hwCheck(){ if(!HWS) return; const H=UI.hw; const r=hwScoreStage();
   if(!r.stars){ $("#hwR").innerHTML= HWS.stage>=3 ? "Write the letter on the lines first ✍️" : "Trace the grey letter with your finger first ✍️"; return; }
-  if(HWS.stage===4 && H.peeked){ r.stars=Math.min(r.stars,2); r.acc=Math.min(r.acc,84); }
+  if(HWS.stage===4 && H.peeked){ r.looked=r.stars===3; r.stars=Math.min(r.stars,2); r.acc=Math.min(r.acc,84); }
   H.tries=(H.tries||0)+1; H.best=Math.max(H.best||0, r.acc);
   S.handwriting.push({date:today(), fam:hwFamOf(HWS.L), letter:HWS.L, stars:r.stars, acc:r.acc, cover:r.cover, spill:r.spill, neat:r.neat, stage:HWS.stage, try:H.tries});
   hwShowMarks(r);
@@ -5367,7 +5374,7 @@ function hwCheck(){ if(!HWS) return; const H=UI.hw; const r=hwScoreStage();
     const g=growRate("hw", HWS.L, (H.tries<=2?best:Math.min(best,80))/100, HW_MAX); H.moves=H.moves||[]; if(g.moved) H.moves.push([HWS.L, g.moved, g.it.st]);
     up=g.moved>0?`<div class="small" style="margin-top:4px">🎉 <b>${esc(HWS.L)}</b> moves up! Next time: ${HW_STAGE[g.it.st].emo} ${HW_STAGE[g.it.st].name}</div>`:g.moved<0?`<div class="small" style="margin-top:4px">🤗 Next time <b>${esc(HWS.L)}</b> gets a little more help.</div>`:""; }
   const bar=`<span style="display:inline-block;width:160px;height:14px;border-radius:8px;background:var(--line);vertical-align:middle;overflow:hidden"><span style="display:block;height:100%;width:${r.acc}%;background:${r.stars===3?"var(--leaf)":r.stars===2?"var(--sun)":"var(--pink)"}"></span></span>`;
-  $("#hwR").innerHTML=`${"⭐".repeat(r.stars)}${"☆".repeat(3-r.stars)} <b>${r.acc}%</b> ${bar} ${r.stars===3?"Super careful writing!":r.stars===2?"Good — now make it neater!":"Slow down and try again."}${hwTip(r)}${up}
+  $("#hwR").innerHTML=`${"⭐".repeat(r.stars)}${"☆".repeat(3-r.stars)} <b>${r.acc}%</b> ${bar} ${r.stars===3?"Super careful writing!":r.looked?"Lovely writing! Next, try it without looking.":r.stars===2?"Good — now make it neater!":"Slow down and try again."}${hwTip(r)}${up}
     ${last?"":`<div class="row" style="margin-top:8px"><button class="btn pink" onclick="hwAgain()">🔁 Try it again (${3-H.tries} left)</button><button class="btn ghost sm" onclick="hwSkip()">Next ➜</button></div>`}`;
   save();
   if(last) setTimeout(()=>{ if(!UI.hw) return; hwAdvance(); }, up?2200:1600); }
@@ -5545,7 +5552,7 @@ const _pStudio12=pStudio; pStudio=function(m){ _pStudio12(m); const A=G().items.
 Object.assign(VI,{"My letters today":"Chữ của con hôm nay","Made from what you did last time: letters to fix first, then new and harder ones.":"Dựa trên lần trước: chữ cần sửa trước, rồi chữ mới và khó hơn.","Start ➜":"Bắt đầu ➜",
  "Trace":"Tô theo","Trace the dots":"Tô theo chấm","Copy it":"Nhìn và viết","From memory":"Viết theo trí nhớ","Try again":"Thử lại","New":"Mới","Or choose a letter family":"Hoặc chọn nhóm chữ",
  "Trace the grey letter":"Tô theo chữ xám","Trace the faint dots":"Tô theo các chấm mờ","Look, then write it in the box":"Nhìn mẫu rồi viết vào ô","Write it from memory":"Viết theo trí nhớ",
- "Look at the letter, then write it on the lines.":"Nhìn chữ mẫu rồi viết lên dòng kẻ.","Look carefully — it hides in 3 seconds!":"Nhìn kỹ nhé — 3 giây nữa chữ sẽ trốn!","👀 Peek":"👀 Xem lại",
+ "Look at the letter, then write it on the lines.":"Nhìn chữ mẫu rồi viết lên dòng kẻ.","Look carefully — it hides in 3 seconds! Forgot it? Tap 👀 to see it again.":"Nhìn kỹ nhé, 3 giây nữa chữ sẽ trốn! Quên thì bấm 👀 để xem lại.","Show the letter":"👀 Hiện lại chữ","Hide the letter":"🙈 Giấu chữ đi","Lovely writing! Next, try it without looking.":"Viết đẹp lắm! Lần tới thử viết mà không nhìn nhé.",
  "Super writing!":"Viết tuyệt lắm!","Good! Look at the shape again.":"Tốt! Nhìn lại hình chữ nhé.","Good! Stay on the line.":"Tốt! Đi theo đường nhé.","Nice try! Go slowly.":"Con cố gắng tốt! Đi chậm thôi.",
  "Write the letter on the lines first ✍️":"Con viết chữ lên dòng kẻ trước nhé ✍️","Lovely letters!":"Chữ đẹp quá!","Next time I'll start with the tricky ones and add something new.":"Lần sau sẽ bắt đầu bằng chữ khó, rồi thêm chữ mới.",
  "Today's challenge":"Thử thách hôm nay","Wow words:":"Từ hay:","Not quite yet? You can go ⬅ Back and add to your writing.":"Chưa đủ? Con có thể bấm ⬅ Quay lại để viết thêm.",
