@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Magnolia">
 <meta name="theme-color" content="#fbf6f1">
-<title>Magnolia Learning World V1.31</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2b2340">
+<title>Magnolia Learning World V1.32</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2b2340">
 <!--
   MAGNOLIA LEARNING DECK V1.1  —  single-file, offline-first prototype.
   No external libraries, fonts, CDNs or APIs. Everything below is HTML, CSS and plain JavaScript.
@@ -221,7 +221,7 @@ details>summary{cursor:pointer;font-weight:700}
    No real names, schools or personal details. Dated history is generated relative to
    the day the app is first opened, so the sample always looks "current".
    ===================================================================================== */
-const APP_VERSION = "1.31";
+const APP_VERSION = "1.32";
 const VERIFIED_ON = "2026-12-18"; // date the web sources marked "verified" were checked while building V1.0
 
 const SOURCES = {
@@ -2677,7 +2677,7 @@ function pStudio(m){ const toMark=S.writing.filter(w=>!w.mark); const marked=S.w
    <div class="card" style="margin-top:14px"><h3>🗣️ Big questions (talk & reasoning)</h3><p class="small muted">This week: “${esc(bigQuestion())}”. Ask it at dinner or in the car. Gently argue the other side so they practise answering.</p>${S.talks.length?`<div class="tablewrap"><table><tr><th>Date</th><th>Question</th><th>What you heard</th><th>Best “because” sentence</th></tr>${S.talks.slice(-10).reverse().map(t=>`<tr><td>${fmtDate(t.date)}</td><td>${esc(t.q)}</td><td>${t.ticks.length}/5 · ${esc(t.ticks.join(", "))}</td><td>${esc(t.best||"")}</td></tr>`).join("")}</table></div>`:"<p class='muted'>None yet.</p>"}</div>
    <div class="card" style="margin-top:14px"><h3>💬 Book talk</h3>${S.bookTalks.length?`<div class="tablewrap"><table><tr><th>Date</th><th>Book</th><th>Question</th><th>Ticks</th><th>Answer</th></tr>${S.bookTalks.slice(-10).reverse().map(t=>`<tr><td>${fmtDate(t.date)}</td><td>${esc((S.books.find(b=>b.id===t.bookId)||{}).title||"")}</td><td>${esc(t.q)}</td><td>${esc(t.ticks.join(", "))}</td><td>${esc(t.answer)}</td></tr>`).join("")}</table></div>`:"<p class='muted'>None yet. Use it after reading time, 2–3 minutes is enough.</p>"}</div>
    <div class="card" style="margin-top:14px"><h3>✍️ Handwriting</h3><p class="small muted">On-screen tracing checks whether the letter shape was followed. It cannot see where the letter was started or the pencil grip, so check those on paper.</p><div class="tablewrap"><table><tr><th>Letter family</th><th>Average stars (last 10)</th><th>Letters traced</th><th>Paper sheet</th></tr>${hwFam.map(([f,a,n])=>`<tr><td>${f.emo} ${f.name}</td><td>${a}</td><td>${n}</td><td><button class="btn soft sm" onclick="printHandwriting('${f.id}')">🖨️ Print</button></td></tr>`).join("")}</table></div></div>
-   <div class="grid g2" style="margin-top:14px"><div class="card"><h3>📜 History stories read</h3>${HISTORY.map(h=>`<div>${h.emo} ${esc(h.title)} — ${S.historyRead.filter(r=>r.id===h.id).length?`read ${S.historyRead.filter(r=>r.id===h.id).length}×`:"<span class='muted'>not yet</span>"}</div>`).join("")}<p class="small muted">Source: ${esc(srcRef("h.events",true))}</p></div>
+   <div class="grid g2" style="margin-top:14px"><div class="card"><h3>📜 History stories read</h3>${HISTORY.map(h=>`<div>${h.emo} ${esc(h.title)} — ${S.historyRead.filter(r=>r.id===h.id).length?`read ${S.historyRead.filter(r=>r.id===h.id).length}×`:"<span class='muted'>not yet</span>"}</div>${hrParent(h.id)}`).join("")}<p class="small muted">Source: ${esc(srcRef("h.events",true))}</p></div>
    <div class="card"><h3>🎵 Music & 🎨 Art</h3><p>Beat game: ${S.beats.length?S.beats.slice(-5).map(b=>b.hits+"/8").join(", "):"not played yet"}</p><p>Artworks: ${S.artworks.length}</p>${S.artworks.length?`<div class="row">${S.artworks.slice(-6).map(a=>a.image?`<img src="${a.image}" alt="${esc(a.title)}" style="height:80px;border-radius:8px">`:`<span class="pill">${esc(a.title)}</span>`).join("")}</div>`:""}</div></div>`; }
 const _pActions13=pActions; pActions=function(m){ _pActions13(m); const n=S.writing.filter(w=>!w.mark).length; if(n) m.insertAdjacentHTML("afterbegin",`<div class="card" style="margin-bottom:14px;border-left:6px solid var(--pink)"><div class="row between"><div><b>✏️ ${n} piece${n>1?"s":""} of writing to read and mark</b><div class="small muted">Takes about 2 minutes each. One kind comment + one next step.</div></div><button class="btn sm" onclick="UI.ptab='studio';renderParent()">Mark now</button></div></div>`); };
 
@@ -8601,6 +8601,138 @@ Object.assign(VI,{"Tap an area to go there!":"Bấm vào một khu để đến 
  "Tap a place to build it!":"Bấm vào một nơi để xây!","Tap to build":"Bấm để xây","Each place is built by its own activities. Tap one to build it!":"Mỗi nơi được xây bằng bài tập riêng. Bấm vào để xây!","Open":"Đã mở"});
 /* translateNode drops a leading emoji before it looks a sentence up, so these patterns start after it */
 VI_RX.push([/^(\d+) of (\d+) houses started · 🏢 (\d+) floors · ⭐ (\d+) secure · 👨‍👩‍👧 (\d+) people(?: live here)?$/,"$1 / $2 nhà đã khởi công · 🏢 $3 tầng · ⭐ $4 vững · 👨‍👩‍👧 $5 người"]);
+</script>
+<script>
+"use strict";
+/* =====================================================================================
+   [V1.32]  History: the child reads the story to the app.
+   - A History story has "🎤 I'll read it to you": one part (sentence or two) at a time, checked word by
+     word with the same listening session (SRS) and report as 📚 Read now. Then the 3-question quiz.
+   - Numbers are now part of the reading check everywhere. Before, "nine" was always marked "not heard"
+     (normSpeech turned it into 9 and the check threw digits away) and years like 1066 were never checked.
+     A year counts in any normal way of saying it: "ten sixty-six", "one thousand and sixty-six", "10 66".
+   - Words that sound the same (to/two/too, for/four, won/one, ate/eight) count as read.
+   The last read-aloud result is kept on today's S.historyRead entry as `aloud`. Test: t61.js.
+   ===================================================================================== */
+
+/* ---------- numbers in the reading check ---------- */
+const HN_1=["zero","one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve","thirteen","fourteen","fifteen","sixteen","seventeen","eighteen","nineteen"];
+const HN_10=["","","twenty","thirty","forty","fifty","sixty","seventy","eighty","ninety"];
+const HN_ORD={one:"first",two:"second",three:"third",five:"fifth",eight:"eighth",nine:"ninth",twelve:"twelfth"};
+const HN_SAME={to:"two",too:"two",for:"four",won:"one",ate:"eight"};
+function hnWords(n){ if(n<20) return [HN_1[n]]; if(n<100) return [HN_10[Math.floor(n/10)], ...(n%10?[HN_1[n%10]]:[])];
+  if(n<1000) return [HN_1[Math.floor(n/100)],"hundred",...(n%100?["and",...hnWords(n%100)]:[])];
+  if(n<1e6){ const r=n%1000; return [...hnWords(Math.floor(n/1000)),"thousand",...(r?[...(r<100?["and"]:[]),...hnWords(r)]:[])]; } return [String(n)]; }
+function hnForms(n){ const c=hnWords(n), F=[c]; if(n>100) F.push([String(n)]); const add=f=>F.push(f);
+  if(c.includes("and")) add(c.filter(w=>w!=="and")); if(n>=100 && c[0]==="one") F.slice().forEach(f=>{ if(f[0]==="one") add(["a",...f.slice(1)]); });
+  if(n>=1000 && n<10000){ const h=Math.floor(n/100), r=n%100; if(h%10){ const H=hnWords(h);
+      if(!r) add([...H,"hundred"]); else { add([...H,"hundred","and",...hnWords(r)]); add([...H,"hundred",...hnWords(r)]); if(r>9) add([...H,...hnWords(r)]); else ["oh","o","zero"].forEach(z=>add([...H,z,...hnWords(r)])); } }
+    else if(r>9) add([...hnWords(h),...hnWords(r)]); }
+  if(n>0 && n<32){ const l=c[c.length-1]; add([...c.slice(0,-1), HN_ORD[l]||(l.endsWith("y")?l.slice(0,-1)+"ieth":l+"th")]); }
+  return F.sort((a,b)=>b.length-a.length); }
+/* everything heard, as plain words: small numbers spelt out, big ones kept as digits */
+function hnHeard(t){ return t.toLowerCase().replace(/’/g,"'").replace(/(\d),(?=\d{3}\b)/g,"$1").replace(/(\d)(st|nd|rd|th)\b/g,"$1").replace(/£\s*(\d+)/g,"$1 pounds ").replace(/[-–—]/g," ").replace(/[^a-z0-9' ]/g," ").split(/\s+/).filter(Boolean)
+  .flatMap(w=>/^\d+$/.test(w)?(+w<=100?hnWords(+w):[String(+w)]):[HN_SAME[w]||w]); }
+function hnNum(w){ const d=String(w).replace(/[^0-9]/g,""); return d && !/[a-z]/i.test(w) ? +d : null; }
+const _normW132=normW; normW=function(w){ const n=hnNum(w); return n!==null?String(n):_normW132(w); };
+const hnTok=i=>String.fromCharCode(97+i%26)+String.fromCharCode(97+Math.floor(i/26)%26)+"q";
+const _alignReading132=alignReading; alignReading=function(target, heardText){
+  const back={}, tok={}; const T0=target.filter(w=>normW(w));
+  const tokOf=(key,show)=>{ if(!tok[key]){ tok[key]=hnTok(Object.keys(tok).length); back[tok[key]]=show; } return tok[key]; };
+  const pats=[]; // [spoken words, token]
+  const T=T0.map(w=>{ const n=hnNum(w); if(n!==null){ const k=tokOf(n<=100?hnWords(n).join(""):String(n),String(n)); hnForms(n).forEach(f=>pats.push([f,k])); return k; }
+    const c=clean(w); const s=HN_SAME[c]||c;
+    if(/[a-z][-–][a-z]/i.test(w)){ const f=hnHeard(w).filter(x=>x!=="'s"); if(f.length>1){ const k=tokOf(s,c); pats.push([f,k]); pats.push([[c],k]); return k; } }
+    if(NUMW[s]!==undefined || s==="thousand"){ const k=tokOf(s,c); pats.push([[s],k]); return k; }
+    return w; });
+  pats.sort((a,b)=>b[0].length-a[0].length);
+  const H=hnHeard(heardText), out=[]; const eq=(a,b)=>a===b;
+  for(let i=0;i<H.length;){ const p=pats.find(([f])=>f.every((x,k)=>eq(x,H[i+k]))); if(p){ out.push(p[1]); i+=p[0].length; continue; }
+    const w=H[i++]; if(/^\d/.test(w)||NUMW[w]!==undefined) out.push(tokOf("h:"+w,w)); else out.push(w); }
+  const A=_alignReading132(T, out.join(" ")); const un=w=>w!==undefined&&back[w]!==undefined?back[w]:w;
+  A.res.forEach((r,k)=>{ const t=r.word, tk=back[t]!==undefined; r.word=hnNum(T0[k])!==null?String(hnNum(T0[k])):tk?clean(T0[k]):t;
+    if(r.st==="sub"){ const hk=back[r.heard]!==undefined; r.heard=un(r.heard); if(tk||hk) r.why=/^\d/.test(r.word)?"check this number again":diagnoseWord(r.word,r.heard); } });
+  A.extra=A.extra.map(un); return A; };
+/* a year is not a spelling word: keep numbers out of "words to practise" */
+const _addReportWords132=addReportWords; addReportWords=function(A){ return _addReportWords132({res:A.res.filter(r=>!/\d/.test(r.word))}); };
+function hnSay(n){ return n>=1100&&n<2000&&n%100?[...hnWords(Math.floor(n/100)),...(n%100<10?["oh"]:[]),...hnWords(n%100)].join(" "):n===1066?"ten sixty six":hnWords(n).join(" "); }
+
+/* ---------- the reader ---------- */
+function hrStory(){ const R=UI.hr; return R?HISTORY.find(h=>h.id===R.id):null; }
+function hrOn(){ return !!(UI.hr && $("#hrView")); }
+function hrWords(t){ return t.split(/\s+/).filter(Boolean); }
+function hrSpans(t){ return hrWords(t).map(x=>`<span class="rw" onclick="hrWord(this)">${esc(x)}</span>`).join(" "); }
+function hrWord(el){ const n=hnNum(el.textContent); if(n!==null){ speak(hnSay(n),.7); const o=$("#stuckOut"); if(o) o.innerHTML=`<div class="thought" data-noi18n style="font-size:1.1rem"><b>${n}</b> — ${esc(hnSay(n))}</div>`; return; } coachSay(el.textContent); }
+function hrTot(){ const P=UI.hr.res.filter(Boolean); return {parts:P.length, ok:P.reduce((a,A)=>a+A.res.filter(r=>r.st==="ok").length,0), read:P.reduce((a,A)=>a+A.read,0), all:hrStory().text.reduce((a,t)=>a+hrWords(t).filter(w=>normW(w)).length,0)}; }
+function hrStart(id){ if(!SR){ toast("Listening isn't available here."); return; }
+  if(!micOK()){ askPin(()=>{ S.settings.onlineSpeech=true; save(); UI.mode="child"; renderChild(); toast("Listening switched on"); }); return; }
+  if(speechOK()) speechSynthesis.cancel();
+  UI.hr={id, part:0, res:[], done:false}; renderChild(); window.scrollTo(0,0); srsBegin("read"); }
+function hrQuit(){ UI.hr=null; if(SRS.on) srsStop(); renderChild(); window.scrollTo(0,0); }
+function hrCheck(quiet){ const R=UI.hr, seg=srsSeg(); if(!seg){ if(!quiet) toast("I haven't heard any words yet — read it out loud. 😊"); return null; }
+  const A=alignReading(hrWords(hrStory().text[R.part]), seg); srsMark(); R.res[R.part]=A; addReportWords(A); save(); return A; }
+function hrDonePart(){ const A=hrCheck(); if(!A) return; hrReport(); srsLive(); const ok=A.res.filter(r=>r.st==="ok").length;
+  toast(ok===A.res.length?"Every word matched! 🌟":`${ok} of ${A.read} words matched. Look at the yellow words.`); }
+function hrReport(){ const A=UI.hr.res[UI.hr.part], rep=$("#srRep"); if(!rep) return; rep.dataset.old="0"; rep.innerHTML=A?readingReportHTML(A):""; srPaint(A||{res:[]}); }
+function hrGo(d){ const R=UI.hr; if(SRS.on) hrCheck(true); srsMark(); const n=R.part+d; if(n>=hrStory().text.length){ hrFinish(); return; } R.part=Math.max(0,n); renderChild(); window.scrollTo(0,0); }
+function hrStop(){ if(SRS.on && srsSeg()) hrDonePart(); srsStop(); srsUI(); }
+function histMark(id){ const h=HISTORY.find(x=>x.id===id); let e=S.historyRead.find(r=>r.id===id&&r.date===today());
+  if(!e){ e={id, date:today()}; S.historyRead.push(e); earn(POINTS.reading,"History story: "+h.title,"effort"); studioDone("History: "+h.title,6,[h.skill]); } return e; }
+histRead=function(id){ const h=HISTORY.find(x=>x.id===id); histMark(id); UI.hs=null; UI.hr=null; startQuiz({skills:[h.skill], n:3, title:h.title, histFocus:id}); };
+function hrFinish(){ const R=UI.hr, h=hrStory(), t=hrTot(); srsStop(); R.done=true; R.enough=t.read>=t.all*.5;
+  if(R.enough){ const l0=S.rewards.ledger.length; const e=histMark(h.id), first=!e.aloud; R.B0=allBricks()["e.read"]||0;
+    recordAttempt({skill:"e.read", ok:t.ok/t.read>=.85, helped:false, src:"app", q:"Read to the app: "+h.title, note:`${t.ok}/${t.read} words matched the page`});
+    if(first){ S.readingSessions.push({id:uid("rs"), date:today(), bookId:null, minutes:5, independent:true, hist:h.id}); earn(POINTS.activity,"Read a history story to the app","reading"); }
+    e.aloud={ok:t.ok, read:t.read, all:t.all, subs:R.res.filter(Boolean).flatMap(A=>A.res.filter(r=>r.st==="sub").map(r=>[r.word,r.heard])).slice(0,12)};
+    R.B1=allBricks()["e.read"]||0; R.pts=S.rewards.ledger.slice(l0).reduce((a,l)=>a+l.pts,0); const W=S.world||(S.world={}); W.last={kind:"house",id:"e.read",B0:R.B0,B1:R.B1,at:Date.now()}; save(); }
+  renderChild(); window.scrollTo(0,0); }
+function hrPaintAll(){ $$("#hrView [data-part]").forEach(p=>{ const A=UI.hr.res[+p.dataset.part]; let k=0; p.querySelectorAll(".rw").forEach(sp=>{ if(!normW(sp.textContent)) return; const r=A&&A.res[k++]; sp.classList.toggle("hit",!!r&&r.st==="ok"); sp.style.background=r&&(r.st==="sub"||r.st==="miss")?"var(--sun-soft)":""; }); }); }
+
+function hrView(w){ const R=UI.hr, h=hrStory(), n=h.text.length;
+  const head=`<h1>${h.emo} ${esc(h.title)}</h1><div class="dots">${h.text.map((_,k)=>`<i class="${R.done||R.res[k]?"ok":k===R.part?"on":""}"></i>`).join("")}</div>`;
+  if(!R.done){ const last=R.part===n-1;
+    w.innerHTML=`<div id="hrView">${head}<p class="muted" style="margin:6px 0">Part ${R.part+1} of ${n}</p>
+     <div class="card raw" id="srBox" data-noi18n style="font-size:1.8rem;line-height:2.1">${hrSpans(h.text[R.part])}</div><div id="stuckOut" style="margin-top:8px"></div>
+     <div class="row" style="justify-content:center;margin-top:10px"><span id="srsCtl" style="display:contents"></span></div>
+     <div id="srHeard" class="small muted" style="text-align:center;min-height:20px;margin-top:6px"></div>
+     <div class="row" style="justify-content:center;margin-top:6px"><button class="btn soft" onclick="speak(hrStory().text[UI.hr.part],.8)">🔊 Read it to me</button>${R.part?`<button class="btn soft" onclick="hrGo(-1)">⬅ Back one part</button>`:""}<button class="btn leaf" id="hrNext" onclick="hrGo(1)">${last?"Finish 🌟":"Next part ➜"}</button></div>
+     <div id="srRep"></div><div class="row" style="justify-content:center;margin-top:12px"><button class="btn ghost sm" onclick="hrQuit()">Back to the whole story</button></div></div>`;
+    hrReport(); srsUI(); return; }
+  const t=hrTot(), bad=[...new Set(R.res.filter(Boolean).flatMap(A=>A.res.filter(r=>r.st==="sub"||r.st==="miss").map(r=>r.word)))].slice(0,12);
+  w.innerHTML=`<div id="hrView">${head}<div class="card" style="text-align:center"><div style="font-size:3.2rem">${R.enough?"🌟":"👂"}</div>
+    <h2>${R.enough?"You read the whole story to me!".replace("the whole story",t.parts===n?"the whole story":"this story"):"I didn't hear enough of the story yet."}</h2>
+    ${t.read?`<p style="font-size:1.25rem">✅ <b>${t.ok}</b> of ${t.read} words matched the page.</p>`:""}${R.pts?`<p style="font-size:1.25rem"><b>+${R.pts} ⭐</b></p>`:""}
+    ${R.enough?"":`<p>Press 🎤 and read each part out loud, so I can check your words.</p>`}
+    ${bad.length?`<h3>Words to practise</h3><p class="small muted">Tap a word to hear it, then say it.</p><div class="row" style="justify-content:center" data-noi18n>${bad.map(x=>`<button class="cw miss" onclick="hrWord(this)">${esc(x)}</button>`).join(" ")}</div><div id="stuckOut" style="margin-top:8px"></div>`:R.enough&&t.ok===t.read?`<p>Every word matched! 🌟</p>`:""}
+    <div class="row" style="justify-content:center;margin-top:12px"><button class="btn pink big" onclick="histRead('${h.id}')">❓ Quiz me (3 questions)</button><button class="btn soft" onclick="hrStart('${h.id}')">🎤 Read it again</button><button class="btn ghost" onclick="hrQuit()">Back to the whole story</button></div>
+    ${R.enough&&R.B1>R.B0?`<div class="buildpanel">${bigHouseSVG("e.read",R.B0,R.B1)}<div class="bnum">🧱 +${R.B1-R.B0} bricks for the reading house in 📖 English Town!</div></div>`:""}</div>
+   ${t.parts?`<div class="card raw" data-noi18n style="margin-top:12px;font-size:1.3rem;line-height:1.9">${h.text.map((x,k)=>`<p data-part="${k}" style="margin:0 0 10px">${hrSpans(x)}</p>`).join("")}</div>`:""}</div>`;
+  hrPaintAll(); }
+
+/* ---------- hooks: the story page, and the shared listening session ---------- */
+const _sHist132=sHist; sHist=function(w){ if(UI.hr && UI.hr.id!==UI.hs) UI.hr=null; if(UI.hr) return hrView(w); _sHist132(w); if(!UI.hs) return;
+  const h=HISTORY.find(x=>x.id===UI.hs), q=[...w.querySelectorAll("button")].find(b=>/histRead\(/.test(b.getAttribute("onclick")||"")); if(!q) return; const row=q.parentNode;
+  const card=[...w.querySelectorAll(".card")].pop(); if(card){ card.classList.add("raw"); card.setAttribute("data-noi18n",""); card.insertAdjacentHTML("afterend",`<div id="stuckOut" style="margin-top:8px"></div>`); card.innerHTML=h.text.map(x=>`<p style="margin:0 0 10px">${hrSpans(x)}</p>`).join(""); }
+  q.classList.remove("big","pink"); 
+  if(SR) row.insertAdjacentHTML("afterbegin",`<button class="btn pink big" id="hrStart" onclick="hrStart('${h.id}')">🎤 I'll read it to you</button>`);
+  const e=(S.historyRead||[]).filter(r=>r.id===h.id&&r.aloud).slice(-1)[0];
+  row.insertAdjacentHTML("afterend",`${e?`<p class="small" style="margin:10px 0 0">🎤 Last time you read it to me: ${e.aloud.ok} of ${e.aloud.read} words matched.</p>`:""}${micOK()?"":`<div class="notice" style="margin-top:10px">${SR?"🎤 <b>Listening is off</b>. Press the pink button and ask a grown-up to type the PIN. It needs the internet.":"🎤 This browser cannot listen. Use Chrome or Safari with the internet, or read it to a grown-up."}</div>`}`); };
+const _srsUI132=srsUI; srsUI=function(){ if(!hrOn()) return _srsUI132(); const c=$("#srsCtl"); if(!c) return;
+  c.innerHTML=SRS.on?`<button class="btn pink big" id="srMic" onclick="hrDonePart()">✅ Check my reading</button><button class="btn ghost sm" onclick="hrStop()">🔇 Stop listening</button>`
+    :`<button class="btn pink big" id="srMic" onclick="srsBegin('read')">🎤 I'll read it to you</button>`; srsLive(); };
+const _srsLive132=srsLive; srsLive=function(){ if(!hrOn()) return _srsLive132(); const h=$("#srHeard"), seg=srsSeg(); if(!h) return;
+  h.textContent=seg?"“"+seg+"”":!SRS.on?"":SRS.ready?"👂 I'm listening — start reading now!":"⏳ Getting ready… wait for 👂 before you read.";
+  const rep=$("#srRep"); if(seg && rep && UI.hr.res[UI.hr.part] && rep.dataset.old!=="1"){ rep.dataset.old="1"; rep.innerHTML=`<div class="notice" style="margin-top:10px">🔁 Reading again… press ✅ and I'll check it again.</div>`; srPaint({res:[]}); } };
+const _renderChild132=renderChild; renderChild=function(){ if(!UI.hs) UI.hr=null; return _renderChild132.apply(this,arguments); };
+
+/* ---------- parent ---------- */
+function hrParent(id){ const e=(S.historyRead||[]).filter(r=>r.id===id&&r.aloud).slice(-1)[0]; if(!e) return ""; const a=e.aloud;
+  return `<div class="small muted" style="margin:0 0 4px 26px">🎤 ${fmtDate(e.date)}: ${a.ok} of ${a.read} words matched${a.subs.length?`<span data-noi18n> · ${a.subs.slice(0,6).map(x=>`${esc(x[0])} ← “${esc(x[1])}”`).join(", ")}</span>`:""}</div>`; }
+
+Object.assign(VI,{"Next part ➜":"Phần sau ➜","⬅ Back one part":"⬅ Phần trước","Back one part":"Phần trước","Finish 🌟":"Xong 🌟","Check my reading":"Kiểm tra bài đọc","Back to the whole story":"Quay lại cả câu chuyện","Read it again":"Đọc lại lần nữa","Words to practise":"Từ cần luyện","Tap a word to hear it, then say it.":"Bấm vào từ để nghe, rồi đọc theo.","You read the whole story to me!":"Con đã đọc hết câu chuyện!","You read this story to me!":"Con đã đọc câu chuyện này!","I didn't hear enough of the story yet.":"App chưa nghe đủ câu chuyện.","Press 🎤 and read each part out loud, so I can check your words.":"Bấm 🎤 rồi đọc to từng phần để app kiểm tra từng từ nhé.","Every word matched! 🌟":"Đúng hết mọi từ! 🌟","words matched the page.":"từ khớp với bài.","Listening is off":"Chức năng nghe đang tắt",
+ "Press the pink button and ask a grown-up to type the PIN. It needs the internet.":"Bấm nút hồng rồi nhờ người lớn nhập mã PIN. Cần có mạng.","I haven't heard any words yet — read it out loud. 😊":"App chưa nghe thấy từ nào. Con đọc to lên nhé. 😊","🔁 Reading again… press ✅ and I'll check it again.":"🔁 Con đang đọc lại… bấm ✅ để app kiểm tra lại.","Reading again… press ✅ and I'll check it again.":"Con đang đọc lại… bấm ✅ để app kiểm tra lại.","(check this number again)":"(xem lại số này nhé)",
+ "This browser cannot listen. Use Chrome or Safari with the internet, or read it to a grown-up.":"Trình duyệt này không nghe được. Hãy dùng Chrome hoặc Safari có mạng, hoặc đọc cho người lớn nghe."});
+VI_RX.push([/^Part (\d+) of (\d+)$/,"Phần $1 / $2"],[/^of (\d+) words matched the page\.$/,"/ $1 từ khớp với bài."],[/^(\d+) of (\d+) words matched\. Look at the yellow words\.$/,"Đúng $1 / $2 từ. Con xem các từ màu vàng nhé."],[/^Last time you read it to me: (\d+) of (\d+) words matched\.$/,"Lần trước con đọc: đúng $1 / $2 từ."],[/^(\d+) bricks for the reading house in 📖 English Town!$/,"$1 viên gạch cho nhà Đọc ở 📖 Thị trấn Tiếng Anh!"]);
 </script>
 <script>
 "use strict";
