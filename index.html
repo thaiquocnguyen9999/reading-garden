@@ -221,7 +221,7 @@ details>summary{cursor:pointer;font-weight:700}
    No real names, schools or personal details. Dated history is generated relative to
    the day the app is first opened, so the sample always looks "current".
    ===================================================================================== */
-const APP_VERSION = "1.32";
+const APP_VERSION = "1.33";
 const VERIFIED_ON = "2026-12-18"; // date the web sources marked "verified" were checked while building V1.0
 
 const SOURCES = {
@@ -8733,6 +8733,215 @@ Object.assign(VI,{"Next part ➜":"Phần sau ➜","⬅ Back one part":"⬅ Ph�
  "Press the pink button and ask a grown-up to type the PIN. It needs the internet.":"Bấm nút hồng rồi nhờ người lớn nhập mã PIN. Cần có mạng.","I haven't heard any words yet — read it out loud. 😊":"App chưa nghe thấy từ nào. Con đọc to lên nhé. 😊","🔁 Reading again… press ✅ and I'll check it again.":"🔁 Con đang đọc lại… bấm ✅ để app kiểm tra lại.","Reading again… press ✅ and I'll check it again.":"Con đang đọc lại… bấm ✅ để app kiểm tra lại.","(check this number again)":"(xem lại số này nhé)",
  "This browser cannot listen. Use Chrome or Safari with the internet, or read it to a grown-up.":"Trình duyệt này không nghe được. Hãy dùng Chrome hoặc Safari có mạng, hoặc đọc cho người lớn nghe."});
 VI_RX.push([/^Part (\d+) of (\d+)$/,"Phần $1 / $2"],[/^of (\d+) words matched the page\.$/,"/ $1 từ khớp với bài."],[/^(\d+) of (\d+) words matched\. Look at the yellow words\.$/,"Đúng $1 / $2 từ. Con xem các từ màu vàng nhé."],[/^Last time you read it to me: (\d+) of (\d+) words matched\.$/,"Lần trước con đọc: đúng $1 / $2 từ."],[/^(\d+) bricks for the reading house in 📖 English Town!$/,"$1 viên gạch cho nhà Đọc ở 📖 Thị trấn Tiếng Anh!"]);
+</script>
+<style>
+.askbtn{display:flex;align-items:center;gap:14px;width:100%;text-align:left;border:0;cursor:pointer;margin:14px 0;padding:12px 18px;border-radius:26px;color:#fff;background:linear-gradient(120deg,#6a4ce2,#c04f8b);box-shadow:var(--shadow);font:inherit}
+.askbtn b{display:block;font-size:1.45rem;line-height:1.2}.askbtn span span{font-size:1.02rem}.askbtn .askface{width:74px;flex:none}
+.askface{display:block;overflow:visible}
+.askmic{display:block;margin:4px auto 0;border:0;background:none;cursor:pointer;padding:6px;border-radius:50%;width:190px}
+.askmic .askface{width:100%}
+.askst{text-align:center;font-size:1.25rem;font-weight:800;min-height:1.6em}
+.asklive{text-align:center;font-size:1.3rem;min-height:1.5em;color:var(--ink2);overflow-wrap:anywhere}
+.askq{background:var(--sky-soft);border-radius:20px 20px 4px 20px;padding:10px 16px;margin:0 0 10px auto;width:fit-content;max-width:90%;font-size:1.2rem;font-weight:700;overflow-wrap:anywhere}
+.aska{font-size:1.5rem;line-height:1.6;overflow-wrap:anywhere}.aska span.on{background:var(--sun-soft);border-radius:8px;box-shadow:0 0 0 4px var(--sun-soft)}
+.askchips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.askchips button{text-align:left;white-space:normal}
+.askrow{display:flex;gap:8px;margin-top:12px}.askrow input{flex:1;min-width:0;font-size:1.2rem}
+.askface .mo,.askface .pt{transform-box:fill-box;transform-origin:center}
+.askmic.listen{box-shadow:0 0 0 8px var(--pink-soft)}
+@media (prefers-reduced-motion:no-preference){
+ .askmic.listen{animation:askp 1.2s ease-in-out infinite}.askmic.speak .mo{animation:askm .28s ease-in-out infinite alternate}.askmic.think .pt{animation:askr 3s linear infinite}
+ @keyframes askp{50%{box-shadow:0 0 0 18px var(--pink-soft)}}@keyframes askm{from{transform:scaleY(.35)}to{transform:scaleY(1.15)}}@keyframes askr{to{transform:rotate(360deg)}}}
+</style>
+<script>
+"use strict";
+/* =====================================================================================
+   [V1.33]  "Ask me anything" (asked by the parent on 25 Dec 2026).
+   A big button at the top of Today. The child asks by talking, typing or tapping an example;
+   the answer is written on the screen AND read aloud, sentence by sentence, and after a spoken
+   question the app listens again, so it is a real conversation.
+   - Not sure how to ask: question starters, examples, and a few words are enough: the AI works out
+     the question, shows it as a clear sentence, or offers three questions to choose from.
+   - ASK_FACTS are written into the app: free and offline. Every other question goes to Claude with
+     the parent's own API key (the same key as the Friends AI coach, kept only in this browser).
+     Without a key the question is kept for a grown-up, who can answer it in Parent → Questions.
+   - The child's name is not added to what is sent. Questions about being hurt or unsafe show the
+     "tell a grown-up" card and are marked for the parent. S.ask={log,lang,mute,limit,n}.
+   - A view-only phone never changes S (see 114_sync.js). Test: t62.js.
+   ===================================================================================== */
+const ASK_MODEL="claude-opus-5-6", ASK_LIMIT=30;
+const AK={state:"idle",msgs:[],live:"",note:"",conv:false,tok:0,rec:null,st:null,own:null,who:"child"};
+const askVi=()=>S.settings.lang==="vi", AL=(en,vi)=>askVi()?vi:en;
+const askRO=()=>typeof syViewer==="function"&&syViewer();
+const askR=()=>askRO()&&AK.own?AK.own:(S.ask||{log:[]});
+function askW(){ if(askRO()) return AK.own||(AK.own=JSON.parse(JSON.stringify(S.ask||{log:[]}))); return S.ask||(S.ask={log:[]}); }
+function askSave(){ if(!askRO()) save(); }
+const askLang=()=>askR().lang||"en";
+
+/* [emoji, starter, question, answer, question in Vietnamese, answer in Vietnamese, words that must all be in a typed question] */
+const ASK_FACTS=[
+["☁️","why","Why do clouds move?","The wind pushes them! High up in the sky the wind is often strong. Clouds are made of tiny drops of water, so small and light that they float, and the wind carries them along.","Tại sao mây lại di chuyển?","Vì gió đẩy mây đi! Trên cao gió thường rất mạnh. Mây được làm từ những giọt nước tí hon, nhẹ đến mức lơ lửng được, nên gió cuốn mây đi theo.",/cloud.*mov|mov.*cloud|mây.*(di chuyển|bay|trôi|chạy)/],
+["🌤️","why","Why is the sky blue?","Sunlight looks white, but it is really all the colours of the rainbow mixed together. When it comes through the air, the air bounces the blue light around much more than the red light. So blue comes to your eyes from all over the sky.","Tại sao bầu trời màu xanh?","Ánh nắng trông màu trắng, nhưng thật ra là tất cả màu cầu vồng trộn lại. Khi đi qua không khí, ánh sáng xanh bị hắt tung ra khắp nơi nhiều hơn ánh sáng đỏ. Vì vậy con nhìn đâu trên trời cũng thấy màu xanh.",/sky.*blue|blue.*sky|trời.*xanh/],
+["🍂","why","Why do leaves change colour in autumn?","Leaves are green because of something inside them that catches sunlight to make food. In autumn there is less light, so the tree stops making the green. Then we can see the yellow and orange that were hiding underneath.","Tại sao lá đổi màu vào mùa thu?","Lá xanh là nhờ một chất bên trong giúp hứng nắng để làm thức ăn. Mùa thu ít nắng, cây ngừng làm ra màu xanh đó. Lúc ấy màu vàng và màu cam nấp bên dưới mới hiện ra.",/lea(f|ves).*colou?r|lá.*(đổi màu|vàng)/],
+["🌊","why","Why is the sea salty?","Rain washes tiny bits of salt out of the rocks, and rivers carry them to the sea. The sun dries up some of the water, but the salt stays behind. After millions of years, there is a lot of salt!","Tại sao nước biển mặn?","Mưa rửa những hạt muối tí xíu ra khỏi đá, rồi sông mang chúng ra biển. Nắng làm nước bay hơi, nhưng muối thì ở lại. Sau hàng triệu năm, biển có rất nhiều muối!",/sea.*salt|salt.*sea|biển.*mặn/],
+["😴","why","Why do we need to sleep?","When you sleep, your body rests, grows and mends itself. Your brain is busy too. It sorts out what you learned today, so you can remember it tomorrow.","Tại sao mình phải ngủ?","Khi con ngủ, cơ thể nghỉ ngơi, lớn lên và tự sửa chữa. Não cũng bận lắm. Não sắp xếp những điều con học hôm nay để ngày mai con còn nhớ.",/(do|must|need) (i|we|people|you|to).{0,12}sleep|(mình|con người|con) phải.*ngủ/],
+["🐝","why","Why do bees make honey?","Honey is the bees' winter food. In summer they collect sweet juice, called nectar, from flowers and turn it into honey. In winter there are few flowers, so they eat the honey they saved.","Tại sao ong làm mật?","Mật ong là thức ăn mùa đông của ong. Mùa hè, ong hút nước ngọt trong hoa rồi biến thành mật. Mùa đông ít hoa, ong ăn phần mật đã để dành.",/bee.*honey|ong.*mật/],
+["🦋","why","Why do I get butterflies in my tummy?","That is how it can feel when you are nervous or excited. Your body is getting ready to do something big, so your heart beats faster and your tummy feels funny. Slow breaths can help, and so can telling someone you trust.","Tại sao con thấy nôn nao trong bụng?","Đó là cảm giác khi con hồi hộp hoặc háo hức. Cơ thể đang chuẩn bị làm một việc lớn, nên tim đập nhanh và bụng thấy lạ. Con thở thật chậm, và kể cho người con tin tưởng nhé.",/butterfl.*tummy|nôn nao/],
+["🌧️","how","How does rain happen?","The sun warms water in seas and puddles, and some of it floats up into the air. High up it is cold, so it turns into tiny drops, and that makes a cloud. The drops join together until they are too heavy, and then they fall as rain.","Mưa được tạo ra như thế nào?","Mặt trời làm ấm nước ở biển và vũng nước, một phần nước bay lên trời. Trên cao lạnh, nước biến thành giọt tí hon và tạo thành mây. Các giọt nhập lại đến khi quá nặng thì rơi xuống thành mưa.",/(how|why) (does|do|is) (it|the|we get|there)? ?rain(ing)?\b(?!.* (cold|wet))|rain (happen|made|form)|what is rain\b|where does (the )?rain come|mưa.*(tạo ra|từ đâu)|(sao|vì sao) (trời )?(lại )?(có )?mưa/],
+["🌈","how","How is a rainbow made?","Sunlight goes into raindrops, bends, and splits into its colours. Then it bounces back out to your eyes. To find a rainbow, look at the rain with the sun behind you.","Cầu vồng được tạo ra như thế nào?","Ánh nắng đi vào giọt mưa, bị bẻ cong và tách ra thành nhiều màu. Rồi ánh sáng dội ngược lại mắt con. Muốn tìm cầu vồng, con đứng quay lưng về phía mặt trời và nhìn về phía có mưa.",/(how|why|what).*rainbow|cầu vồng.*(thế nào|là gì|sao)|sao.*cầu vồng/],
+["✈️","how","How do planes stay up in the sky?","The engines push the plane forward very fast. The wings push the air down, and the air pushes the wings up. When that push is strong enough, the plane flies!","Máy bay bay trên trời bằng cách nào?","Động cơ đẩy máy bay lao về phía trước rất nhanh. Cánh đẩy không khí xuống, và không khí đẩy cánh lên. Khi lực đẩy đủ mạnh, máy bay bay được!",/how.*plane.*(fly|stay up)|máy bay.*(bay được|cách nào|thế nào)/],
+["🐟","how","How do fish breathe under water?","Fish have gills on the sides of their heads. Water goes in through the mouth and out past the gills. The gills take out the oxygen that the fish needs.","Cá thở dưới nước bằng cách nào?","Cá có mang ở hai bên đầu. Nước đi vào miệng rồi chảy ra qua mang. Mang lấy khí ô-xy trong nước cho cá.",/fish.*breath|cá.*thở/],
+["🧲","how","How do magnets work?","A magnet has an invisible pull. It pulls things made of iron, and most steel. Every magnet has two ends, north and south. Different ends pull together, and ends that are the same push apart.","Nam châm hoạt động thế nào?","Nam châm có một lực kéo vô hình. Nó hút đồ bằng sắt và phần lớn đồ bằng thép. Nam châm nào cũng có hai đầu, bắc và nam. Hai đầu khác nhau thì hút nhau, giống nhau thì đẩy nhau.",/(how|why|what).*magnet|nam châm.*(thế nào|là gì|sao)|sao.*nam châm/],
+["🌙","what","What makes the Moon change shape?","The Moon is always a round ball. The sun lights up one half of it. As the Moon travels around the Earth, we see more or less of the bright half, so it looks like its shape is changing.","Điều gì làm mặt trăng đổi hình?","Mặt trăng luôn là một quả cầu tròn. Mặt trời chiếu sáng một nửa của nó. Khi mặt trăng đi vòng quanh Trái Đất, mình thấy phần sáng lúc nhiều lúc ít, nên tưởng như nó đổi hình.",/moon.*(shape|chang)|trăng.*(khuyết|đổi)/],
+["🐋","what","What is the biggest animal ever?","The blue whale! It is the biggest animal we know of, even heavier than the dinosaurs. It can be about 30 metres long, nearly as long as three buses. And it eats tiny animals called krill.","Con vật to nhất từ trước đến nay là gì?","Là cá voi xanh! Đó là con vật lớn nhất mà con người biết, nặng hơn cả khủng long. Nó có thể dài khoảng 30 mét, gần bằng ba chiếc xe buýt. Vậy mà nó ăn những con vật bé xíu gọi là nhuyễn thể.",/(biggest|largest) animal(?!.*\b(land|zoo|forest|farm)\b)|(con|động) vật (to|lớn) nhất(?!.*(cạn|rừng))/],
+["🌋","what","What is a volcano?","A volcano is an opening in the ground where hot melted rock can come out. Deep under the ground it is so hot that some rock melts. When it pushes up and comes out, we call it lava.","Núi lửa là gì?","Núi lửa là chỗ hở trên mặt đất để đá nóng chảy trào ra. Sâu dưới lòng đất nóng đến mức có đá bị chảy ra. Khi nó bị đẩy lên và trào ra ngoài, mình gọi là dung nham.",/what.*volcano|volcano.*(work|erupt)|núi lửa.*(là gì|thế nào|phun)/],
+["🦖","what","What happened to the dinosaurs?","About 66 million years ago, a giant rock from space hit the Earth. Dust hid the sun, it got cold, and many plants died, so most dinosaurs had nothing to eat. Some small ones with feathers lived on, and today we call them birds!","Chuyện gì đã xảy ra với khủng long?","Khoảng 66 triệu năm trước, một tảng đá khổng lồ từ vũ trụ đâm vào Trái Đất. Bụi che mặt trời, trời lạnh đi, nhiều cây chết nên phần lớn khủng long không có gì ăn. Vài loài nhỏ có lông vũ sống sót, và ngày nay mình gọi chúng là chim!",/dinosaur.*(happen|die|gone|extinct)|(happen|die|where).*dinosaur|khủng long.*(chết|tuyệt|đâu|xảy)|xảy ra.*khủng long/],
+["👩‍🚀","who","Who was the first person on the Moon?","Neil Armstrong. He stepped onto the Moon in July 1969, and Buzz Aldrin came down after him. They wore special suits, because there is no air to breathe on the Moon.","Ai là người đầu tiên lên mặt trăng?","Đó là ông Neil Armstrong. Ông bước xuống mặt trăng vào tháng 7 năm 1969, rồi ông Buzz Aldrin xuống theo. Hai ông phải mặc bộ đồ đặc biệt vì trên đó không có không khí để thở.",/first (person|man)\b.*moon|người đầu tiên.*trăng/],
+["☎️","when","When was the telephone invented?","In 1876, about 150 years ago. Alexander Graham Bell spoke to his helper in another room through a wire. Those phones had no screen and no buttons!","Điện thoại được phát minh khi nào?","Năm 1876, khoảng 150 năm trước. Ông Alexander Graham Bell nói chuyện với người giúp việc ở phòng khác qua một sợi dây. Điện thoại hồi đó không có màn hình, cũng không có nút bấm!",/(when|who).*(tele)?phone.*(invent|made)|(when|who).*invent.*phone|điện thoại.*(khi nào|phát minh)/],
+["🌞","where","Where does the Sun go at night?","The Sun doesn't go anywhere. The Earth is spinning, like a slow top. At night our side has turned away from the Sun, and it is daytime for children on the other side of the world.","Ban đêm mặt trời đi đâu?","Mặt trời không đi đâu cả. Trái Đất đang tự quay, như con quay chậm. Ban đêm, phía của mình quay lưng lại với mặt trời, còn các bạn ở bên kia Trái Đất thì đang là ban ngày.",/where.*sun.*(night|go)|mặt trời.*đi đâu/],
+["🐧","where","Where do penguins live?","Almost all wild penguins live in the bottom half of the world. Some live in icy Antarctica, and some live on warm beaches in Africa. Polar bears live at the very top of the world, so they never meet!","Chim cánh cụt sống ở đâu?","Hầu hết chim cánh cụt hoang dã sống ở nửa dưới của Trái Đất. Có loài sống ở Nam Cực băng giá, có loài sống trên bãi biển ấm ở châu Phi. Gấu trắng sống ở tận trên cùng Trái Đất, nên chúng không bao giờ gặp nhau!",/penguin.*live|cánh cụt.*(ở đâu|sống)/],
+["💡","whatif","What if there was no Sun?","It would be dark and very, very cold. Plants need sunlight to grow, and animals and people need plants to eat. So nearly everything alive needs the Sun. Don't worry, the Sun will keep shining for billions of years!","Nếu không có mặt trời thì sao?","Trời sẽ tối và rất rất lạnh. Cây cần nắng để lớn, còn động vật và con người cần cây để ăn. Vì vậy gần như mọi sự sống đều cần mặt trời. Con đừng lo, mặt trời còn chiếu sáng hàng tỉ năm nữa!",/(no|without).*sun\b|không có mặt trời/]];
+const ASK_START=[["why","🤔","Why","Tại sao"],["how","⚙️","How","Làm thế nào"],["what","🔎","What","Cái gì"],["who","🧑","Who","Ai"],["when","📅","When","Khi nào"],["where","🗺️","Where","Ở đâu"],["whatif","✨","What if","Nếu"]];
+const askFQ=f=>askLang()==="vi"?f[4]:f[2], askFA=f=>askLang()==="vi"?f[5]:f[3];
+function askFact(q){ const t=q.toLowerCase(); return t.split(/\s+/).length<=14?ASK_FACTS.find(f=>f[6].test(t)):null; }
+const ASK_WORRY=/\b(hurts?|hits?|hitting|kicks?|touch(es|ed)?|scares?|shouts? at|mean to)\b.{0,12}\bme\b|\b(i am|i'm|im) (scared|frightened|not safe)|hurt myself|kill myself|want to die|(keep|bad) (a )?secret|đánh con|làm con đau|con sợ|muốn chết|chạm vào con|bắt nạt/i;
+
+/* ---------- the question to Claude ---------- */
+const ASK_SCHEMA={type:"object",properties:{heard:{type:"string",description:"The question, written as one clear, correct sentence in the language it was asked in"},answer:{type:"string"},followups:{type:"array",items:{type:"string"},description:"Three short questions the person could ask next"},tell_grownup:{type:"boolean"}},required:["heard","answer","followups","tell_grownup"],additionalProperties:false};
+const ASK_COMMON=`The question often comes from speech recognition, so words can be wrong, missing or misspelt. Work out what was most likely meant. In "heard", write that question as one clear sentence. If only a few words or a vague idea came through, answer the most likely meaning. If you really cannot tell, let "answer" be one short, friendly question back, and let "followups" be three clear questions they may have meant.
+"answer" is read aloud, so write plain sentences only: no lists, headings, symbols, emojis or links.
+"followups" are three short questions the asker could ask next, in the asker's own voice and in the same language as the answer.
+You cannot look anything up. For today's weather, news, prices or anything that may have changed, say that you cannot check it now and who or what could. If you are not sure of a fact, say so.`;
+const ASK_SYS=`You answer questions inside a family learning app. The person asking is a child aged 6 to 7 in Year 2 at a school in England, from a Vietnamese and British family. She may talk in English or Vietnamese.
+Answer first, then the reason. Use two to four short sentences with words a 6-year-old knows, and compare with something from everyday life when it helps. Explain a hard word if you need one. Be accurate: simple, never wrong. In Vietnamese, call her "con".
+If it is a sum or a school exercise, show how to think about it with a small example and invite her to try, rather than only giving the result.
+Any curious question is welcome. For birth, bodies, death, war, religion or sad news, give a short, honest, gentle answer that suits her age, and say that Mum or Dad would like to talk about it too. For anything dangerous to try (fire, medicines, electricity, sharp tools), say why it is dangerous and that a grown-up must do it; give no steps. Keep violent, sexual or frightening detail out.
+You are a computer helper, not a person, and you say so if asked. Never ask for her name, address, school, photos or secrets.
+Set "tell_grownup" to true if she may be hurt, unsafe, bullied, very sad, asked to keep a worrying secret, or in contact with a stranger. Then answer kindly: she did well to say it, it is not her fault, and she should tell Mum, Dad or her teacher now. Otherwise set it to false.
+`+ASK_COMMON;
+const ASK_SYS_P=`You answer questions inside a family learning app. The person asking is a parent in England whose first language is Vietnamese. Answer any question clearly and directly in everyday words, in about 60 to 150 words, in the language of the question. In Vietnamese, use natural, polite Vietnamese and call the parent "anh/chị". If the question is about how to explain something to their 6-year-old, include a sentence they can say to her. For health, legal or money questions, give useful general information and say when to see a professional. Set "tell_grownup" to false.
+`+ASK_COMMON;
+async function askCall(system,messages){ const ctl=new AbortController(), t=setTimeout(()=>ctl.abort(),60000); let r,d;
+  try{ r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",signal:ctl.signal,headers:{"content-type":"application/json","x-api-key":frKey(),"anthropic-version":"2026-10-21","anthropic-beta":"server-side-fallback-2026-07-01","anthropic-dangerous-direct-browser-access":"true"},
+      body:JSON.stringify({model:ASK_MODEL,max_tokens:8000,output_config:{effort:"low",format:{type:"json_schema",schema:ASK_SCHEMA}},fallbacks:"default",system,messages})}); d=await r.json(); }
+  catch(e){ throw {code:r?"server":"net"}; } finally{ clearTimeout(t); }
+  if(!r.ok){ const msg=(d&&d.error&&d.error.message)||"HTTP "+r.status; throw {code:r.status===401||r.status===403?"key":/credit|billing/i.test(msg)?"credit":r.status===429||r.status===529?"busy":"server",msg}; }
+  if(d.stop_reason==="refusal") throw {code:"refusal"}; if(d.stop_reason!=="end_turn") throw {code:"server",msg:"stop_reason: "+d.stop_reason};
+  let o; try{ o=JSON.parse((d.content||[]).filter(c=>c.type==="text").map(c=>c.text).join("")); }catch(e){ throw {code:"server"}; }
+  if(!o||typeof o.answer!=="string"||!o.answer.trim()) throw {code:"server"};
+  return {heard:String(o.heard||"").trim(),a:o.answer.trim(),next:(Array.isArray(o.followups)?o.followups:[]).filter(x=>typeof x==="string"&&x.trim()).slice(0,3),tell:o.tell_grownup===true}; }
+function askUsed(){ const n=askR().n; return n&&n.d===today()?n.c:0; }
+function askLog(e){ const A=askW(); const x=Object.assign({id:uid("ask"),date:today(),at:Date.now()},e); A.log.push(x); A.log=A.log.slice(-200); askSave(); return x; }
+
+/* ---------- voice out: one sentence at a time, so the words light up and long answers are not cut off ---------- */
+function askSents(t){ return t.replace(/([.!?…]["”’']?)\s+/g,"$1\n").split("\n").filter(x=>x.trim()); }
+function askVoice(vi){ const V=speechSynthesis.getVoices(); return vi?V.find(v=>/^vi/i.test(v.lang)):V.find(v=>/en[-_]GB/i.test(v.lang)); }
+const askIsVi=t=>/[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i.test(t);
+function askSay(text,onStep,done){ const tok=++AK.tok, P=askSents(text), vi=askIsVi(text); if(!speechOK()){ done(); return; } try{ speechSynthesis.cancel(); }catch(e){}
+  const step=i=>{ if(tok!==AK.tok) return; if(i>=P.length){ onStep(-1); done(); return; } onStep(i); let went=false; const go=()=>{ if(went) return; went=true; clearTimeout(w); step(i+1); }; const w=setTimeout(go,P[i].length*130+5000);
+    try{ const u=AK.utt=new SpeechSynthesisUtterance(P[i]); u.lang=vi?"vi-VN":"en-GB"; u.rate=.9; const v=askVoice(vi); if(v) u.voice=v; u.onend=u.onerror=go; speechSynthesis.speak(u); }catch(e){ go(); } };
+  step(0); }
+function askHush(){ AK.tok++; AK.conv=false; if(AK.rec){ const r=AK.rec; AK.rec=null; try{ r.abort?r.abort():r.stop(); }catch(e){} } if(["speak","listen"].includes(AK.state)){ AK.state="idle"; if(speechOK()) speechSynthesis.cancel(); } AK.live=""; }
+
+/* ---------- voice in ---------- */
+function askRec(onLive,onDone,lang){ if(!SR) return false; try{ const r=AK.rec=new SR(); let txt="", err=""; r.lang=lang||(askLang()==="vi"?"vi-VN":"en-GB"); r.interimResults=true; r.continuous=false;
+    r.onresult=e=>{ if(AK.rec!==r) return; txt=[...e.results].map(x=>x[0].transcript.trim()).join(" ").trim(); onLive(txt); }; r.onerror=e=>{ err=e.error||"x"; };
+    r.onend=()=>{ if(AK.rec!==r) return; AK.rec=null; onDone(txt,err); }; r.start(); return true; }catch(e){ AK.rec=null; return false; } }
+function askMicOn(then){ if(!SR){ toast(AL("This browser cannot listen. Type your question.","Trình duyệt này không nghe được. Con gõ câu hỏi nhé.")); return false; }
+  if(!micOK()){ askPin(()=>{ S.settings.onlineSpeech=true; save(); then(); toast(AL("Listening switched on","Đã bật nghe")); }); return false; } return true; }
+function askListen(){ AK.live=""; AK.note=""; AK.conv=true; AK.state="listen";
+  const ok=askRec(t=>{ AK.live=t; askDraw(); },(t,err)=>{ AK.state="idle"; AK.live=""; if(t){ askSend(t,true); return; } AK.conv=false;
+    AK.note=err==="not-allowed"||err==="service-not-allowed"?AL("The microphone is not allowed. Ask a grown-up.","Máy chưa cho dùng micro. Con nhờ người lớn nhé."):err==="network"?AL("Listening needs the internet.","Cần có mạng để nghe."):AL("I didn't hear you. Tap me and say it again.","Mình chưa nghe thấy. Con bấm vào mình rồi nói lại nhé."); askDraw(); });
+  if(!ok){ AK.state="idle"; AK.conv=false; AK.note=AL("Tap me to talk.","Bấm vào mình để nói."); } askDraw(); }
+function askTap(){ if(AK.state==="think") return; if(AK.state==="listen"){ if(AK.rec) try{ AK.rec.stop(); }catch(e){} return; }
+  if(AK.state==="speak"){ askHush(); askDraw(); if(!micOK()) return; }
+  if(!askMicOn(()=>{ UI.mode="child"; askOpen(); })) return;
+  if(speechOK()) try{ speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance("")); }catch(e){} // iPhone: lets the answer be spoken later
+  askListen(); }
+
+/* ---------- one question ---------- */
+function askType(){ const i=$("#askIn"), q=i.value.trim(); if(!q){ i.focus(); return; } i.value=""; i.blur(); askHush(); askSend(q,false); }
+function askShow(m,voice){ AK.msgs.unshift(m); AK.msgs=AK.msgs.slice(0,12); if(askR().mute){ AK.state="idle"; AK.conv=false; askDraw(); return; }
+  AK.conv=voice; askPlay(0); }
+function askPlay(k){ const m=AK.msgs[k]; if(!m) return; const conv=AK.conv; if(AK.rec) askHush(); AK.conv=conv; AK.state="speak"; AK.sayK=k; AK.sayI=0; askDraw();
+  askSay(m.a,i=>{ AK.sayI=i; $$("#askLog .aska span.on").forEach(x=>x.classList.remove("on")); const s=i>=0&&$(`#askLog [data-s="${k}-${i}"]`); if(s) s.classList.add("on"); },()=>{ AK.state="idle"; AK.sayI=-1;
+    if(AK.conv&&micOK()&&UI.mode==="child"&&UI.tab==="ask"&&document.visibilityState==="visible") setTimeout(()=>{ if(AK.state==="idle"&&AK.conv) askListen(); },450); askDraw(); }); }
+function askChip(i){ askHush(); const f=ASK_FACTS[i]; askLog({q:askFQ(f),a:askFA(f),src:"app"}); askShow({q:askFQ(f),a:askFA(f),next:[],fact:i},false); window.scrollTo(0,0); }
+async function askSend(q,voice){ if(AK.state==="think") return; q=q.slice(0,500); AK.note=""; const key=frKey(), fact=askFact(q), worry=ASK_WORRY.test(q);
+  const local=code=>{ if(fact&&!worry){ askLog({q,a:askFA(fact),src:"app"}); askShow({q,a:askFA(fact),next:[],fact:ASK_FACTS.indexOf(fact)},voice); return; }
+    askLog({q,a:null,src:"wait",tell:worry}); AK.state="idle"; AK.conv=false;
+    const kept=AL("I have kept your question for a grown-up.","Mình đã giữ câu hỏi này lại cho người lớn."), why={net:AL("I can't reach the internet right now.","Bây giờ mình chưa vào được mạng."),limit:AL("Wow, so many questions today! We can carry on tomorrow.","Hôm nay con hỏi thật nhiều! Mai mình hỏi tiếp nhé."),refusal:AL("That is a question to ask a grown-up.","Câu này con hỏi người lớn nhé."),busy:AL("I'm very busy just now. Try again in a minute.","Mình đang bận quá. Một phút nữa con hỏi lại nhé."),nokey:AL("Good question! I don't know that one yet.","Câu hỏi hay quá! Câu này mình chưa biết.")}[code]||AL("Something went wrong. A grown-up can check it.","Có trục trặc rồi. Con nhờ người lớn xem giúp nhé.");
+    askShow({q,a:worry?AL("Thank you for telling me. Please tell Mum, Dad or your teacher now. It is not your fault.","Cảm ơn con đã kể. Con hãy kể ngay cho ba mẹ hoặc cô giáo nhé. Đây không phải lỗi của con."):why+" "+kept,next:[],tell:worry},false); };
+  if(!key) return local("nokey"); if(askUsed()>=(askR().limit||ASK_LIMIT)) return local("limit");
+  AK.state="think"; AK.live=q; askDraw(); const tok=AK.run=(AK.run||0)+1;
+  const past=AK.msgs.filter(m=>m.ai).slice(0,4).reverse().flatMap(m=>[{role:"user",content:m.q},{role:"assistant",content:m.a}]);
+  try{ const r=await askCall(ASK_SYS,[...past,{role:"user",content:q}]); const A=askW(); A.n={d:today(),c:askUsed()+1}; AK.err=null; const tell=r.tell;
+    askLog({q:r.heard||q,a:r.a,src:"ai",tell,...(r.heard&&r.heard!==q?{raw:q}:{})}); if(tok!==AK.run) return; AK.live="";
+    const here=UI.mode==="child"&&UI.tab==="ask"&&!UI.quiz; const m={q:r.heard||q,a:r.a,next:r.next,tell,ai:true}; if(here) askShow(m,voice); else { AK.msgs.unshift(m); AK.state="idle"; } }
+  catch(e){ AK.live=""; AK.err=e&&e.code?e:{code:"server",msg:String(e)}; if(tok!==AK.run) return; if(UI.mode==="child"&&UI.tab==="ask") local(AK.err.code); else { AK.state="idle"; askLog({q,a:null,src:"wait",tell:worry}); } } }
+
+/* ---------- the child's page ---------- */
+function askFace(){ return `<svg class="askface" viewBox="0 0 120 120" aria-hidden="true"><g class="pt">${[0,1,2,3,4,5,6].map(i=>`<ellipse cx="60" cy="25" rx="17" ry="24" fill="#f9c3d4" stroke="#e07a9b" stroke-width="2" transform="rotate(${i*360/7} 60 60)"/>`).join("")}</g><circle cx="60" cy="60" r="31" fill="#ffe08a" stroke="#f2a600" stroke-width="2"/><circle cx="49" cy="54" r="4.5" fill="#2b2340"/><circle cx="71" cy="54" r="4.5" fill="#2b2340"/><circle cx="50.5" cy="52.5" r="1.4" fill="#fff"/><circle cx="72.500" cy="52.5" r="1.4" fill="#fff"/><circle cx="42" cy="65" r="4" fill="#f7a48b" opacity=".7"/><circle cx="78" cy="65" r="4" fill="#f7a48b" opacity=".7"/><path class="mo" d="M49 67 Q60 82 71 67 Z" fill="#b8325c"/></svg>`; }
+function askOpen(){ UI.tab="ask"; UI.quiz=null; renderChild(); window.scrollTo(0,0); }
+function askSet(k,v){ askHush(); askW()[k]=v; askSave(); renderChild(); }
+function askBegin(k){ AK.st=AK.st===k?null:k; renderChild(); const i=$("#askIn"), s=ASK_START.find(x=>x[0]===k); if(AK.st&&i){ i.value=(askLang()==="vi"?s[3]:s[2])+" "; } }
+function cAsk(v){ const vi=askLang()==="vi", key=!!frKey(), F=ASK_FACTS.map((f,i)=>[f,i]), sh=AK.st?F.filter(([f])=>f[1]===AK.st):F.filter((_,i)=>(i*5+parseYmd(today()).getDate())%21<6), st=ASK_START.find(x=>x[0]===AK.st);
+  v.innerHTML=`<div id="askView" data-noi18n><div class="row between"><h1 style="margin:0">❓ ${AL("Ask me anything","Hỏi gì cũng được")}</h1><div class="row"><button class="iconbtn" style="width:auto;padding:0 12px;font-size:1.05rem;white-space:nowrap" aria-label="${AL("Talk in English or Vietnamese","Nói tiếng Anh hay tiếng Việt")}" onclick="askSet('lang','${vi?"en":"vi"}')">🗣️ ${vi?"Tiếng Việt":"English"}</button><button class="iconbtn" aria-label="${askR().mute?AL("Turn the voice on","Bật tiếng"):AL("Turn the voice off","Tắt tiếng")}" onclick="askSet('mute',${!askR().mute})">${askR().mute?"🔇":"🔊"}</button><button class="btn ghost sm" onclick="UI.tab='today';renderChild();window.scrollTo(0,0)">${AL("Back","Quay lại")}</button></div></div>
+   <button class="askmic" id="askMic" onclick="askTap()">${askFace()}</button><div class="askst" id="askSt" role="status"></div><div class="asklive" id="askLive"></div>
+   <form class="askrow" onsubmit="event.preventDefault();askType()"><input type="text" id="askIn" maxlength="300" autocomplete="off" aria-label="${AL("Your question","Câu hỏi của con")}" placeholder="${AL("Or type it here…","Hoặc gõ ở đây…")}"><button class="btn pink">${AL("Ask","Hỏi")}</button></form>
+   <div id="askLog" style="margin-top:14px"></div>
+   <div class="card" style="margin-top:14px"><h3 style="margin-top:0">🤷 ${AL("Not sure how to ask?","Chưa biết hỏi thế nào?")}</h3><p style="margin:0">${AL("Just say a few words, like “cloud, moving”. Or pick a word to start with:","Con chỉ cần nói vài từ, như “mây, bay”. Hoặc chọn một từ để bắt đầu:")}</p>
+    <div class="askchips">${ASK_START.map(s=>`<button class="btn ${AK.st===s[0]?"pink":"soft"}" onclick="askBegin('${s[0]}')">${s[1]} ${vi?s[3]:s[2]}…</button>`).join("")}</div>
+    <h3 style="margin-bottom:0">${st?`${st[1]} ${vi?st[3]:st[2]}…`:"💡 "+AL("Try one of these","Thử một câu nhé")}</h3><div class="askchips" id="askEx">${sh.map(([f,i])=>`<button class="btn soft" onclick="askChip(${i})">${f[0]} ${esc(askFQ(f))}</button>`).join("")}</div></div>
+   ${key?"":`<div class="notice" style="margin-top:14px">${AL("I know the questions above. To answer <b>any</b> question, a grown-up needs to switch me on.","Mình biết các câu ở trên. Để trả lời <b>mọi</b> câu hỏi, cần người lớn bật giúp.")} <button class="btn sm" onclick="askPin(()=>{UI.ptab='ask';renderParent()})">🔓 ${AL("Grown-up: switch on","Người lớn: bật")}</button></div>`}
+   <div id="askMine"></div><p class="small muted" style="text-align:center;margin-top:16px">${AL("Answers come from a computer. It can make mistakes, so check big things with a grown-up.","Câu trả lời là của máy tính. Máy có thể sai, chuyện quan trọng con hỏi lại người lớn nhé.")}</p></div>`;
+  const ans=askR().log.filter(x=>x.src==="parent").slice(-5).reverse(); if(ans.length) $("#askMine").innerHTML=`<div class="card" style="margin-top:14px"><h3 style="margin-top:0">💌 ${AL("A grown-up answered you","Người lớn đã trả lời con")}</h3>${ans.map(x=>`<p><b>${esc(x.q)}</b><br>${esc(x.a)}</p>`).join("")}</div>`;
+  askDraw(); }
+function askDraw(){ const b=$("#askMic"); if(!b) return; b.className="askmic "+AK.state;
+  const T={idle:AK.note||(SR?AL("Tap me and talk!","Bấm vào mình rồi nói nhé!"):AL("Type your question below.","Con gõ câu hỏi ở dưới nhé.")),listen:AL("👂 I'm listening…","👂 Mình đang nghe…"),think:AL("💭 Let me think…","💭 Để mình nghĩ nhé…"),speak:micOK()?AL("Tap me to talk","Bấm vào mình để nói"):AL("Tap me to stop","Bấm vào mình để dừng")}[AK.state]; $("#askSt").textContent=T; b.setAttribute("aria-label",T);
+  $("#askLive").textContent=AK.live?`“${AK.live}”`:"";
+  $("#askLog").innerHTML=AK.msgs.map((m,k)=>`<div class="card" style="margin-bottom:12px${k?";opacity:.85":""}"><div class="askq">${esc(m.q)}</div><div class="aska" ${k?'style="font-size:1.2rem"':""}>${askSents(m.a).map((s,i)=>`<span data-s="${k}-${i}" class="${AK.state==="speak"&&AK.sayK===k&&AK.sayI===i?"on":""}">${esc(s)}</span>`).join(" ")}</div>
+    ${m.tell?`<div class="notice" style="margin-top:10px">🛟 <b>${AL("Tell a grown-up you trust now.","Con kể ngay cho người lớn con tin tưởng nhé.")}</b> ${AL("You can also call Childline free, any time: 0800 1111.","Con cũng có thể gọi Childline miễn phí, lúc nào cũng được: 0800 1111.")}</div>`:""}
+    ${speechOK()?`<button class="btn soft sm" style="margin-top:10px" onclick="AK.conv=false;askPlay(${k})">🔊 ${AL("Say it again","Nói lại")}</button>`:""}
+    ${k===0&&m.next.length?`<div class="askchips">${m.next.map((q,i)=>`<button class="btn soft" onclick="askNext(${i})">➡️ ${esc(q)}</button>`).join("")}</div>`:""}</div>`).join(""); }
+function askNext(i){ const q=AK.msgs[0]&&AK.msgs[0].next[i]; if(!q||AK.state==="think") return; askHush(); window.scrollTo(0,0); askSend(q,false); }
+
+const _cToday133=cToday; cToday=function(v){ _cToday133(v); const h=v.querySelector(".hello"); if(!h) return;
+  h.insertAdjacentHTML("afterend",`<button class="askbtn" id="askBtn" data-noi18n onclick="askOpen()">${askFace()}<span><b>❓ ${AL("Ask me anything!","Hỏi mình bất cứ điều gì!")}</b><span>${AL("Talk or type. “Why do clouds move?”","Nói hoặc gõ. “Tại sao mây lại di chuyển?”")}</span></span></button>`); };
+const _renderChild133=renderChild; renderChild=function(){
+  if(UI.tab!=="ask"||UI.quiz){ if(AK.state!=="idle"||AK.rec){ askHush(); if(AK.state==="think"){ AK.state="idle"; AK.run++; } } return _renderChild133.apply(this,arguments); }
+  const real=cToday; cToday=cAsk; UI.tab="today"; try{ _renderChild133.apply(this,arguments); } finally{ cToday=real; UI.tab="ask"; } $$("#child .childnav button").forEach(b=>b.classList.remove("on")); };
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="hidden"&&(AK.rec||AK.state==="speak")){ askHush(); askDraw(); } });
+
+/* ---------- Parent → Questions ---------- */
+PTABS[3][1].splice(1,0,["ask","❓","Questions"]);
+const ASK_ERR={key:["The key is not right. Copy it again from the Console.","Khoá chưa đúng. Hãy sao chép lại từ Console."],credit:["The key works, but the account has no credit left.","Khoá đúng nhưng tài khoản hết tiền. Hãy nạp thêm trong Console."],net:["No internet, or Claude cannot be reached.","Không có mạng, hoặc chưa kết nối được Claude."],busy:["Claude is busy. Try again in a minute.","Claude đang bận. Một phút nữa thử lại."],refusal:["The AI declined this question. Try asking it another way.","AI từ chối câu này. Hãy thử hỏi cách khác."],server:["Claude returned an error.","Claude báo lỗi."]};
+const askErr=e=>{ const x=ASK_ERR[e&&e.code]||ASK_ERR.server; return AL(x[0],x[1])+(e&&e.msg?` (${e.msg})`:""); };
+function pAsk(m){ const key=frKey(), A=askR(), L=A.log.slice().reverse(), wait=L.filter(x=>!x.a), P=UI.pask||(UI.pask={});
+  m.innerHTML=H("❓ "+AL("Questions","Câu hỏi"),AL("What she asked, and a place for you to ask too.","Con đã hỏi gì, và chỗ để anh/chị hỏi."))+`<div data-noi18n><div class="grid g2">
+   <div class="card"><h3 style="margin-top:0">💬 ${AL("Ask anything yourself","Anh/chị hỏi bất cứ điều gì")}</h3><textarea id="paskQ" rows="3" style="width:100%" placeholder="${AL("A few words are enough.","Chỉ cần gõ vài từ cũng được.")}">${esc(P.q||"")}</textarea>
+    <div class="row" style="margin-top:8px"><button class="btn pink" ${key?"":"disabled"} onclick="paskSend()">${AL("Ask","Hỏi")}</button>${SR?`<button class="btn soft" id="paskMic" onclick="paskTalk()">🎤 ${AL("Say it","Nói")}</button>`:""}</div>
+    <div id="paskOut" style="margin-top:10px">${paskHTML()}</div></div>
+   <div class="card"><h3 style="margin-top:0">${key?"✅ "+AL("Any question: on","Trả lời mọi câu hỏi: đang bật"):"🔑 "+AL("Switch on answers to any question","Bật trả lời mọi câu hỏi")}</h3>
+    ${AK.err&&key?`<div class="notice" style="margin-bottom:8px">⚠️ ${AL("Last problem:","Lỗi gần nhất:")} ${esc(askErr(AK.err))}</div>`:""}
+    ${key?"":`<ol class="small"><li>${AL("Open","Mở")} <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com</a>${AL(", sign in and add some credit (Billing). This is separate from a Claude subscription.",", đăng nhập và nạp một ít tiền (Billing). Khoản này tách riêng với gói Claude hằng tháng.")}</li><li>${AL("Create an API key and copy it.","Tạo một API key và sao chép.")}</li><li>${AL("Paste it here, on the device she uses.","Dán vào đây, trên chính máy con dùng.")}</li></ol>`}
+    <input id="askKey" type="password" autocomplete="off" placeholder="sk-ant-…" value="${esc(key)}" style="width:100%"><div class="row" style="margin-top:8px"><button class="btn pink" onclick="paskKey()">${AL("Save and test","Lưu và thử")}</button>${key?`<button class="btn ghost" onclick="paskKey(true)">${AL("Remove key","Xoá khoá")}</button>`:""}</div><div id="askKeyOut" class="small" style="margin-top:8px"></div>
+    <p class="small muted">${AL("About 1 to 2 pence a question (an estimate). The key stays in this browser only and is also used by the Friends AI coach. Set a spending limit in the Console. Questions go to Anthropic, which keeps them for up to 30 days; her name is not added.","Khoảng 1 đến 2 xu Anh mỗi câu (ước tính). Khoá chỉ nằm trong trình duyệt này, dùng chung với trợ lý AI ở mục Bạn bè. Nên đặt giới hạn chi tiêu trong Console. Câu hỏi được gửi tới Anthropic và lưu tối đa 30 ngày; app không gửi kèm tên con.")}</p>
+    ${askRO()?"":`<label>${AL("Most questions a day","Số câu tối đa mỗi ngày")} <select onchange="askW().limit=+this.value;save()">${[10,20,30,50,100].map(n=>`<option ${n===(A.limit||ASK_LIMIT)?"selected":""}>${n}</option>`).join("")}</select></label>`}</div></div>
+   ${wait.length?`<div class="card" style="margin-top:12px"><h3 style="margin-top:0">⏳ ${AL("Waiting for you","Đang chờ anh/chị trả lời")} (${wait.length})</h3>${wait.slice(0,20).map(x=>`<div style="margin-bottom:12px">${x.tell?"⚠️ ":""}<b>${esc(x.q)}</b> <span class="small muted">${fmtDate(x.date)}</span>${askRO()?"":`<div class="askrow" style="margin-top:4px"><input type="text" id="pa_${x.id}" placeholder="${AL("Your answer","Câu trả lời")}"><button class="btn sm" onclick="paskAnswer('${x.id}')">${AL("Send to her","Gửi cho con")}</button></div>`}</div>`).join("")}</div>`:""}
+   <div class="card" style="margin-top:12px"><h3 style="margin-top:0">🧒 ${AL("What she asked","Con đã hỏi")}</h3>${L.filter(x=>x.a).slice(0,60).map(x=>`<details style="margin:6px 0"><summary>${x.tell?"⚠️ ":""}${esc(x.q)} <span class="small muted">${fmtDate(x.date)}</span></summary><p>${esc(x.a)}</p>${x.raw?`<p class="small muted">${AL("Heard:","Máy nghe được:")} “${esc(x.raw)}”</p>`:""}</details>`).join("")||`<p class="muted">${AL("Nothing yet.","Chưa có câu nào.")}</p>`}</div></div>`; }
+function paskHTML(){ const P=UI.pask||{}; if(P.busy) return `<p class="muted">⏳ ${AL("Thinking…","Đang nghĩ…")}</p>`; if(P.err) return `<div class="notice">${esc(P.err)}</div>`; if(!P.r) return frKey()?"":`<p class="small muted">${AL("Needs the key on this page.","Cần khoá ở mục bên cạnh.")}</p>`;
+  return `<b>${esc(P.r.heard)}</b><p style="line-height:1.6">${esc(P.r.a)}</p>${speechOK()?`<button class="btn soft sm" onclick="askSay(UI.pask.r.a,()=>{},()=>{})">🔊 ${AL("Read it aloud","Đọc to")}</button>`:""}<div class="askchips">${P.r.next.map((q,i)=>`<button class="btn soft sm" onclick="paskSend(UI.pask.r.next[${i}])">➡️ ${esc(q)}</button>`).join("")}</div>`; }
+async function paskSend(q){ const P=UI.pask; if(P.busy) return; q=(q||$("#paskQ").value).trim(); if(!q) return; askHush(); if(speechOK()) speechSynthesis.cancel(); const past=P.r?[{role:"user",content:P.r.heard||P.q},{role:"assistant",content:P.r.a}]:[]; P.q=q; P.busy=true; P.err=null; const draw=()=>{ const o=$("#paskOut"); if(o) o.innerHTML=paskHTML(); }; $("#paskQ").value=q; draw();
+  try{ P.r=await askCall(ASK_SYS_P,[...past,{role:"user",content:q}]); }catch(e){ P.err=askErr(e); } P.busy=false; draw(); }
+function paskTalk(){ if(AK.rec){ try{ AK.rec.stop(); }catch(e){} return; } if(!micOK()&&!askRO()){ S.settings.onlineSpeech=true; save(); } if(speechOK()) speechSynthesis.cancel(); const b=$("#paskMic"), was=b.innerHTML;
+  b.textContent="👂 "+AL("Listening…","Đang nghe…"); const ok=askRec(t=>{ const i=$("#paskQ"); if(i) i.value=t; },(t)=>{ b.innerHTML=was; if(t&&frKey()&&$("#paskQ")) paskSend(t); },askVi()?"vi-VN":"en-GB"); if(!ok) b.innerHTML=was; }
+async function paskKey(rm){ const v=$("#askKey").value.trim(); try{ if(rm||!v) localStorage.removeItem(FR_AI_KEY); else localStorage.setItem(FR_AI_KEY,v); }catch(e){ toast(AL("Could not save","Không lưu được")); return; } AK.err=null; if(rm||!v){ renderParent(); return; }
+  $("#askKeyOut").textContent="⏳ "+AL("Testing…","Đang thử…"); try{ await askCall(ASK_SYS,[{role:"user",content:"Why do clouds move?"}]); toast(AL("It works! ✅","Dùng được rồi! ✅")); }catch(e){ AK.err=e; } if(UI.mode==="parent"&&UI.ptab==="ask") renderParent(); }
+function paskAnswer(id){ const v=$("#pa_"+id).value.trim(), x=askW().log.find(y=>y.id===id); if(!v||!x) return; x.a=v; x.src="parent"; save(); renderParent(); toast(AL("She will see it on her question page","Con sẽ thấy ở trang hỏi")); }
+const _renderParent133=renderParent; renderParent=function(){ if(AK.rec||AK.state!=="idle"){ askHush(); if(AK.state==="think"){ AK.state="idle"; AK.run++; } }
+  if(UI.ptab!=="ask") return _renderParent133.apply(this,arguments); const real=pOverview; pOverview=pAsk; UI.ptab="overview";
+  try{ _renderParent133.apply(this,arguments); } finally{ pOverview=real; UI.ptab="ask"; } $$("#pside button").forEach(b=>{ const o=b.getAttribute("onclick")||""; b.classList.toggle("on",o.includes("'ask'")); }); };
+Object.assign(VI,{"Questions":"Câu hỏi"});
 </script>
 <script>
 "use strict";
