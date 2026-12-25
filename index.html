@@ -221,7 +221,7 @@ details>summary{cursor:pointer;font-weight:700}
    No real names, schools or personal details. Dated history is generated relative to
    the day the app is first opened, so the sample always looks "current".
    ===================================================================================== */
-const APP_VERSION = "1.33";
+const APP_VERSION = "1.34";
 const VERIFIED_ON = "2026-12-18"; // date the web sources marked "verified" were checked while building V1.0
 
 const SOURCES = {
@@ -8942,6 +8942,75 @@ const _renderParent133=renderParent; renderParent=function(){ if(AK.rec||AK.stat
   if(UI.ptab!=="ask") return _renderParent133.apply(this,arguments); const real=pOverview; pOverview=pAsk; UI.ptab="overview";
   try{ _renderParent133.apply(this,arguments); } finally{ pOverview=real; UI.ptab="ask"; } $$("#pside button").forEach(b=>{ const o=b.getAttribute("onclick")||""; b.classList.toggle("on",o.includes("'ask'")); }); };
 Object.assign(VI,{"Questions":"Câu hỏi"});
+</script>
+<script>
+"use strict";
+/* =====================================================================================
+   [V1.34]  A natural voice for "Ask me anything" (asked by the parent on 25 Dec 2026).
+   Google Cloud Text-to-Speech reads the whole answer in one go. The device's own voice is the
+   fallback: no internet, no key, any error, or GV_CAP characters in a month (so the app stays
+   inside Google's free amount). Only 120_ask.js uses it; the rest of the app keeps speak().
+   Key, chosen voices and the month's count live only in this browser (GV_KEY), never in S or a
+   backup. Voices come from Google's own list. Default is Neural2: Chirp 3 HD sounds more natural,
+   but Google's under-18 rule for generative AI may cover it, so only the parent can choose it.
+   Test: t63.js.
+   ===================================================================================== */
+const GV_KEY="mld.voice.google", GV_URL="https://texttospeech.googleapis.com/v1/", GV_CAP=900000;
+let GV={}; try{ GV=JSON.parse(localStorage.getItem(GV_KEY)||"{}")||{}; }catch(e){}
+const GVS={au:null,unlocked:false,cache:new Map(),skip:0,err:null,timer:0};
+function gvStore(){ try{ localStorage.setItem(GV_KEY,JSON.stringify(GV)); return true; }catch(e){ return false; } }
+const gvMonth=()=>today().slice(0,7), gvUsed=()=>GV.m===gvMonth()?GV.c||0:0;
+const gvBytes=t=>new TextEncoder().encode(t).length;
+function gvCan(t){ return !!GV.key&&navigator.onLine!==false&&Date.now()>GVS.skip&&gvBytes(t)<4800&&gvUsed()+t.length<=GV_CAP&&!!(GV.v&&GV.v[askIsVi(t)?"vi":"en"]); }
+async function gvFetch(path,body,key){ const ctl=new AbortController(), t=setTimeout(()=>ctl.abort(),7000); let r,d;
+  try{ r=await fetch(GV_URL+path,{method:body?"POST":"GET",signal:ctl.signal,headers:Object.assign({"x-goog-api-key":key||GV.key},body?{"content-type":"application/json"}:{}),body:body?JSON.stringify(body):undefined}); d=await r.json(); }
+  catch(e){ throw {code:r?"server":"net"}; } finally{ clearTimeout(t); }
+  if(!r.ok){ const x=(d&&d.error)||{}, why=((x.details||[]).find(i=>i.reason)||{}).reason||"", msg=x.message||"HTTP "+r.status;
+    throw {code:/REFERRER/.test(why)?"site":why==="API_KEY_INVALID"?"key":/SERVICE_DISABLED|API_KEY_SERVICE_BLOCKED/.test(why)?"api":/billing/i.test(why+msg)?"bill":r.status===429?"busy":"server",msg}; }
+  return d; }
+async function gvAudio(text){ const vi=askIsVi(text), name=GV.v[vi?"vi":"en"], id=name+"|"+text; if(GVS.cache.has(id)) return GVS.cache.get(id);
+  const d=await gvFetch("text:synthesize",{input:{text},voice:{languageCode:vi?"vi-VN":"en-GB",name},audioConfig:{audioEncoding:"MP3",speakingRate:.95}});
+  if(!d.audioContent) throw {code:"server"}; GV.c=gvUsed()+text.length; GV.m=gvMonth(); gvStore();
+  const u="data:audio/mpeg;base64,"+d.audioContent; GVS.cache.set(id,u); if(GVS.cache.size>20) GVS.cache.delete(GVS.cache.keys().next().value); return u; }
+function gvEl(){ return GVS.au||(GVS.au=new Audio()); }
+function gvStop(){ clearInterval(GVS.timer); const a=GVS.au; if(a){ a.onended=a.onerror=null; try{ a.pause(); }catch(e){} } }
+/* iPhone and Android only let a page play sound later if a tap has started this player once */
+const GV_HUSH="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=";
+document.addEventListener("click",()=>{ if(GVS.unlocked||!GV.key||!(UI.mode==="parent"?UI.ptab==="ask":UI.tab==="ask")) return; GVS.unlocked=true; try{ const a=gvEl(); a.src=GV_HUSH; const p=a.play(); if(p) p.catch(()=>{}); }catch(e){} },true);
+
+const _askSay134=askSay; askSay=function(text,onStep,done){ gvStop(); if(!gvCan(text)) return _askSay134(text,onStep,done);
+  const tok=++AK.tok; if(speechOK()) speechSynthesis.cancel(); const P=askSents(text), tot=P.reduce((a,s)=>a+s.length,0)||1, ends=[]; P.reduce((a,s,i)=>ends[i]=a+s.length,0);
+  let over=false; const back=e=>{ if(over||tok!==AK.tok) return; over=true; gvStop(); if(e&&e.code){ GVS.err=e; GVS.skip=Date.now()+(e.code==="net"||e.code==="busy"||e.code==="server"?6e4:6e5); } _askSay134(text,onStep,done); };
+  gvAudio(text).then(src=>{ if(tok!==AK.tok) return; const a=gvEl(); let at=-1; const step=()=>{ if(tok!==AK.tok) return; const d=a.duration, f=d>0&&isFinite(d)?a.currentTime/d*tot:0, i=Math.max(0,ends.findIndex(x=>f<x)); if(i!==at){ at=i; onStep(i); } };
+    a.src=src; a.onerror=()=>back(); a.onended=()=>{ if(over||tok!==AK.tok) return; over=true; gvStop(); GVS.err=null; onStep(-1); done(); };
+    const p=a.play(); clearInterval(GVS.timer); GVS.timer=setInterval(step,100); step(); if(p) p.catch(()=>back()); }).catch(back); };
+const _askHush134=askHush; askHush=function(){ gvStop(); return _askHush134.apply(this,arguments); };
+const _paskTalk134=paskTalk; paskTalk=function(){ AK.tok++; gvStop(); return _paskTalk134.apply(this,arguments); };
+/* the device's own voice: prefer the better ones where the device offers them */
+askVoice=function(vi){ const V=speechSynthesis.getVoices().filter(v=>(vi?/^vi/i:/^en[-_]GB/i).test(v.lang)), good=v=>/natural|neural|premium|enhanced/i.test(v.name)?2:/google|siri/i.test(v.name)?1:0; return V.sort((a,b)=>good(b)-good(a))[0]; };
+
+/* ---------- Parent → Questions: key, voices, listen ---------- */
+const GV_ERR={key:["The Google key is not right. Copy it again.","Khoá Google chưa đúng. Hãy sao chép lại."],site:["The key does not allow this website. Check the website address in the key's settings.","Khoá không cho phép trang này. Kiểm tra lại địa chỉ trang web trong phần cài đặt khoá."],api:["Cloud Text-to-Speech is not switched on for this key.","Khoá này chưa bật Cloud Text-to-Speech API."],bill:["Google needs a billing account on the project.","Google cần dự án có tài khoản thanh toán (Billing)."],busy:["Google is busy. Try again in a minute.","Google đang bận. Một phút nữa thử lại."],net:["No internet, or Google cannot be reached.","Không có mạng, hoặc chưa kết nối được Google."],none:["Google has no voice for this language.","Google chưa có giọng cho ngôn ngữ này."],server:["Google returned an error.","Google báo lỗi."]};
+const gvErr=e=>{ const x=GV_ERR[e&&e.code]||GV_ERR.server; return AL(x[0],x[1])+(e&&e.msg&&!["key","site"].includes(e.code)?` (${e.msg})`:""); };
+const gvKind=n=>/Neural2/.test(n)?0:/Wavenet/i.test(n)?1:/Chirp3-HD/.test(n)?2:9;
+function gvPick(L){ return (L.filter(v=>gvKind(v.n)<2).sort((a,b)=>(a.g==="F"?0:1)-(b.g==="F"?0:1)||gvKind(a.n)-gvKind(b.n)||a.n.localeCompare(b.n))[0]||{}).n; }
+async function gvList(code,key){ const d=await gvFetch("voices?languageCode="+code,null,key); return (d.voices||[]).filter(v=>gvKind(v.name)<9&&(v.languageCodes||[]).includes(code)).map(v=>({n:v.name,g:v.ssmlGender==="FEMALE"?"F":"M"})).sort((a,b)=>gvKind(a.n)-gvKind(b.n)||a.g.localeCompare(b.g)||a.n.localeCompare(b.n)); }
+async function gvSave(rm){ const k=$("#gvKeyIn").value.trim(); if(rm||!k){ GV={m:GV.m,c:GV.c}; GVS.err=null; GVS.cache.clear(); gvStore(); renderParent(); return; }
+  const o=$("#gvOut"); o.textContent="⏳ "+AL("Testing…","Đang thử…");
+  try{ const [en,vi]=await Promise.all([gvList("en-GB",k),gvList("vi-VN",k)]), old=GV.v||{}, keep=(L,n)=>L.some(v=>v.n===n)?n:gvPick(L); const v={en:keep(en,old.en),vi:keep(vi,old.vi)}; if(!v.en&&!v.vi) throw {code:"none"};
+    GV=Object.assign(GV,{key:k,list:{en,vi},v}); GVS.err=null; GVS.skip=0; const kept=gvStore(); toast(kept?AL("The new voice is on ✅","Đã bật giọng mới ✅"):AL("Could not save","Không lưu được")); if(UI.mode==="parent"&&UI.ptab==="ask"){ renderParent(); gvTry(v.vi&&askVi()?"vi":"en"); } }
+  catch(e){ const x=$("#gvOut"); if(x) x.textContent="⚠️ "+gvErr(e&&e.code?e:{code:"server"}); } }
+function gvTry(l){ const f=ASK_FACTS[0], o=$("#gvOut"); if(!o) return; askHush(); GVS.skip=0; GVS.err=null; o.textContent="🔊 …"; askSay(l==="vi"?f[5]:f[3],()=>{ const x=$("#gvOut"); if(x) x.textContent=GVS.err?"⚠️ "+gvErr(GVS.err)+" "+AL("This is the device's own voice.","Đây là giọng của máy."):"🔊 "+AL("Playing the Google voice","Đang phát giọng Google"); },()=>{ const x=$("#gvOut"); if(x&&!GVS.err) x.textContent=""; }); }
+function gvSet(l,n){ GV.v[l]=n; gvStore(); gvTry(l); }
+function gvSel(l,label){ const L=(GV.list||{})[l]||[]; if(!L.length) return ""; const G=[AL("Neural2 (recommended)","Neural2 (khuyên dùng)"),"WaveNet",AL("Chirp 3 HD (most natural, see note)","Chirp 3 HD (tự nhiên nhất, xem lưu ý)")];
+  return `<label>${label}</label><div class="askrow" style="margin-top:4px"><select style="flex:1;min-width:0" onchange="gvSet('${l}',this.value)">${G.map((g,k)=>{ const X=L.filter(v=>gvKind(v.n)===k); return X.length?`<optgroup label="${g}">${X.map(v=>`<option value="${esc(v.n)}" ${GV.v[l]===v.n?"selected":""}>${esc(v.n.split("-").pop())} · ${v.g==="F"?AL("woman","nữ"):AL("man","nam")}</option>`).join("")}</optgroup>`:""; }).join("")}</select><button class="btn soft sm" onclick="gvTry('${l}')">🔊 ${AL("Listen","Nghe thử")}</button></div>`; }
+function gvCard(){ const on=!!GV.key, used=gvUsed();
+  return `<div class="card" id="gvCard" style="margin-top:12px"><h3 style="margin-top:0">${on?"✅ "+AL("Natural voice: on","Giọng tự nhiên: đang bật"):"🗣️ "+AL("Switch on a natural voice","Bật giọng nói tự nhiên")}</h3>
+   ${on?gvSel("en",AL("English voice","Giọng tiếng Anh"))+gvSel("vi",AL("Vietnamese voice","Giọng tiếng Việt")):`<ol class="small"><li>${AL("Open","Mở")} <a href="https://console.cloud.google.com/apis/library/texttospeech.googleapis.com" target="_blank" rel="noopener">Google Cloud</a>${AL(", make a project, add a billing account and press Enable for Cloud Text-to-Speech API.",", tạo một dự án, thêm tài khoản thanh toán (Billing), rồi bấm Enable cho Cloud Text-to-Speech API.")}</li><li>${AL("Open","Mở")} <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Credentials</a>${AL(", choose Create credentials, then API key. Allow only Cloud Text-to-Speech API and only this website:",", chọn Create credentials rồi API key. Chỉ cho phép Cloud Text-to-Speech API và chỉ trang web này:")} <b>${esc(location.protocol==="https:"?location.host+"/*":"thaiquocnguyen9999.github.io/*")}</b></li><li>${AL("Paste the key here, on the device she uses.","Dán khoá vào đây, trên chính máy con dùng.")}</li></ol>`}
+   <input id="gvKeyIn" type="password" autocomplete="off" placeholder="AIza…" aria-label="Google API key" value="${esc(GV.key||"")}" style="width:100%;margin-top:10px"><div class="row" style="margin-top:8px"><button class="btn pink" onclick="gvSave()">${AL("Save and listen","Lưu và nghe thử")}</button>${on?`<button class="btn ghost" onclick="gvSave(true)">${AL("Remove key","Xoá khoá")}</button>`:""}</div><div id="gvOut" class="small" role="status" style="margin-top:8px;min-height:1.4em">${GVS.err&&on?"⚠️ "+esc(gvErr(GVS.err)):""}</div>
+   <p class="small muted">${AL(`Free up to 1 million characters a month at Google. The app stops at ${(GV_CAP/1000)|0},000 on this device and goes back to the device's voice. This month: ${used.toLocaleString("en-GB")}. For this voice, only the text of the answer is sent to Google. The key stays in this browser only.`,`Google miễn phí 1 triệu ký tự mỗi tháng. App dừng ở ${(GV_CAP/1000)|0}.000 ký tự trên máy này rồi quay về giọng của máy. Tháng này đã dùng: ${used.toLocaleString("vi-VN")}. Với giọng đọc này, app chỉ gửi chữ của câu trả lời tới Google. Khoá chỉ nằm trong trình duyệt này.`)}</p>
+   ${on&&Object.values(GV.list||{}).some(L=>L.some(v=>gvKind(v.n)===2))?`<p class="small muted">${AL("Note on Chirp 3 HD: Google does not allow its generative AI services in apps for under-18s. Its terms do not say clearly whether Chirp 3 HD is one of them, so the app does not choose it for you.","Lưu ý về Chirp 3 HD: Google không cho dùng dịch vụ AI tạo sinh trong app cho người dưới 18 tuổi. Điều khoản không ghi rõ Chirp 3 HD có thuộc nhóm này không, nên app không tự chọn giọng này.")}</p>`:""}</div>`; }
+const _pAsk134=pAsk; pAsk=function(m){ _pAsk134(m); const g=m.querySelector(".grid.g2"); if(g) g.insertAdjacentHTML("afterend",gvCard()); };
 </script>
 <script>
 "use strict";
