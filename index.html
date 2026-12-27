@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Magnolia">
 <meta name="theme-color" content="#fbf6f1">
-<title>Magnolia Learning World V1.40</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2b2340">
+<title>Magnolia Learning World V1.41</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2b2340">
 <!--
   MAGNOLIA LEARNING DECK V1.1  —  single-file, offline-first prototype.
   No external libraries, fonts, CDNs or APIs. Everything below is HTML, CSS and plain JavaScript.
@@ -221,7 +221,7 @@ details>summary{cursor:pointer;font-weight:700}
    No real names, schools or personal details. Dated history is generated relative to
    the day the app is first opened, so the sample always looks "current".
    ===================================================================================== */
-const APP_VERSION = "1.40";
+const APP_VERSION = "1.41";
 const VERIFIED_ON = "2026-12-18"; // date the web sources marked "verified" were checked while building V1.0
 
 const SOURCES = {
@@ -10287,16 +10287,19 @@ for(const id in FARM_KIND){ const A=FARM_KIND[id], q=`(?:${A.one}|${A.many})`; V
 /* =====================================================================================
    [V1.40]  MY DAILY JOBS (the parent's ask, 2026-12-27)
    Everyday jobs on the front page (Today). Each job is ticked on its own, once a day, and
-   pays 5p in points straight away; every morning the list starts fresh.
+   pays its own pence (10p or 20p) in points straight away; every morning the list starts fresh.
    S.settings.jobs = the list (the parent edits it on the Rewards page).
    S.jobs[date][jobId] = {pts, led} where led is the id of its line in the points ledger, so
    a tick can be taken back exactly. Test: t66.js.
    ===================================================================================== */
 const JOB_GROUPS=[["am","🌅","Morning"],["day","☀️","Daytime"],["pm","🌙","Tidy up and bedtime"]];
-const JOB_START=[["teeth_am","🪥","Brush my teeth","am"],["milk_am","🥛","Drink my milk","am"],["dress_am","👚","Get dressed","am"],["hair","👧","Brush my hair","am"],
- ["dress_school","🎒","Change for school","day"],["dress_out","🧥","Change to go out","day"],["milk_pm","🥛","Drink my afternoon milk","day"],
- ["tidy_bed","🛏️","Tidy my bedroom","pm"],["tidy_learn","📚","Tidy my learning room","pm"],["teeth_pm","🪥","Brush my teeth at bedtime","pm"]];
-function jobList(){ if(!Array.isArray(S.settings.jobs)) S.settings.jobs=JOB_START.map(([id,emo,name,g])=>({id,emo,name,g,p:5,on:true})); return S.settings.jobs; }
+const JOB_START=[["teeth_am","🪥","Brush my teeth","am",10],["milk_am","🥛","Drink my milk","am",10],["dress_am","👚","Get dressed","am",10],["hair","👧","Brush my hair","am",20],
+ ["dress_school","🎒","Change for school","day",10],["dress_out","🧥","Change to go out","day",10],["milk_pm","🥛","Drink my afternoon milk","day",20],
+ ["tidy_bed","🛏️","Tidy my bedroom","pm",20],["tidy_learn","📚","Tidy my learning room","pm",20],["teeth_pm","🪥","Brush my teeth at bedtime","pm",10]];
+/* V1.41: the parent raised the pay (10p, harder jobs 20p). A list saved with the first 5p prices moves up once; prices the parent changed by hand stay. */
+function jobList(){ const T=S.settings; if(!Array.isArray(T.jobs)) T.jobs=JOB_START.map(([id,emo,name,g,p])=>({id,emo,name,g,p,on:true}));
+  else if((T.jobsV||1)<2) T.jobs.forEach(j=>{ const x=JOB_START.find(y=>y[0]===j.id); if(x&&j.p===5) j.p=x[4]; });
+  T.jobsV=2; return T.jobs; }
 function jobDay(d){ S.jobs=S.jobs||{}; return S.jobs[d]||{}; }
 function jobPts(j){ const r=S.settings.reward, v=j.p/100*r.pointsPer/r.gbpPer; return Math.max(1,Math.round(isFinite(v)?v:j.p)); }
 function jobMoney(pts){ if(!S.settings.reward.monetaryEnabled) return `${pts} ⭐`; const p=Math.round(pointsToGBP(pts)*100); return p<100?p+"p":fmtGBP(p/100); }
@@ -10343,7 +10346,7 @@ const _pRewards140=pRewards; pRewards=function(m){ _pRewards140(m); const L=jobL
    <h4>Ticked today: ${jobMoney(jobSum(d))}</h4>${ids.length?ids.map(id=>`<div class="jobrow"><span class="g">${nm(id)}</span><b>+${jobMoney(D[id].pts)}</b><button class="btn ghost sm" onclick="if(jobUndo('${id}','${d}'))renderParent()">Take back</button></div>`).join(""):`<p class="small muted">Nothing ticked yet today.</p>`}
    <h4>Last 7 days</h4><div class="tablewrap"><table><tr>${[6,5,4,3,2,1,0].map(k=>`<th>${fmtDate(addDays(d,-k),{weekday:"short"})}</th>`).join("")}</tr><tr>${[6,5,4,3,2,1,0].map(k=>{ const x=addDays(d,-k); return `<td><b>${Object.keys(jobDay(x)).length}</b> · ${jobMoney(jobSum(x))}</td>`; }).join("")}</tr></table></div>
    <h4>The list</h4>${L.map(j=>`<div class="jobrow"><input type="checkbox" aria-label="Show ${esc(j.name)}" ${j.on?"checked":""} onchange="jobSet('${j.id}','on',this.checked)"><span class="g">${esc(j.emo)} ${esc(j.name)}</span><input type="number" min="1" max="200" aria-label="Pence for ${esc(j.name)}" value="${j.p}" onchange="jobSet('${j.id}','p',this.value)"><span>p</span><button class="btn ghost sm" onclick="jobDel('${j.id}')">Remove</button></div>`).join("")}
-   <div class="jobrow" style="border:0"><input type="text" id="jbE" value="⭐" aria-label="Picture" style="width:64px"><input type="text" id="jbN" class="g" placeholder="New job"><select id="jbG" style="width:auto">${JOB_GROUPS.map(([g,ic,t])=>`<option value="${g}">${t}</option>`).join("")}</select><input type="number" id="jbP" min="1" max="200" value="5" aria-label="Pence"><span>p</span><button class="btn sm" onclick="jobAdd()">Add</button></div></div>`;
+   <div class="jobrow" style="border:0"><input type="text" id="jbE" value="⭐" aria-label="Picture" style="width:64px"><input type="text" id="jbN" class="g" placeholder="New job"><select id="jbG" style="width:auto">${JOB_GROUPS.map(([g,ic,t])=>`<option value="${g}">${t}</option>`).join("")}</select><input type="number" id="jbP" min="1" max="200" value="10" aria-label="Pence"><span>p</span><button class="btn sm" onclick="jobAdd()">Add</button></div></div>`;
   const g=m.querySelector(".grid.g4"); if(g) g.insertAdjacentHTML("afterend",html); else m.insertAdjacentHTML("beforeend",html); };
 
 Object.assign(VI,{"My daily jobs":"Việc hằng ngày của con","Morning":"Buổi sáng","Daytime":"Ban ngày","Tidy up and bedtime":"Dọn phòng và đi ngủ","Brush my teeth":"Đánh răng buổi sáng","Drink my milk":"Uống sữa buổi sáng","Get dressed":"Thay đồ sáng dậy","Brush my hair":"Chải đầu","Change for school":"Thay đồ đi học","Change to go out":"Thay đồ đi ra ngoài","Drink my afternoon milk":"Uống sữa buổi chiều","Tidy my bedroom":"Dọn phòng ngủ","Tidy my learning room":"Dọn phòng học","Brush my teeth at bedtime":"Đánh răng buổi tối",
