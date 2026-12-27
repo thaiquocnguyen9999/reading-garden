@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Magnolia">
 <meta name="theme-color" content="#fbf6f1">
-<title>Magnolia Learning World V1.41</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2b2340">
+<title>Magnolia Learning World V1.41.1</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2b2340">
 <!--
   MAGNOLIA LEARNING DECK V1.1  —  single-file, offline-first prototype.
   No external libraries, fonts, CDNs or APIs. Everything below is HTML, CSS and plain JavaScript.
@@ -221,7 +221,7 @@ details>summary{cursor:pointer;font-weight:700}
    No real names, schools or personal details. Dated history is generated relative to
    the day the app is first opened, so the sample always looks "current".
    ===================================================================================== */
-const APP_VERSION = "1.41";
+const APP_VERSION = "1.41.1";
 const VERIFIED_ON = "2026-12-18"; // date the web sources marked "verified" were checked while building V1.0
 
 const SOURCES = {
@@ -10353,6 +10353,155 @@ Object.assign(VI,{"My daily jobs":"Việc hằng ngày của con","Morning":"Bu�
  "All your jobs are done! Amazing! 🎉":"Con làm xong hết việc rồi! Giỏi quá! 🎉","You ticked this one today. Well done!":"Hôm nay con đã tích việc này rồi. Giỏi lắm!","Keep it":"Giữ nguyên","Oops, not done yet":"Ôi, con chưa làm","A new day! Your jobs start fresh.":"Ngày mới rồi! Danh sách việc bắt đầu lại.","👀 View only on this device":"👀 Máy này chỉ xem","View only on this device":"Máy này chỉ xem","Those points have already been swapped.":"Số điểm này đã đổi thành tiền rồi.","Tick taken back":"Đã bỏ dấu tích",
  "Daily jobs":"Việc hằng ngày","Shown on the child's Today page. Each job pays once a day, as soon as the child ticks it. You still approve every swap into money.":"Hiện ở trang Hôm nay của con. Mỗi việc được thưởng một lần mỗi ngày, ngay khi con tích. Đổi điểm ra tiền vẫn cần bố mẹ duyệt.","All jobs every day:":"Làm đủ hết các việc:","Nothing ticked yet today.":"Hôm nay con chưa tích việc nào.","Take back":"Bỏ tích","Last 7 days":"7 ngày qua","The list":"Danh sách việc","New job":"Việc mới","Job added":"Đã thêm việc","Enter a job":"Nhập tên việc","1p to 200p":"Từ 1p đến 200p"});
 VI_RX.push([/^Today: (.+)$/,"Hôm nay: $1"],[/^This week: (.+)$/,"Tuần này: $1"],[/^(\d+) of (\d+) jobs done$/,"Đã làm $1/$2 việc"],[/^Ticked today: (.+)$/,"Hôm nay đã tích: $1"],[/^Well done! \+(.+)$/,"Giỏi lắm! +$1"],[/^a day,$/,"một ngày,"],[/^a week\. Your weekly limit for swaps is$/,"một tuần. Giới hạn đổi tiền mỗi tuần đang là"]);
+</script>
+<script>
+/* =====================================================================================
+   V1.41.1 — weekly question top-up (Sunday 27 Dec 2026)
+   New questions for the six smallest pools: sc.enquiry, c.safe, sc.body, g.hotcold,
+   e.comp, m.shape. Fact questions also get a "Learn why" line in EX.
+   ===================================================================================== */
+const W52_ENQ=[
+ ["You want to know which paper towel soaks up the most water. What should be the same for each towel?","the amount of water",["the colour of the towel","the name of the towel"]],
+ ["Which tool would you use to find out how heavy an apple is?","scales",["a ruler","a thermometer"]],
+ ["Which tool tells you how hot or cold the water is?","a thermometer",["a magnifying glass","a ruler"]],
+ ["Which tool would you use to measure how tall a sunflower is?","a tape measure",["a thermometer","scales"]],
+ ["You test which toy car goes furthest down a ramp. How do you find out which went furthest?","measure how far each car went",["guess by looking quickly","choose the shiniest car"]],
+ ["Why do scientists do a test more than once?","to check the result is right",["because the first test is always wrong","to make the test last longer"]],
+ ["You want to show how many children like each fruit. What could you make?","a bar chart",["a map","a poem"]],
+ ["You put ice in the sun and ice in the shade. What are you finding out?","where ice melts faster",["what colour ice is","how heavy ice is"]],
+ ["Which question can you answer by doing a test?","Which ball bounces highest?",["What is your favourite colour?","What is the name of my cat?"]],
+ ["You sort leaves into big and small. What are you doing?","grouping them",["measuring their weight","planting them"]],
+ ["Before a test, Sam says “I think the metal spoon will get hot first.” What is Sam doing?","making a prediction",["writing the result","doing the test"]],
+ ["What should you do while you watch your test?","write down what you see",["look away","change the test half way"]],
+ ["You want to find out if plants need light. What should you do with two plants?","put one in a dark cupboard and one by a window",["give both plants no water","paint both plants"]]];
+const W52_SAFE=[
+ ["A website asks for your full name and school. What should you do?","Ask a grown-up first",["Type it in quickly","Make up a story"]],
+ ["Someone online asks for a photo of you. What should you do?","Say no and tell a grown-up",["Send one","Send a photo of a friend"]],
+ ["What makes a good password?","a mix of letters and numbers that is hard to guess",["your name","1234"]],
+ ["A friend online says something unkind about another child. What should you do?","Tell a grown-up and do not join in",["Laugh and share it","Say something unkind too"]],
+ ["Someone you met in a game wants to meet you in real life. What should you do?","Tell a grown-up straight away",["Go and meet them","Keep it a secret"]],
+ ["Is everything you read online true?","No — some things online are not true",["Yes, always","Yes, if it has pictures"]],
+ ["A game asks you to buy coins with money. What should you do?","Ask a grown-up first",["Press buy","Use a grown-up's card without asking"]],
+ ["Which is safe to share online with a grown-up's OK?","a picture you drew",["your home address","your password"]],
+ ["You are not sure if a link is safe. What should you do?","Don't click it, and ask a grown-up",["Click it to see","Send it to all your friends"]],
+ ["When you finish using a shared tablet at school, what should you do?","log out",["leave it logged in","write your password on it"]],
+ ["Someone online says “Don't tell your parents about our chat.” What should you do?","Tell a grown-up you trust",["Keep it secret","Delete the chat and forget it"]],
+ ["What should you do before you post a photo of a friend?","Ask your friend and a grown-up",["Post it straight away","Post it without telling them"]],
+ ["Which of these is a trusted grown-up?","your mum, dad or teacher",["a stranger in a game","someone who just sent you a message"]]];
+const W52_BODY=[
+ ["Which part of your body pumps blood around it?","your heart",["your lungs","your stomach"]],
+ ["Which part of your body helps you breathe?","your lungs",["your heart","your knees"]],
+ ["Which part of your body do you think with?","your brain",["your elbow","your stomach"]],
+ ["What protects your brain?","your skull",["your hair","your ears"]],
+ ["Which sense do you use with your nose?","smell",["taste","hearing"]],
+ ["Which sense do you use with your ears?","hearing",["sight","touch"]],
+ ["How many senses do people usually have?","5",["3","10"]],
+ ["What should you drink most of to stay healthy?","water",["fizzy drinks","milkshakes"]],
+ ["Why do we wear sun cream on a hot sunny day?","to protect our skin from sunburn",["to keep our skin cold","to make us run faster"]],
+ ["What do your muscles and bones help you do?","move",["see","smell"]],
+ ["Which of these is exercise?","riding a bike",["watching TV","sleeping"]],
+ ["Why do we brush our teeth?","to keep them clean and stop holes",["to make them grow longer","to change their colour"]],
+ ["Which food gives you lots of vitamins?","fruit and vegetables",["sweets","crisps"]]];
+const W52_HOTCOLD=[
+ ["Which season is hottest in the UK?","summer",["winter","autumn"]],
+ ["In which season do many flowers and baby animals appear in the UK?","spring",["winter","autumn"]],
+ ["How many seasons are there in a year in the UK?","4",["2","12"]],
+ ["Which animal lives in the Arctic?","a polar bear",["a camel","a lion"]],
+ ["Which animal is well suited to a hot desert?","a camel",["a penguin","a polar bear"]],
+ ["What covers most of Antarctica?","ice and snow",["sand","thick jungle"]],
+ ["What is a rainforest like?","hot and very wet",["cold and icy","dry with no rain"]],
+ ["Why do people in hot countries often wear loose, light clothes?","to keep cool",["to keep warm","to stay dry in snow"]],
+ ["Which of these is a cold place?","the North Pole",["the Sahara Desert","Kenya"]],
+ ["The Sahara is a…","hot desert",["cold ocean","snowy mountain"]],
+ ["Which weather would you expect in the UK in winter?","cold, with frost or snow some days",["very hot every day","no daylight at all"]],
+ ["Where is the Equator?","around the middle of the Earth",["at the North Pole","only in the UK"]],
+ ["What do penguins have to keep warm?","thick feathers and fat",["thin fur like a cat","nothing at all"]]];
+const W52_COMP=[
+ ["Read: “Ben put on his wellies and took his umbrella.” What was the weather probably like?","rainy",["hot and sunny","snowy"]],
+ ["Read: “Lily yawned and rubbed her eyes.” How was Lily feeling?","tired",["angry","excited"]],
+ ["Read: “The dog wagged its tail when Sam came home.” How did the dog feel?","happy",["scared","cross"]],
+ ["Read: “First Ali mixed the flour and eggs. Then he put the cake in the oven.” What did Ali do first?","mixed the flour and eggs",["put the cake in the oven","ate the cake"]],
+ ["Read: “Zara's ice cream dripped down her hand.” What was the weather probably like?","hot",["freezing","windy and cold"]],
+ ["Read: “Tom's lip shook and a tear ran down his cheek.” How was Tom feeling?","sad",["happy","bored"]],
+ ["Read: “The kite flew high in the sky.” What was the weather probably like?","windy",["still with no wind","snowing"]],
+ ["Read: “Mum lit the candles and everyone sang.” What was happening?","a birthday party",["a football match","a school test"]],
+ ["Read: “Grace packed her bucket, spade and swimsuit.” Where was she going?","to the beach",["to the library","to bed"]],
+ ["Read: “The cat crept slowly towards the bird.” What might happen next?","the bird flies away",["the cat falls asleep at once","the bird reads a book"]],
+ ["Read: “Noah dropped his ice cream. Then he got a new one from Dad.” How did Noah feel at the end?","happy",["sad","angry"]],
+ ["Read: “Isla held the door open for the old man.” What word describes Isla?","kind",["rude","lazy"]]];
+const W52_SHAPE=[
+ ["How many vertices (corners) does a triangle have?","3",["4","5"]],
+ ["How many vertices (corners) does a rectangle have?","4",["3","6"]],
+ ["Which 2-D shape has no straight sides?","a circle",["a square","a triangle"]],
+ ["Which shape has 4 sides that are all the same length?","a square",["a rectangle that is long and thin","a triangle"]],
+ ["Which 3-D shape is like a ball?","a sphere",["a cube","a cone"]],
+ ["Which 3-D shape is like a dice?","a cube",["a sphere","a cylinder"]],
+ ["How many faces does a cube have?","6",["4","8"]],
+ ["Which 3-D shape is like a tin of beans?","a cylinder",["a cube","a pyramid"]],
+ ["Which 3-D shape is like an ice cream cone?","a cone",["a cube","a sphere"]],
+ ["A shape has 5 sides. What is it called?","a pentagon",["a hexagon","an octagon"]],
+ ["How many lines of symmetry does a square have?","4",["1","2"]],
+ ["How many sides do 2 triangles have altogether?","6",["3","5"]],
+ ["How many vertices (corners) does a hexagon have?","6",["5","8"]]];
+poolAdd("sc.enquiry", bankMC(W52_ENQ), .6);
+poolAdd("c.safe", bankMC(W52_SAFE), .6);
+poolAdd("sc.body", bankMC(W52_BODY), .5);
+poolAdd("g.hotcold", bankMC(W52_HOTCOLD), .5);
+poolAdd("e.comp", bankMC(W52_COMP), .5);
+poolAdd("m.shape", bankMC(W52_SHAPE), .6);
+Object.assign(EX,{
+ "You want to know which paper towel soaks up the most water. What should be the same for each towel?":["In a fair test you change only one thing. Here you change the towel.","Only the towel changes. Everything else, like the amount of water, stays the same, so the test is fair.","Change one thing, keep the rest the same."],
+ "Which tool would you use to find out how heavy an apple is?":["How heavy = weight. Which tool weighs things?","Scales measure how heavy something is, in grams or kilograms.","Scales for weight, ruler for length, thermometer for heat."],
+ "Which tool tells you how hot or cold the water is?":["The tool's name starts with “thermo”, which means heat.","A thermometer measures temperature: how hot or cold something is, in degrees.","Thermo = heat."],
+ "Which tool would you use to measure how tall a sunflower is?":["How tall = length. A sunflower is very tall, so you need a long one.","A tape measure is a long, bendy ruler, good for measuring tall things.","Length? Use a ruler or tape measure."],
+ "You test which toy car goes furthest down a ramp. How do you find out which went furthest?":["Scientists don't guess: they check with a number.","Measuring each distance gives numbers you can compare, so you know for sure which car went furthest.","Measure, don't guess."],
+ "Why do scientists do a test more than once?":["What if something went wrong the first time?","Doing a test again checks that the result was not a mistake or just luck.","Test again to check."],
+ "You want to show how many children like each fruit. What could you make?":["You want to compare how many. Which one has bars you can count?","A bar chart shows each fruit as a bar. The tallest bar is the favourite.","Counting and comparing? Make a bar chart."],
+ "You put ice in the sun and ice in the shade. What are you finding out?":["The only thing that is different is sun or shade.","The test changes where the ice is, so it finds out where ice melts faster.","What you change tells you what you test."],
+ "Which question can you answer by doing a test?":["Which one could you check by trying it out and watching?","You can test bouncing balls and see the answer. Favourite colours and names are not found by a test.","Test questions can be tried and measured."],
+ "You sort leaves into big and small. What are you doing?":["Putting things into sets that are alike.","Sorting things into sets that are alike is called grouping or classifying.","Sort = group."],
+ "Before a test, Sam says “I think the metal spoon will get hot first.” What is Sam doing?":["Sam says what he thinks will happen BEFORE the test.","Saying what you think will happen before a test is a prediction.","Pre = before, dict = say: say before."],
+ "What should you do while you watch your test?":["Scientists keep a record so they remember.","Writing down what you see helps you remember the results and share them.","Watch and write."],
+ "You want to find out if plants need light. What should you do with two plants?":["Change only the light. Keep water the same for both.","One plant has light and one has none. Everything else is the same, so any difference is because of light.","Change one thing: light."],
+ "A website asks for your full name and school. What should you do?":["Your name and school are private information.","Your full name and school tell people who you are and where to find you, so a grown-up should check first.","Private things need a grown-up's OK."],
+ "Someone online asks for a photo of you. What should you do?":["Photos are private, especially to people you don't know.","Photos can be copied and shared, and they show what you look like. Say no and tell a grown-up.","Photo asked? Say no and tell."],
+ "What makes a good password?":["A good password is hard for other people to guess.","Names and 1234 are easy to guess. A mix of letters and numbers is much harder.","Hard to guess, easy for you to remember."],
+ "A friend online says something unkind about another child. What should you do?":["Joining in or sharing makes it worse.","Unkind words hurt online too. Don't join in, and tell a grown-up so they can help.","Be kind online, tell a grown-up."],
+ "Someone you met in a game wants to meet you in real life. What should you do?":["People online are not always who they say they are.","Someone in a game might be a stranger. Never meet them. Tell a grown-up straight away.","Online stranger = still a stranger."],
+ "Is everything you read online true?":["Anyone can write things online.","Some things online are mistakes or made up. Check with a grown-up or a good book.","Online is not always true."],
+ "A game asks you to buy coins with money. What should you do?":["It is real money, and it belongs to a grown-up.","Buying in a game spends real money, so always ask a grown-up first.","Spending? Ask first."],
+ "Which is safe to share online with a grown-up's OK?":["Which one does NOT tell people where you live or let them into your account?","A drawing is safe to share with a grown-up's OK. Your address and password must stay private.","Share your work, not your private details."],
+ "You are not sure if a link is safe. What should you do?":["Clicking might open something bad.","Some links lead to tricks or viruses. If you are not sure, don't click: ask a grown-up.","Not sure? Don't click."],
+ "When you finish using a shared tablet at school, what should you do?":["What stops the next person using your account?","Logging out keeps your account safe, so nobody else can use it as you.","Finished? Log out."],
+ "Someone online says “Don't tell your parents about our chat.” What should you do?":["A good friend would never ask you to keep secrets from your parents.","Asking you to keep secrets from grown-ups is a warning sign. Tell a grown-up you trust.","Secret chat? Tell."],
+ "What should you do before you post a photo of a friend?":["The photo is of your friend, not just you.","Your friend has the right to say no, and a grown-up checks it is safe.","Ask before you post."],
+ "Which of these is a trusted grown-up?":["Someone you know well in real life who looks after you.","Trusted grown-ups are people who care for you, like parents and teachers. Strangers online are not.","Trusted = known and caring."],
+ "Which part of your body pumps blood around it?":["You can feel it beating in your chest.","Your heart is a muscle that pumps blood all around your body, day and night.","Heart = pump."],
+ "Which part of your body helps you breathe?":["They fill with air when you take a deep breath.","Your lungs take in air when you breathe in and let it out when you breathe out.","Lungs = air bags."],
+ "Which part of your body do you think with?":["It is inside your head.","Your brain is in your head. It does your thinking and controls your body.","Brain = boss."],
+ "What protects your brain?":["It is hard and made of bone.","Your skull is a hard bone around your brain, like a helmet.","Skull = bone helmet."],
+ "Which sense do you use with your nose?":["What does a nose do with a flower?","Your nose smells things, like flowers or toast.","Nose = smell."],
+ "Which sense do you use with your ears?":["Ears listen.","Your ears hear sounds, like music and voices.","Ears = hearing."],
+ "How many senses do people usually have?":["Sight, hearing, smell, taste, touch: count them!","People usually have five senses: sight, hearing, smell, taste and touch.","One for each finger on a hand."],
+ "What should you drink most of to stay healthy?":["It has no sugar at all.","Water keeps your body working well and has no sugar to hurt your teeth.","Water is best."],
+ "Why do we wear sun cream on a hot sunny day?":["Strong sun can make skin red and sore.","Sun cream protects your skin from the sun's rays so it does not burn.","Sun cream stops sunburn."],
+ "What do your muscles and bones help you do?":["Think about running and jumping.","Bones hold you up and muscles pull on them, so you can move.","Bones and muscles = moving."],
+ "Which of these is exercise?":["Which one makes your heart beat faster?","Riding a bike moves your body and makes your heart work. That is exercise.","Exercise = moving your body."],
+ "Why do we brush our teeth?":["What happens to teeth that are never cleaned?","Brushing cleans away food and germs that make holes in teeth.","Brush twice a day."],
+ "Which food gives you lots of vitamins?":["The most colourful ones on your plate.","Fruit and vegetables are full of vitamins that keep you healthy.","Eat a rainbow."],
+ "Which season is hottest in the UK?":["Long sunny days and summer holidays.","Summer is the hottest season in the UK, with the longest days.","Summer = sun."],
+ "In which season do many flowers and baby animals appear in the UK?":["It comes after winter, when things start to grow.","In spring the days get warmer, flowers bloom and many baby animals are born.","Spring = new life."],
+ "How many seasons are there in a year in the UK?":["Spring, summer, autumn, winter: count them.","The UK has four seasons: spring, summer, autumn and winter.","Four seasons."],
+ "Which animal lives in the Arctic?":["It is big, white and loves ice.","Polar bears live in the icy Arctic near the North Pole. Their thick fur keeps them warm.","Polar bear = North Pole."],
+ "Which animal is well suited to a hot desert?":["It can go a long time without water.","Camels can go days without drinking and have wide feet for sand, so they suit hot deserts.","Camel = desert."],
+ "What covers most of Antarctica?":["It is the coldest place on Earth.","Antarctica is covered in thick ice and snow all year.","Antarctica = ice."],
+ "What is a rainforest like?":["The name tells you: rain + forest.","Rainforests are near the Equator. They are hot and get rain almost every day.","Rainforest = hot and wet."],
+ "Why do people in hot countries often wear loose, light clothes?":["What helps you feel less hot?","Loose, light clothes let air move around your skin and help you stay cool.","Hot place, light clothes."],
+ "Which of these is a cold place?":["Which one is near the top of the globe?","The North Pole is one of the coldest places on Earth. The Sahara and Kenya are hot.","Poles = cold."],
+ "The Sahara is a…":["It is a huge, sandy place in Africa.","The Sahara is the biggest hot desert in the world, in Africa.","Sahara = sand."],
+ "Which weather would you expect in the UK in winter?":["Winter is the coldest season.","UK winters are cold. Some days have frost, ice or snow.","Winter = cold."],
+ "Where is the Equator?":["It goes all the way round the Earth, like a belt.","The Equator is an imaginary line around the middle of the Earth. Places near it are hot.","Equator = Earth's belt."],
+ "What do penguins have to keep warm?":["They swim in icy water and stand on ice.","Penguins have thick, waterproof feathers and a layer of fat to keep warm.","Feathers and fat = warm coat."]});
 </script>
 <script>
 "use strict";
