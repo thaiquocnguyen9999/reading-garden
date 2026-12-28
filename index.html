@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Magnolia">
 <meta name="theme-color" content="#fbf6f1">
-<title>Magnolia Learning World V1.44</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2b2340">
+<title>Magnolia Learning World V1.45</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2b2340">
 <!--
   MAGNOLIA LEARNING DECK V1.1  —  single-file, offline-first prototype.
   No external libraries, fonts, CDNs or APIs. Everything below is HTML, CSS and plain JavaScript.
@@ -221,7 +221,7 @@ details>summary{cursor:pointer;font-weight:700}
    No real names, schools or personal details. Dated history is generated relative to
    the day the app is first opened, so the sample always looks "current".
    ===================================================================================== */
-const APP_VERSION = "1.44";
+const APP_VERSION = "1.45";
 const VERIFIED_ON = "2026-12-18"; // date the web sources marked "verified" were checked while building V1.0
 
 const SOURCES = {
@@ -2965,7 +2965,7 @@ const GRID_ITEMS=[["🍎","apple"],["🌳","tree"],["⭐","star"],["🏠","house
 function gridScene(cols=5,rows=4){ const cells=shuffle(Array.from({length:cols*rows},(_,i)=>({x:i%cols,y:Math.floor(i/cols)}))); const robot=Object.assign(cells[0],{e:"🐞"}); const items=shuffle(GRID_ITEMS).slice(0,5).map((it,k)=>Object.assign({},cells[k+1],{e:it[0],n:it[1]})); return {cols,rows,robot,items}; }
 function moveStr(dx,dy){ const p=[]; if(dx) p.push(`${Math.abs(dx)} square${Math.abs(dx)>1?"s":""} ${dx>0?"right":"left"}`); if(dy) p.push(`${Math.abs(dy)} square${Math.abs(dy)>1?"s":""} ${dy>0?"down":"up"}`); return p.join(", then "); }
 function positionGen(d){
-  if(d===2 || (d===3 && RNG()<.5)){ const start=pick(DIRS); const turns=d===2?[[1,"a quarter turn clockwise"],[-1,"a quarter turn anticlockwise"],[2,"a half turn"]]:[[3,"a three-quarter turn clockwise"],[-3,"a three-quarter turn anticlockwise"],[1,"a quarter turn clockwise, then a half turn"]];
+  if(d===2 || (d===3 && RNG()<.5)){ const start=pick(DIRS); const turns=d===2?[[1,"a quarter turn clockwise"],[-1,"a quarter turn anticlockwise"],[2,"a half turn"]]:[[3,"a three-quarter turn clockwise"],[-3,"a three-quarter turn anticlockwise"],[3,"a quarter turn clockwise, then a half turn"]];
     const [k,txt]=pick(turns); const end=DIRS[((DIRS.indexOf(start)+k)%4+4)%4];
     return MC(`The arrow points ${start}. It makes ${txt}. Which way does it point now?`, end, DIRS.filter(x=>x!==end).map(x=>[x,x===DIRS[((DIRS.indexOf(start)-k)%4+4)%4]?"method":"knowledge"]), {visual:V14.arrow(start), unfamiliar:d===3, hint:"Clockwise means the same way as a clock's hands. Turn your body to check!", explain:`${start} → ${txt} → ${end}.`}); }
   for(let g=0;g<30;g++){ const G=gridScene(); const t=pick(G.items); const dx=t.x-G.robot.x, dy=t.y-G.robot.y; if(!dx&&!dy) continue; if(d===1 && dx&&dy) continue;
@@ -3040,11 +3040,11 @@ function runProg(start,prog,cols,rows){ let x=start.x,y=start.y; for(const s of 
 function debugGen(d){ const cols=5, rows=4;
   for(let g=0;g<400;g++){ const G=gridScene(cols,rows); const len=d===1?2:d===2?3:4; const OPP={up:"down",down:"up",left:"right",right:"left"}; const prog=[]; while(prog.length<len){ const c=pick(DIRS); if(prog.length && OPP[c]===prog[prog.length-1]) continue; prog.push(c); } const end=runProg(G.robot,prog,cols,rows); if(!end || (end.x===G.robot.x&&end.y===G.robot.y)) continue;
     let target=G.items.find(i=>i.x===end.x&&i.y===end.y); if(!target){ target=G.items[0]; target.x=end.x; target.y=end.y; }
-    if(d<3){ if(!target) continue; return MC(`The ladybird follows these steps: ${prog.map(s=>ARROW[s]).join(" ")}. Where does it stop?`, target.n, G.items.filter(i=>i!==target).slice(0,3).map(i=>[i.n,"method"]), {visual:V14.grid(cols,rows,G.items,G.robot), hint:"Move one square for each arrow.", explain:`${prog.map(s=>ARROW[s]).join(" ")} ends at the ${target.n}.`, noType:true}); }
+    if(d<3){ if(!target) continue; return MC(`The ladybird follows these steps: ${prog.map(s=>ARROW[s]).join(" ")}. Where does it stop?`, target.n, G.items.filter(i=>i!==target).slice(0,3).map(i=>[i.n,"method"]), {visual:V14.grid(cols,rows,G.items,G.robot), hint:"Move one square for each arrow.", explain:`${prog.map(s=>ARROW[s]).join(" ")} ends at the ${target.n}.`, noType:true, dbg:{cols,rows,robot:G.robot,items:G.items,target,prog}}); }
     if(!target) continue; const k=rint(0,len-1); const bugDir=pick(DIRS.filter(x=>x!==prog[k])); if(prog.some((s,j)=>j!==k&&s===bugDir)) continue; const bug=prog.slice(); bug[k]=bugDir;
     const bend=runProg(G.robot,bug,cols,rows); if(!bend||(bend.x===end.x&&bend.y===end.y)) continue;
     let fixes=0; for(let j=0;j<len;j++) for(const dd of DIRS){ if(dd===bug[j]) continue; const t=bug.slice(); t[j]=dd; const e=runFree(G.robot,t); if(e&&e.x===end.x&&e.y===end.y) fixes+= (j===k?0:1); } if(fixes) continue;
-    return MC(`The ladybird should get to the ${target.n}. The steps are: ${bug.map((s,j)=>`${j+1}:${ARROW[s]}`).join("  ")}. Which step is the bug?`, `Step ${k+1}`, Array.from({length:len},(_,j)=>j).filter(j=>j!==k).map(j=>[`Step ${j+1}`,"method"]), {visual:V14.grid(cols,rows,G.items,G.robot), unfamiliar:true, hint:"Follow the steps one at a time. Where does it go wrong?", explain:`Step ${k+1} should be ${ARROW[prog[k]]}.`, noType:true}); }
+    return MC(`The ladybird wants to get to the ${target.n}, but one step is wrong: ${bug.map((s,j)=>`${j+1}:${ARROW[s]}`).join("  ")}. Which step is wrong?`, `Step ${k+1}`, Array.from({length:len},(_,j)=>j).filter(j=>j!==k).map(j=>[`Step ${j+1}`,"method"]), {visual:V14.grid(cols,rows,G.items,G.robot), unfamiliar:true, hint:"Put your finger on the ladybird and follow the steps. Then try changing one step.", explain:`Step ${k+1} is ${ARROW[bug[k]]}. It should be ${ARROW[prog[k]]}. Then the ladybird gets to the ${target.n}.`, noType:true, dbg:{cols,rows,robot:G.robot,items:G.items,target,prog,bug,k}}); }
   return debugGen(d===3?2:1); }
 const SAFE_Q=[["A game asks for your home address. What should you do?","Ask a grown-up first",["Type it in","Guess one and type it"]],["Someone you don't know sends you a message online. What should you do?","Tell a grown-up you trust",["Reply and say hello","Keep it a secret"]],["Which of these is private and should be kept safe?","your password",["your favourite colour","a book you like"]],["You see something online that upsets you. What should you do?","Tell a grown-up",["Keep watching","Show it to younger children"]],["What is a kind thing to do online?","Say nice things, like you would face to face",["Send rude messages","Share other people's photos without asking"]],["Should you tell a friend your password?","No — only a trusted grown-up at home",["Yes, always","Yes, if they ask nicely"]],["A pop-up says you have won a prize. What should you do?","Don't click it, and tell a grown-up",["Click it quickly","Type in your name"]],["Why should we take breaks from screens?","To rest our eyes and move our bodies",["Screens are scary","We never need breaks"]]];
 function safeGen(d){ return bankGen(SAFE_Q, {hint:"If you are not sure, ask a grown-up you trust."}); }
@@ -10660,6 +10660,37 @@ document.head.insertAdjacentHTML("beforeend",`<style>.w44pts{font-size:3rem;font
 .w44ok{border-color:var(--leaf)!important;background:#e3f8e6;color:#14532d}.w44no{opacity:.45;text-decoration:line-through}.w44fb{min-height:34px;text-align:center;font-weight:800;font-size:1.15rem;margin-bottom:8px}.dots i.done{background:var(--line)}</style>`);
 Object.assign(VI,{"New words":"Từ mới","Check for ⭐ points":"Kiểm tra lấy điểm ⭐","Check my sounds":"Kiểm tra âm","Check my sounds and win ⭐ points":"Kiểm tra âm để lấy điểm ⭐","Listen. Which sound is missing?":"Nghe nhé. Thiếu âm nào?","Which word has the same sound inside?":"Từ nào có cùng âm bên trong?","Listen again":"Nghe lại","Yes! That is right!":"Đúng rồi!","You got it on the second try!":"Con đúng ở lần thứ hai!","The green one is right. Listen to it again.":"Ô màu xanh là đúng. Con nghe lại nhé.","Not that one. Listen again and try once more.":"Chưa đúng. Nghe lại rồi thử lần nữa nhé.","See my points":"Xem điểm của con","Next ➡️":"Tiếp ➡️","New questions":"Câu hỏi mới","Sound cards":"Thẻ âm","Sound cards":"Thẻ âm","Your ears and eyes are getting stronger!":"Tai và mắt con ngày càng giỏi!"});
 VI_RX.push([/^Read all (\d+) words to win \+(\d+) points$/,"Đọc hết $1 từ để được +$2 điểm"],[/^Finish for \+(\d+) points, and \+(\d+) for each one right first time$/,"Làm xong được +$1 điểm, mỗi câu đúng ngay lần đầu thêm +$2"],[/^(\d+) of (\d+) right first time$/,"Đúng ngay $1 / $2 câu"],[/^You have (\d+) points now$/,"Bây giờ con có $1 điểm"]);
+</script>
+<style>
+.visual.bugwalk{flex-direction:column;align-items:center}.bugmap{width:100%;display:flex;justify-content:center}.bugmap svg{max-width:100%;height:auto}
+.bugcap{font-weight:700;margin-top:8px;font-size:1.05rem}.bugcap.bad{color:#c2333a}.bugcap.good{color:#2b8a3e}
+</style>
+<script>
+"use strict";
+/* [V1.45] Bug hunt: the ladybird walks the steps on the grid, so the child sees why the answer is right.
+   A "which step is wrong" question first shows the wrong walk (red), then the mended walk (green). */
+const BUG_C=56, bugXY=p=>[10+p.x*BUG_C+BUG_C/2, 10+p.y*BUG_C+BUG_C/2];
+/* every line keeps to one side of the middle, so going there and back shows as two lines */
+function bugPath(start,prog,col,upto,mark){ let x=start.x,y=start.y,s=""; prog.slice(0,upto).forEach((st,j)=>{ const [dx,dy]=STEP[st]; const [ax,ay]=bugXY({x,y}); x+=dx; y+=dy; const [bx,by]=bugXY({x,y}); const ox=-dy*8, oy=dx*8;
+    const x1=ax+dx*6+ox,y1=ay+dy*6+oy,x2=bx-dx*8+ox,y2=by-dy*8+oy,mx=(x1+x2)/2,my=(y1+y2)/2;
+    s+=`<g data-step="${j+1}"><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="5" stroke-linecap="round"/><polygon points="${x2+dx*7},${y2+dy*7} ${x2-dy*7},${y2+dx*7} ${x2+dy*7},${y2-dx*7}" fill="${col}"/><circle cx="${mx}" cy="${my}" r="10" fill="${j===mark?"#ffe066":"#fff"}" stroke="${col}" stroke-width="2.5"/><text class="stepno" x="${mx}" y="${my+4.5}" text-anchor="middle" font-size="13" font-weight="800" fill="${col}">${j+1}</text></g>`; }); return {s,x,y}; }
+function bugDraw(D,prog,col,upto,mark){ const w=bugPath(D.robot,prog,col,upto,mark); const [tx,ty]=bugXY(D.target); const [rx,ry]=bugXY(D.robot);
+  let g=V14.grid(D.cols,D.rows,D.items,null); const start=`<circle cx="${rx}" cy="${ry}" r="7" fill="#e07a9b"/>`, ring=D.bug?`<circle cx="${tx}" cy="${ty}" r="26" fill="none" stroke="#2b8a3e" stroke-width="3" stroke-dasharray="6 4"/>`:"";
+  const [ex,ey]=bugXY(w); return g.replace("</svg>",`${ring}${start}${w.s}<text class="walker" x="${ex+13}" y="${ey-6}" text-anchor="middle" font-size="22">🐞</text></svg>`); }
+/* legs: [steps, colour, caption, caption class, marked step] */
+function bugLegs(D,solved){ const name=D.target.n, end=p=>{ const e=runFree(D.robot,p); const it=D.items.find(i=>i.x===e.x&&i.y===e.y); return it?`at the ${it.n}`:"in an empty square"; };
+  if(!D.bug) return [[D.prog,"#2b8a3e",`It stops at the ${name}. ✓`,"good",-1]];
+  const bad=[D.bug,"#c2333a",`These steps stop ${end(D.bug)}, not at the ${name}. ✗`,"bad",solved?D.k:-1];
+  return solved?[bad,[D.prog,"#2b8a3e",`Step ${D.k+1} is now ${ARROW[D.prog[D.k]]}. It gets to the ${name}. ✓`,"good",D.k]]:[bad]; }
+let bugRun=0;
+function bugWalk(solved){ const q=UI.quiz&&UI.quiz.q, box=$(".card .visual"); if(!q||!q.dbg||!box) return; const D=q.dbg, legs=bugLegs(D,solved), run=++bugRun;
+  const quick=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+  box.classList.add("bugwalk"); box.innerHTML=`<div class="bugmap"></div><div class="bugcap" aria-live="polite"></div><button class="btn ghost sm bugagain" style="margin-top:6px" onclick="bugWalk(${!!solved})">🔁 Watch again</button>`;
+  const map=box.querySelector(".bugmap"), cap=box.querySelector(".bugcap"); let l=quick?legs.length-1:0, n=quick?legs[l][0].length:0;
+  const tick=()=>{ if(run!==bugRun||!map.isConnected) return; const [prog,col,txt,cls,mark]=legs[l]; map.innerHTML=bugDraw(D,prog,col,n,mark); const done=n>=prog.length; cap.className="bugcap "+(done?cls:""); cap.textContent=done?txt:"🐞 "+prog.slice(0,n).map(s=>ARROW[s]).join(" ");
+    if(!done){ n++; setTimeout(tick,650); } else if(l<legs.length-1){ l++; n=0; setTimeout(tick,2200); } }; tick(); }
+const _answer145=answer; answer=function(k){ const Q=UI.quiz, q=Q&&Q.q, was=Q&&Q.locked; _answer145(k); if(!q||!q.dbg||was) return; if(Q.locked) bugWalk(true); else if(q.dbg.bug) bugWalk(false); };
+Object.assign(VI,{"🔁 Watch again":"🔁 Xem lại"});
 </script>
 <script>
 "use strict";
