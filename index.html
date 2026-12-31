@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Magnolia">
 <meta name="theme-color" content="#fbf6f1">
-<title>Magnolia Learning World V1.48</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2b2340">
+<title>Magnolia Learning World V1.49</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2b2340">
 <!--
   MAGNOLIA LEARNING DECK V1.1  —  single-file, offline-first prototype.
   No external libraries, fonts, CDNs or APIs. Everything below is HTML, CSS and plain JavaScript.
@@ -221,7 +221,7 @@ details>summary{cursor:pointer;font-weight:700}
    No real names, schools or personal details. Dated history is generated relative to
    the day the app is first opened, so the sample always looks "current".
    ===================================================================================== */
-const APP_VERSION = "1.48";
+const APP_VERSION = "1.49";
 const VERIFIED_ON = "2026-12-18"; // date the web sources marked "verified" were checked while building V1.0
 
 const SOURCES = {
@@ -10304,7 +10304,7 @@ for(const id in FARM_KIND){ const A=FARM_KIND[id], q=`(?:${A.one}|${A.many})`; V
 #jobRain span{position:absolute;top:-40px;pointer-events:none;opacity:0;animation:jobrain 1.8s ease-in forwards}@keyframes jobrain{10%{opacity:1}100%{transform:translateY(460px) rotate(200deg);opacity:0}}
 .jobfly{position:fixed;z-index:80;pointer-events:none;font-size:1.7rem;font-weight:900;color:#b06a00;text-shadow:0 0 4px #fff,0 0 4px #fff;animation:jobfly 1.1s ease-out forwards}
 @keyframes jobfly{to{transform:translateY(-90px);opacity:0}}
-@media (max-width:600px){.jobs{padding:12px 10px}.jobs .jgroup{flex-basis:100%}.jobs .jtiles{grid-template-columns:repeat(3,minmax(0,1fr))}.jobs .jtiles.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:600px){.jobs{padding:12px 10px}.job{padding:9px 3px}.job .jn{font-size:.82rem}.jobs .jgroup{flex-basis:100%}.jobs .jtiles{grid-template-columns:repeat(3,minmax(0,1fr))}.jobs .jtiles.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (prefers-reduced-motion:reduce){.job.jpop,.jobfly{animation-duration:.01s}}
 .jobrow{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}.jobrow .g{flex:1;min-width:150px}.jobrow input[type=number]{width:84px}.jobrow input[type=checkbox]{width:26px;height:26px}
 </style>
@@ -10320,14 +10320,15 @@ for(const id in FARM_KIND){ const A=FARM_KIND[id], q=`(?:${A.one}|${A.many})`; V
    ===================================================================================== */
 const JOB_GROUPS=[["am","🌅","Morning"],["day","☀️","Daytime"],["pm","🌙","Tidy up and bedtime"]];
 const JOB_START=[["water_am","💧","Drink water when I wake up","am",10],["teeth_am","🪥","Brush my teeth","am",10],["milk_am","🥛","Drink my milk","am",10],["dress_am","👚","Get dressed","am",10],["hair","👧","Brush my hair","am",20],["piano_am","🎹","Morning piano practice","am",50],
- ["dress_school","🎒","Change for school","day",10],["dress_out","🧥","Change to go out","day",10],["milk_pm","🥛","Drink my afternoon milk","day",20],["piano_pm","🎹","Afternoon piano practice","day",50],
+ ["dress_school","🎒","Change for school","day",10],["dress_out","🧥","Change to go out","day",10],["milk_pm","🥛","Drink my afternoon milk","day",20],["piano_pm","🎹","Afternoon piano practice","day",50],["read_vi","🇻🇳","Read in Vietnamese","day",50],
  ["tidy_bed","🛏️","Tidy my bedroom","pm",20],["tidy_learn","📚","Tidy my learning room","pm",20],["teeth_pm","🪥","Brush my teeth at bedtime","pm",10]];
 /* V1.41: the parent raised the pay (10p, harder jobs 20p). A list saved with the first 5p prices moves up once; prices the parent changed by hand stay. */
 function jobList(){ const T=S.settings; if(!Array.isArray(T.jobs)) T.jobs=JOB_START.map(([id,emo,name,g,p])=>({id,emo,name,g,p,on:true}));
   else if((T.jobsV||1)<2) T.jobs.forEach(j=>{ const x=JOB_START.find(y=>y[0]===j.id); if(x&&j.p===5) j.p=x[4]; });
   if((T.jobsV||1)<3&&!T.jobs.some(j=>j.id==="water_am"||/drink.*water|uống nước/i.test(j.name))){ const [id,emo,name,g,p]=JOB_START[0]; T.jobs.unshift({id,emo,name,g,p,on:true}); } // the parent added morning water, 2026-12-29
   if((T.jobsV||1)<4) JOB_START.filter(x=>/^piano_/.test(x[0])&&!T.jobs.some(j=>j.id===x[0])).forEach(([id,emo,name,g,p])=>T.jobs.push({id,emo,name,g,p,on:true})); // piano twice a day, 2026-12-30
-  T.jobsV=4; return T.jobs; }
+  if((T.jobsV||1)<5) JOB_START.filter(x=>x[0]==="read_vi"&&!T.jobs.some(j=>j.id===x[0])).forEach(([id,emo,name,g,p])=>T.jobs.push({id,emo,name,g,p,on:true})); // reading Vietnamese, 2026-12-31
+  T.jobsV=5; return T.jobs; }
 function jobDay(d){ S.jobs=S.jobs||{}; return S.jobs[d]||{}; }
 function jobPts(j){ const r=S.settings.reward, v=j.p/100*r.pointsPer/r.gbpPer; return Math.max(1,Math.round(isFinite(v)?v:j.p)); }
 function jobMoney(pts){ if(!S.settings.reward.monetaryEnabled) return `${pts} ⭐`; const p=Math.round(pointsToGBP(pts)*100); return p<100?p+"p":fmtGBP(p/100); }
@@ -10377,7 +10378,7 @@ const _pRewards140=pRewards; pRewards=function(m){ _pRewards140(m); const L=jobL
    <div class="jobrow" style="border:0"><input type="text" id="jbE" value="⭐" aria-label="Picture" style="width:64px"><input type="text" id="jbN" class="g" placeholder="New job"><select id="jbG" style="width:auto">${JOB_GROUPS.map(([g,ic,t])=>`<option value="${g}">${t}</option>`).join("")}</select><input type="number" id="jbP" min="1" max="200" value="10" aria-label="Pence"><span>p</span><button class="btn sm" onclick="jobAdd()">Add</button></div></div>`;
   const g=m.querySelector(".grid.g4"); if(g) g.insertAdjacentHTML("afterend",html); else m.insertAdjacentHTML("beforeend",html); };
 
-Object.assign(VI,{"My daily jobs":"Việc hằng ngày của con","Morning":"Buổi sáng","Daytime":"Ban ngày","Tidy up and bedtime":"Dọn phòng và đi ngủ","Drink water when I wake up":"Uống nước khi mới dậy","Brush my teeth":"Đánh răng buổi sáng","Drink my milk":"Uống sữa buổi sáng","Get dressed":"Thay đồ sáng dậy","Brush my hair":"Chải đầu","Morning piano practice":"Tập piano buổi sáng","Afternoon piano practice":"Tập piano buổi chiều","Change for school":"Thay đồ đi học","Change to go out":"Thay đồ đi ra ngoài","Drink my afternoon milk":"Uống sữa buổi chiều","Tidy my bedroom":"Dọn phòng ngủ","Tidy my learning room":"Dọn phòng học","Brush my teeth at bedtime":"Đánh răng buổi tối",
+Object.assign(VI,{"My daily jobs":"Việc hằng ngày của con","Morning":"Buổi sáng","Daytime":"Ban ngày","Tidy up and bedtime":"Dọn phòng và đi ngủ","Drink water when I wake up":"Uống nước khi mới dậy","Brush my teeth":"Đánh răng buổi sáng","Drink my milk":"Uống sữa buổi sáng","Get dressed":"Thay đồ sáng dậy","Brush my hair":"Chải đầu","Morning piano practice":"Tập piano buổi sáng","Afternoon piano practice":"Tập piano buổi chiều","Read in Vietnamese":"Đọc tiếng Việt","Change for school":"Thay đồ đi học","Change to go out":"Thay đồ đi ra ngoài","Drink my afternoon milk":"Uống sữa buổi chiều","Tidy my bedroom":"Dọn phòng ngủ","Tidy my learning room":"Dọn phòng học","Brush my teeth at bedtime":"Đánh răng buổi tối",
  "All your jobs are done! Amazing! 🎉":"Con làm xong hết việc rồi! Giỏi quá! 🎉","You ticked this one today. Well done!":"Hôm nay con đã tích việc này rồi. Giỏi lắm!","Keep it":"Giữ nguyên","Oops, not done yet":"Ôi, con chưa làm","A new day! Your jobs start fresh.":"Ngày mới rồi! Danh sách việc bắt đầu lại.","👀 View only on this device":"👀 Máy này chỉ xem","View only on this device":"Máy này chỉ xem","Those points have already been swapped.":"Số điểm này đã đổi thành tiền rồi.","Tick taken back":"Đã bỏ dấu tích",
  "Daily jobs":"Việc hằng ngày","Shown on the child's Today page. Each job pays once a day, as soon as the child ticks it. You still approve every swap into money.":"Hiện ở trang Hôm nay của con. Mỗi việc được thưởng một lần mỗi ngày, ngay khi con tích. Đổi điểm ra tiền vẫn cần bố mẹ duyệt.","All jobs every day:":"Làm đủ hết các việc:","Nothing ticked yet today.":"Hôm nay con chưa tích việc nào.","Take back":"Bỏ tích","Last 7 days":"7 ngày qua","The list":"Danh sách việc","New job":"Việc mới","Job added":"Đã thêm việc","Enter a job":"Nhập tên việc","1p to 200p":"Từ 1p đến 200p"});
 VI_RX.push([/^Today: (.+)$/,"Hôm nay: $1"],[/^This week: (.+)$/,"Tuần này: $1"],[/^(\d+) of (\d+) jobs done$/,"Đã làm $1/$2 việc"],[/^Ticked today: (.+)$/,"Hôm nay đã tích: $1"],[/^Well done! \+(.+)$/,"Giỏi lắm! +$1"],[/^a day,$/,"một ngày,"],[/^a week\.$/,"một tuần."],[/^Your weekly limit for swaps is$/,"Giới hạn đổi tiền mỗi tuần đang là"]);
