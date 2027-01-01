@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Magnolia">
 <meta name="theme-color" content="#fbf6f1">
-<title>Magnolia Learning World V1.49</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2b2340">
+<title>Magnolia Learning World V1.50</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2b2340">
 <!--
   MAGNOLIA LEARNING DECK V1.1  —  single-file, offline-first prototype.
   No external libraries, fonts, CDNs or APIs. Everything below is HTML, CSS and plain JavaScript.
@@ -221,7 +221,7 @@ details>summary{cursor:pointer;font-weight:700}
    No real names, schools or personal details. Dated history is generated relative to
    the day the app is first opened, so the sample always looks "current".
    ===================================================================================== */
-const APP_VERSION = "1.49";
+const APP_VERSION = "1.50";
 const VERIFIED_ON = "2026-12-18"; // date the web sources marked "verified" were checked while building V1.0
 
 const SOURCES = {
@@ -10970,6 +10970,124 @@ Object.assign(EX_EMO,{"e.comp":"📖","m.shape":"🔷","f.needs":"🪙"});
 const _explainOf148=explainOf; explainOf=function(q){ const x=_explainOf148(q); if(x&&q.passage&&x.paras) x.paras=[`📖 ${q.passage}`,...x.paras]; return x; };
 /* a short line under the answer, when the old one only said "The answer is 39." */
 const _newQuestion148=newQuestion; newQuestion=function(){ _newQuestion148(); const q=UI.quiz&&UI.quiz.q, x=q&&explainOf(q); if(x&&x.say) q.explain=x.say; else if(x&&x.paras&&/^(Answer: |The word was|It lands on)/.test(q.explain||"")&&EX[q.q]) q.explain=EX[q.q][1]; };
+</script>
+<script>
+"use strict";
+/* =====================================================================================
+   [V1.50]  Spoken answers to the questions after a book (asked by the parent on 1 Jan 2027:
+   listening was slow, "Bekku" was heard as "back kiu" and marked wrong, and the app then said
+   "look back at the story" although the child was right).
+     1. Quicker: one tap stops the app's own voice and listens at once; the app finishes by
+        itself when the child stops talking; the last words are waited for, not lost.
+     2. Names are matched by sound ("back kiu", "Becky" = Bekku), and the recogniser's other
+        guesses (5) are used too. Only names of the book get this; ordinary words do not.
+     3. When a spoken answer does not match, the app first says its ears may be wrong: say it
+        again, tap the name you said, or type it. "Look back" comes only after that.
+     4. A grown-up can mark a spoken answer as right (PIN).
+   Test: t71.js.
+   ===================================================================================== */
+
+/* ---------- names by sound ---------- */
+function saNorm(t){ return String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d").replace(/['’]s\b/g,"").replace(/[^a-z]/g,"")
+  .replace(/ph/g,"f").replace(/[st]?ch|sh|tr(?=[aeiou])/g,"j").replace(/th/g,"t").replace(/ck/g,"k").replace(/qu/g,"ku").replace(/c(?=[eiy])/g,"s").replace(/[cq]/g,"k").replace(/x/g,"ks").replace(/z/g,"s").replace(/w/g,"v").replace(/y/g,"i").replace(/([aeiou])h(?![aeiou])/g,"$1").replace(/h/g,"").replace(/(.)\1+/g,"$1"); }
+const SA_V=/[aeiou]/, SA_PAIR={b:"p",p:"b",d:"t",t:"d",g:"k",k:"g",f:"v",v:"f",m:"n",n:"m",l:"r",r:"l",j:"s",s:"j"};
+function saDist(a,b){ const g=c=>SA_V.test(c)?.4:1; let P=[0]; for(let j=0;j<b.length;j++) P.push(P[j]+g(b[j]));
+  for(let i=0;i<a.length;i++){ const Q=[P[0]+g(a[i])]; for(let j=0;j<b.length;j++){ const x=a[i], y=b[j]; const s=x===y?0:SA_V.test(x)&&SA_V.test(y)?.5:SA_PAIR[x]===y?.4:1.2; Q.push(Math.min(P[j]+s, P[j+1]+g(x), Q[j]+g(y))); } P=Q; } return P[b.length]; }
+const SA_STOP=new Set("a an the and is was of in it he she they i to at on or but his her my we".split(" "));
+const saEnd=w=>w.replace(/([a-z]{2}[^aeiou\W])e$/i,"$1"); // silent e: "bike" ends in a k
+let SA_VOC=null; const saVoc=w=>{ if(!SA_VOC){ const c={}; LIB.forEach(b=>(b.p.join(" ").match(/(?<![A-Za-z'’])[a-z]{2,}/g)||[]).forEach(x=>c[x]=(c[x]||0)+1)); SA_VOC=new Set(Object.keys(c).filter(x=>c[x]>1)); } return SA_VOC.has(w); }; // ordinary words: "sorry" is never taken for Choru
+function saSame(heard, name, max=.3){ const a=saNorm(saEnd(heard)), b=saNorm(saEnd(name)); if(b.length<4 || a.length<3) return a===b; 
+  if(SA_V.test(a[a.length-1])!==SA_V.test(b[b.length-1]) || SA_V.test(a[0])!==SA_V.test(b[0])) return false; // "back", "book" are not Bekku
+  return saDist(a,b)/b.length<=max; }
+function saNames(s, q){ const text=s.pages.join(" "), rx=k=>k.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"); // key words the book writes only with a capital
+  return (q[1]||[]).filter(k=>/^[a-z]{3,}$/i.test(k) && !new RegExp("\\b"+rx(k.toLowerCase())+"\\b").test(text) && new RegExp("\\b"+rx(k[0].toUpperCase()+k.slice(1).toLowerCase())+"\\b").test(text) && !SOL_NOTNAME.has(k.toLowerCase())); }
+const saKey=(q,t)=>(q[1]||[]).some(k=>new RegExp("\\b"+k.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).test(t.toLowerCase()));
+function saFix(s, q, text){ // writes the book's name where something that sounds like it was heard
+  const names=saNames(s,q); if(!names.length) return text; const W=text.split(/\s+/).filter(Boolean), book=new Set(s.pages.join(" ").toLowerCase().match(/[a-z]+/g)||[]), out=[]; const bare=w=>w.toLowerCase().replace(/[^a-z]/g,"");
+  for(let i=0;i<W.length;){ let hit=null; for(let n=Math.min(3,W.length-i);n>=1&&!hit;n--){ const g=W.slice(i,i+n); if(n===1 ? (book.has(bare(g[0]))||SA_STOP.has(bare(g[0]))||saVoc(bare(g[0]))) : (SA_STOP.has(bare(g[n-1]))||SA_STOP.has(bare(g[0])))) continue;
+      const nm=names.find(x=>saSame(g.join(""),x,n>1&&g.every(w=>saVoc(bare(w)))?.2:.3)); if(nm) hit=[nm,n,(g[n-1].match(/[.,!?]+$/)||[""])[0]]; }
+    if(hit){ out.push(hit[0][0].toUpperCase()+hit[0].slice(1)+hit[2]); i+=hit[1]; } else out.push(W[i++]); }
+  return out.join(" "); }
+function saBest(s, q, alts){ const L=alts.filter(Boolean); if(!L.length) return ""; for(const t of L) if(saKey(q,t)) return t; for(const t of L){ const f=saFix(s,q,t); if(saKey(q,f)) return f; } return L[0]; }
+
+/* ---------- "who is in this story": people and animals the book itself names also count ---------- */
+SOL_WHO["This and That"]="Bekku the cat and a little girl";
+
+/* ---------- what was heard since the tap, by result (not by counting words) ---------- */
+const SA={live:false, res:null, base:0, skip:0, buf:[], timer:0, quiet:0, wait:false, talk:0, said:0};
+function saReset(){ const r=SA.res; SA.buf=[]; SA.base=0; SA.skip=0; if(r && r.length){ const l=r[r.length-1]; if(l.isFinal) SA.base=r.length; else { SA.base=r.length-1; SA.skip=l[0].transcript.trim().split(/\s+/).filter(Boolean).length; } } }
+function saParts(){ const r=SA.res; const P=[]; if(r) for(let i=SA.base;i<r.length;i++){ const cut=t=>i===SA.base&&SA.skip?t.trim().split(/\s+/).slice(SA.skip).join(" "):t.trim(); const A=[...new Set(Array.from(r[i]).map(a=>cut(a.transcript)).filter(Boolean))]; if(!A.length) continue;
+    const p=P[P.length-1]; if(p && A[0].toLowerCase().startsWith(p[0].toLowerCase()+" ")) P[P.length-1]=A; else P.push(A); } // some Android phones send the whole sentence again in each result
+  return SA.buf.concat(P); }
+function saAlts(){ const P=saParts(); if(!P.length) return []; const first=P.map(p=>p[0]); const out=[first.join(" ")]; P.forEach((p,i)=>p.slice(1).forEach(t=>{ const x=first.slice(); x[i]=t; out.push(x.join(" ")); })); return out; }
+function saNow(){ const R=UI.sr; if(!R || R.stage!=="qs") return null; const s=STORIES.find(x=>x.id===R.id); const q=s&&s.qs[R.qi]; return q?{R,s,q}:null; }
+function saHeard(){ const N=saNow(); return N?saBest(N.s,N.q,saAlts()):""; }
+
+srsRun=function(){ let r; try{ r=new SR(); }catch(e){ SRS.on=false; srsUI(); return; }
+  SRS.rec=r; r.lang="en-GB"; r.continuous=true; r.interimResults=true; r.maxAlternatives=5;
+  r.onstart=()=>{ SA.live=true; SRS.ready=true; srsLive(); };
+  r.onresult=e=>{ SA.live=true; SRS.ready=true; SA.res=e.results; let s=""; for(let i=0;i<e.results.length;i++) s+=" "+e.results[i][0].transcript; SRS.cur=s.trim(); srsLive(); };
+  r.onerror=e=>{ if(/not-allowed|service-not-allowed|audio-capture/.test(e.error)){ SRS.on=false; toast("Microphone not allowed — a grown-up can allow it in the browser."); }
+    else if(e.error==="network"){ SRS.on=false; toast("Listening needs the internet."); } };
+  r.onend=()=>{ if(SRS.ans) SA.buf=saParts(); SA.res=null; SA.base=0; SA.skip=0; SA.live=false;
+    SRS.prev=(SRS.prev+" "+SRS.cur).trim(); SRS.cur=""; SRS.rec=null;
+    if(SRS.on){ SRS.fails=(Date.now()-SRS.t0<1500)?SRS.fails+1:0;
+      if(SRS.fails>4){ srsStop(); toast("Listening stopped — press 🎤 to start again."); }
+      else setTimeout(()=>{ if(SRS.on && !SRS.rec) srsRun(); },0); }
+    else { SRS.ans=false; srsRelease(); }
+    srsUI(); };
+  SRS.t0=Date.now(); try{ r.start(); }catch(e){} };
+
+/* the app's own voice (reading the question) is not the child's answer */
+const _speak150=speak; speak=function(text, rate, onend){ if(!(SRS.on && SRS.ans)) return _speak150(text, rate, onend);
+  const k=++SA.talk; clearTimeout(SA.timer); return _speak150(text, rate, ()=>{ setTimeout(()=>{ if(k===SA.talk){ SA.talk=0; if(SRS.ans){ saReset(); SA.said=0; srsLive(); } } },400); if(onend) onend(); }); };
+
+/* ---------- the button ---------- */
+function saHush(){ try{ if(speechOK()) speechSynthesis.cancel(); }catch(e){} }
+sqSay=function(){ saHush(); clearTimeout(SA.timer); SA.talk=0; SA.wait=false; SA.said=0; SA.text=""; const ta=$("#sqT"); if(ta) ta.value=""; const fb=$("#sqFb"); if(fb) fb.innerHTML="";
+  SA.t0=Date.now(); if(!SRS.on){ SA.res=null; SA.live=false; saReset(); srsBegin("ans"); saShow("#saLine"); return; } srsMark(); saReset(); SRS.ans=true; srsUI(); saShow("#saLine"); };
+function saDelay(q, t){ const open=/\bwhy\b|favourite|would you/i.test(q[0]); return saKey(q,t) ? (open?2600:1300) : 3500; } // a name can be taken soon; a "why" answer needs time to think
+const _srsLive150=srsLive; srsLive=function(){ const N=saNow(); if(!N) return _srsLive150(); if(!SRS.ans) return saLine();
+  if(SA.talk){ saLine(); return; } const t=saHeard(); const ta=$("#sqT"); if(ta && t) ta.value=t;
+  if(t!==SA.text){ SA.text=t; SA.said=t?Date.now():0; clearTimeout(SA.timer); if(t && !SA.wait){ const at=N.R.id+"|"+N.R.qi; SA.timer=setTimeout(()=>{ const M=saNow(); if(M && SRS.ans && !SA.talk && M.R.id+"|"+M.R.qi===at) sqSayDone(); }, saDelay(N.q,t)); } }
+  saLine(); };
+function saShow(sel){ const el=$(sel), nav=110; if(!el) return; const b=el.getBoundingClientRect(); if(b.bottom>innerHeight-nav || b.top<0) window.scrollTo({top:Math.max(0,scrollY+b.top-Math.max(70,(innerHeight-nav-b.height)/2)),behavior:"smooth"}); } // above the bottom tabs
+function saLine(){ let el=$("#saLine"); const c=$("#srsCtl"); if(!c) return; if(!el){ const row=c.closest(".row"); if(!row) return; row.insertAdjacentHTML("afterend",`<div id="saLine" style="text-align:center;min-height:28px;font-size:1.15rem;font-weight:700" aria-live="polite"></div>`); el=$("#saLine"); }
+  clearTimeout(SA.quiet); const late=Date.now()-(SA.t0||0)>7000;
+  const h=!(SRS.on&&SRS.ans)?"":SA.wait?AL("⏳ One moment…","⏳ Chờ một chút…"):SA.talk?AL("🔊 Listen to the question first…","🔊 Nghe câu hỏi trước nhé…"):!SA.live?AL("⏳ Getting ready…","⏳ Đang chuẩn bị…"):SA.text?AL("👂 I'm listening. I'll check when you stop talking.","👂 App đang nghe. Con nói xong là app tự chấm."):late?AL("👂 I can't hear you yet. Come closer and speak up.","👂 App chưa nghe thấy. Con lại gần và nói to hơn nhé."):AL("👂 Speak now!","👂 Con nói đi!");
+  if(el.textContent!==h) el.textContent=h; if(SRS.on&&SRS.ans&&SA.live&&!SA.text&&!late) SA.quiet=setTimeout(saLine,7100-(Date.now()-(SA.t0||0))); }
+sqSayDone=function(){ const N=saNow(); if(!N || SA.wait) return; clearTimeout(SA.timer); const at=N.R.id+"|"+N.R.qi;
+  const end=()=>{ const M=saNow(); const same=M && M.R.id+"|"+M.R.qi===at; SA.wait=false; if(!SRS.ans || !same){ srsUI(); return; }
+    const t=saHeard(); SRS.ans=false; SA.text=""; srsMark(); srsUI(); const ta=$("#sqT"); if(!t){ toast("I didn't hear an answer — try again, or type it. 😊"); return; } if(ta) ta.value=t; saJudge(t); };
+  if(saHeard() || !SRS.rec || SA.talk) return end();
+  SA.wait=true; saLine(); const t0=Date.now(); try{ SRS.rec.stop(); }catch(e){} // the words may still be on their way
+  const poll=()=>{ if(saHeard() || Date.now()-t0>1500) end(); else setTimeout(poll,80); }; setTimeout(poll,80); };
+
+/* ---------- a spoken answer that does not match: the app may have misheard ---------- */
+const SA_DUNNO=/\b(not know|don'?t know|dont know|no idea|not sure|forgot|forget)\b/;
+function saChoices(s, q){ const nm=saNames(s,q); if(!s.lib || q!==s.qs[0] || !nm.length) return []; const cap=w=>w[0].toUpperCase()+w.slice(1), mine=new Set(q[1]), out=[];
+  for(const b of shuffle(LIB.slice())){ if(out.length===2) break; if("pb"+b.c===s.id) continue; const k=(b.who||[]).find(w=>/^[a-z]{4,}$/.test(w) && !mine.has(w) && !SOL_NOTNAME.has(w) && !out.includes(w) && !nm.some(n=>saSame(w,n)) && new RegExp("[a-z,] "+cap(w)+"\\b").test(b.p.join(" ")) && !new RegExp("\\b"+w+"\\b").test(b.p.join(" "))); if(k) out.push(k); }
+  return shuffle(out.concat(nm[0])).map(cap); }
+function saJudge(t){ const N=saNow(); if(!N) return; const {R,s,q}=N; const M=(R.miss=R.miss||{}), n=M[R.qi]||0;
+  if(saKey(q,t) || SA_DUNNO.test(t.toLowerCase())){ sqCheck(); return; }
+  M[R.qi]=n+1; const C=saChoices(s,q); if(!C.length && n>=1){ sqCheck(); const a=R.ans[R.qi]; if(a){ a.spoken=true; save(); renderChild(); } return; }
+  saMisheard(t, C); }
+function saMisheard(t, C){ const fb=$("#sqFb"); if(!fb) return;
+  fb.innerHTML=`<div class="jfb" id="saMiss" style="font-size:1.15rem">👂 <b>${AL("My ears may have got that wrong.","Có thể app nghe nhầm.")}</b> ${AL("I heard","App nghe là")}: “<span data-noi18n>${esc(t)}</span>”
+    ${C.length?`<div style="margin-top:8px">${AL("Tap the name you said:","Con vừa nói tên nào? Bấm vào tên đó:")}</div><div class="row" style="margin-top:6px" data-noi18n>${C.map(c=>`<button class="btn soft big saPick" onclick="saPick(this.textContent)">${esc(c)}</button>`).join("")}</div>`:""}
+    <div class="row" style="margin-top:10px"><button class="btn pink" onclick="sqSay()">${AL("🎤 Say it again","🎤 Con nói lại")}</button><button class="btn ghost sm" onclick="const t=$('#sqT');t.focus()">${AL("⌨️ Type it","⌨️ Gõ câu trả lời")}</button><button class="btn ghost sm" onclick="srLookBack()">${AL("📖 See the page","📖 Xem lại trang")}</button>${saRightBtn()}</div></div>`; saShow("#saMiss");
+  speak(C.length?"My ears may have got that wrong. Tap the name you said, or say it again.":"My ears may have got that wrong. Please say it again.", .9); }
+function saPick(c){ const ta=$("#sqT"); if(!ta) return; saHush(); ta.value=c; sqCheck(); }
+const saRightBtn=()=>`<button class="btn ghost sm" id="saRight" onclick="saRight()">${AL("🔒 Grown-up: this answer is right","🔒 Người lớn: con trả lời đúng rồi")}</button>`;
+function saRight(){ const N=saNow(); if(!N) return; const at=N.R.id+"|"+N.R.qi, t=(($("#sqT")||{}).value||"").trim(); if(!t) return; if(SRS.on&&SRS.ans){ SRS.ans=false; srsMark(); }
+  askPin(()=>{ closeModal(); const M=saNow(); if(!M || M.R.id+"|"+M.R.qi!==at) return; const R=M.R, qi=R.qi; const ta=$("#sqT"); if(ta) ta.value=t; SA.ok=at; try{ sqCheck(); } finally{ SA.ok=null; } },{noHint:true}); }
+/* the grown-up's "right" goes through the normal check, so points and records stay in one place */
+const _sqCheck150=sqCheck; sqCheck=function(){ const N=saNow(); if(SRS.on&&SRS.ans){ clearTimeout(SA.timer); SRS.ans=false; srsMark(); } if(!N) return _sqCheck150.apply(this,arguments); const {R,s,q}=N; const ta=$("#sqT");
+  if(ta && !saKey(q,ta.value)){ const f=saFix(s,q,ta.value); if(saKey(q,f)) ta.value=f; }
+  if(SA.ok!==R.id+"|"+R.qi) return _sqCheck150.apply(this,arguments);
+  const k=q[1]; q[1]=[ta.value.trim().toLowerCase().match(/[a-z0-9]+/)?.[0]||"",...k]; try{ _sqCheck150.apply(this,arguments); } finally{ q[1]=k; } const a=R.ans[R.qi]; if(a){ a.grownup=true; save(); renderChild(); } };
+const _sqFbHTML150=sqFbHTML; sqFbHTML=function(a){ let h=_sqFbHTML150(a); if(a.key) return h;
+  return a.spoken?`<div class="jfb">👂 ${AL("If I heard you wrong, say it again or type it.","Nếu app nghe nhầm, con nói lại hoặc gõ nhé.")} <button class="btn pink sm" onclick="sqSay()">${AL("🎤 Say it again","🎤 Con nói lại")}</button> ${saRightBtn()}</div>`+h:h; };
 </script>
 <script>
 "use strict";
