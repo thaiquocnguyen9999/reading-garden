@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Magnolia">
 <meta name="theme-color" content="#fbf6f1">
-<title>Magnolia Learning World V1.50</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2b2340">
+<title>Magnolia Learning World V1.51</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#2b2340">
 <!--
   MAGNOLIA LEARNING DECK V1.1  —  single-file, offline-first prototype.
   No external libraries, fonts, CDNs or APIs. Everything below is HTML, CSS and plain JavaScript.
@@ -221,7 +221,7 @@ details>summary{cursor:pointer;font-weight:700}
    No real names, schools or personal details. Dated history is generated relative to
    the day the app is first opened, so the sample always looks "current".
    ===================================================================================== */
-const APP_VERSION = "1.50";
+const APP_VERSION = "1.51";
 const VERIFIED_ON = "2026-12-18"; // date the web sources marked "verified" were checked while building V1.0
 
 const SOURCES = {
@@ -11088,6 +11088,220 @@ const _sqCheck150=sqCheck; sqCheck=function(){ const N=saNow(); if(SRS.on&&SRS.a
   const k=q[1]; q[1]=[ta.value.trim().toLowerCase().match(/[a-z0-9]+/)?.[0]||"",...k]; try{ _sqCheck150.apply(this,arguments); } finally{ q[1]=k; } const a=R.ans[R.qi]; if(a){ a.grownup=true; save(); renderChild(); } };
 const _sqFbHTML150=sqFbHTML; sqFbHTML=function(a){ let h=_sqFbHTML150(a); if(a.key) return h;
   return a.spoken?`<div class="jfb">👂 ${AL("If I heard you wrong, say it again or type it.","Nếu app nghe nhầm, con nói lại hoặc gõ nhé.")} <button class="btn pink sm" onclick="sqSay()">${AL("🎤 Say it again","🎤 Con nói lại")}</button> ${saRightBtn()}</div>`+h:h; };
+</script>
+<script>
+"use strict";
+/* =====================================================================================
+   V1.51 — ✖️➗ TIMES TABLE STREET (asked by the parent on 1 Jan 2027: games like the times
+   tables app the child already uses, but our own, and they build the City).
+   Three kinds: × only, ÷ only, × and ÷ mixed. Five games: Learn, Build 10, Balloons, Race
+   (60 s against your own best car), Beat the bell (a countdown for every question).
+   Every table is a house on its own street in Maths Town (pseudo-skills tb.2 … tb.12 in SKILL
+   only, as in 117_friendcity.js). All data is in S.tables, kept small: one line per fact,
+   never one record per answer, so months of racing do not fill the browser's storage.
+   Points are pocket money, so a day's points from these games have a ceiling (parent sets it);
+   bricks never stop. Timed games give a brick only for right answers, so guessing builds nothing.
+   ===================================================================================== */
+const TB_ORDER=[2,10,5,3,4,8,6,7,9,11,12];            // order in which new tables open
+const TB_COL={2:"#f7a1c4",3:"#8ec5ff",4:"#ffd166",5:"#a0e7a0",6:"#c3a6ff",7:"#ffb38a",8:"#7fdbda",9:"#f2a07b",10:"#9fd0ff",11:"#d9b57a",12:"#ffc4d6"};
+const TB_FAST=4000, TB_RACE=60, TB_BELLN=12;
+const TB_KINDS={x:["×","Times","Nhân"],d:["÷","Divide","Chia"],m:["× ÷","Mixed","Nhân và chia"]};
+const TB_GAMES={
+ learn:{emo:"🌱",en:"Learn",vi:"Học bảng",den:"With pictures. No clock.",dvi:"Có hình. Không tính giờ.",n:12},
+ ten:{emo:"🧱",en:"Build 10",vi:"Xây 10 câu",den:"10 questions. No clock.",dvi:"10 câu. Không tính giờ.",n:10},
+ pop:{emo:"🎈",en:"Balloons",vi:"Bóng bay",den:"Pop the answer before it flies away!",dvi:"Chạm đáp án trước khi bóng bay mất!",n:10},
+ race:{emo:"🏁",en:"Race",vi:"Đua xe",den:"60 seconds. Beat your best car!",dvi:"60 giây. Vượt chiếc xe nhanh nhất của con!",n:0},
+ bell:{emo:"🔔",en:"Beat the bell",vi:"Nhanh hơn chuông",den:"A countdown for every question!",dvi:"Mỗi câu đều đếm ngược!",n:TB_BELLN}};
+/* the child's racing car grows with real speed: average seconds for one right answer in a race */
+const TB_RANK=[[99,"🛴","Scooter","Xe trượt"],[10,"🚲","Bike","Xe đạp"],[7,"🛵","Moped","Xe máy"],[5,"🚗","Car","Ô tô"],[3.5,"🏎️","Race car","Xe đua"],[2.5,"🚀","Rocket","Tên lửa"]];
+const TL=(en,vi)=>S&&S.settings&&S.settings.lang==="vi"?vi:en;
+
+function tbS(){ const T=S.tables||(S.tables={}); T.open=T.open||[2,3,4,5,10]; T.f=T.f||{}; T.br=T.br||{}; T.best=T.best||{}; T.log=T.log||[]; if(T.cap==null) T.cap=50; if(T.bell==null) T.bell=10; return T; }
+const tbId=t=>"tb."+t, tbNum=id=>+String(id).slice(3), tbIs=id=>/^tb\.\d+$/.test(id);
+function tbOpen(){ return TB_ORDER.filter(t=>tbS().open.includes(t)).sort((a,b)=>a-b); }
+
+/* ---------- one fact: key "x3.4" is 4 × 3, "d3.4" is 12 ÷ 3; value [tries, right, usual ms, right in a row] ---------- */
+function tbFact(kind,t,k){ const d=kind==="d", v=k*t; return {kind,t,k,key:kind+t+"."+k,q:d?`${v} ÷ ${t}`:`${k} × ${t}`,a:d?k:v}; }
+function tbLv(key){ const f=tbS().f[key]; if(!f||!f[0]) return 0; return f[3]>=3?(f[2]<=TB_FAST+1000?3:2):1; }   // 0 new · 1 learning · 2 knows it · 3 knows it fast
+function tbNote(F,ok,ms){ const T=tbS(), f=T.f[F.key]||(T.f[F.key]=[0,0,0,0]); f[0]++; if(ok){ f[1]++; f[3]++; const m=Math.min(ms,20000); f[2]=Math.round(f[2]?f[2]*.6+m*.4:m); } else f[3]=0; }
+function tbScore(t){ let n=0,d=0; for(let k=1;k<=12;k++){ if(tbLv("x"+t+"."+k)>=2) n++; if(tbLv("d"+t+"."+k)>=2) d++; } return {x:n,d}; }
+/* weak and new facts come up most; nothing comes twice in a row */
+function tbPick(G){ const kinds=G.kind==="m"?["x","d"]:[G.kind]; const L=[]; for(const kd of kinds) for(const t of G.tables) for(let k=1;k<=12;k++) L.push(tbFact(kd,t,k));
+  const due=G.again.findIndex(x=>x.at<=G.i&&x.F.key!==G.last); if(due>=0) return G.again.splice(due,1)[0].F;
+  const w=L.map(F=>{ if(G.seen.slice(-Math.min(8,L.length-2)).includes(F.key)) return 0; const f=tbS().f[F.key], lv=tbLv(F.key); return lv===3?1:lv===2?2:f&&f[3]===0?6:4; });
+  let r=Math.random()*w.reduce((a,b)=>a+b,0); for(let i=0;i<L.length;i++){ r-=w[i]; if(r<0) return L[i]; } return L[0]; }
+
+/* ---------- the trick for each table, and the picture ---------- */
+function tbTrick(F){ const {t,k}=F, v=k*t; const X={2:[`Double ${k}: ${k} + ${k}.`,`Gấp đôi ${k}: ${k} + ${k}.`],10:[`${k} tens. Write ${k}, then 0.`,`${k} chục. Viết ${k} rồi thêm số 0.`],5:[`Count in 5s, ${k} times. It ends in 5 or 0.`,`Đếm thêm 5, ${k} lần. Số cuối là 5 hoặc 0.`],3:[`Double ${k} is ${2*k}. Add one more ${k}.`,`Gấp đôi ${k} là ${2*k}. Cộng thêm ${k}.`],4:[`Double ${k} is ${2*k}. Double it again.`,`Gấp đôi ${k} là ${2*k}. Gấp đôi lần nữa.`],
+   8:[`Double three times: ${2*k}, ${4*k}, then once more.`,`Gấp đôi 3 lần: ${2*k}, ${4*k}, rồi thêm một lần.`],6:[`5 × ${k} is ${5*k}. Add one more ${k}.`,`5 × ${k} là ${5*k}. Cộng thêm ${k}.`],7:[`5 × ${k} is ${5*k}. 2 × ${k} is ${2*k}. Add them.`,`5 × ${k} là ${5*k}. 2 × ${k} là ${2*k}. Cộng lại.`],9:[`10 × ${k} is ${10*k}. Take away ${k}.`,`10 × ${k} là ${10*k}. Bớt đi ${k}.`],11:[`10 × ${k} is ${10*k}. Add one more ${k}.`,`10 × ${k} là ${10*k}. Cộng thêm ${k}.`],12:[`10 × ${k} is ${10*k}. 2 × ${k} is ${2*k}. Add them.`,`10 × ${k} là ${10*k}. 2 × ${k} là ${2*k}. Cộng lại.`]}[t];
+  if(F.kind==="d") return TL(`How many ${t}s make ${v}? Think: ? × ${t} = ${v}.`,`Mấy lần ${t} thì được ${v}? Nghĩ: ? × ${t} = ${v}.`);
+  return TL(X[0],X[1]); }
+function tbArray(F){ const {t,k}=F, r=9, W=t*22+44, H=k*22+6; let s=""; for(let i=0;i<k;i++){ s+=`<rect x="2" y="${i*22+3}" width="${t*22+2}" height="20" rx="10" fill="${i%2?"#ffe9b8":"#ffd9e5"}"/>`; for(let j=0;j<t;j++) s+=`<circle cx="${j*22+14}" cy="${i*22+13}" r="${r-1}" fill="${TB_COL[t]}" stroke="#2b2340" stroke-width="1.5"/>`; s+=`<text x="${t*22+10}" y="${i*22+19}" font-size="15" font-weight="800" fill="currentColor">${(i+1)*t}</text>`; }
+  return `<svg class="tbarr" viewBox="0 0 ${W} ${H}" role="img" aria-label="${k} rows of ${t}">${s}</svg>`; }
+function tbWhy(F){ const {t,k}=F, v=k*t; return `<div style="text-align:center"><div class="tbbig">${F.q} = <b>${F.a}</b></div>${tbArray(F)}
+   <p>${F.kind==="d"?TL(`${v} dots in rows of ${t} make ${k} row${k===1?"":"s"}.`,`${v} chấm, mỗi hàng ${t} chấm, được ${k} hàng.`):TL(`${k} row${k===1?"":"s"} of ${t} make ${v} dots.`,`${k} hàng, mỗi hàng ${t} chấm, được ${v} chấm.`)}</p><p><b>💡 ${tbTrick(F)}</b></p>
+   <p class="small">${k} × ${t} = ${v} · ${t} × ${k} = ${v} · ${v} ÷ ${t} = ${k}${k!==t?` · ${v} ÷ ${k} = ${t}`:""}</p></div>`; }
+function tbWhyOpen(key){ const m=key.match(/^([xd])(\d+)\.(\d+)$/); modal(`<div data-noi18n>${tbWhy(tbFact(m[1],+m[2],+m[3]))}<div style="text-align:center"><button class="btn" onclick="closeModal()">OK</button></div></div>`); }
+
+/* ---------- houses: a street in Maths Town ---------- */
+for(const t of TB_ORDER) SKILL[tbId(t)]={id:tbId(t),subj:"maths",title:`${t} times table`,kid:`${t} times table`,emo:"✖️",tbHouse:true,methods:[],prereq:[],
+  gen(){ const F=tbFact("x",t,rint(1,12)); return MC(F.q+" = ?",F.a,[[F.a+t,"careless"],[Math.max(0,F.a-t),"careless"],[F.k+t,"misread"]],{hint:tbTrick(F),explain:`${F.q} = ${F.a}.`}); }};
+function tbHouses(){ const T=tbS(); return TB_ORDER.filter(t=>T.open.includes(t)||T.br[t]).sort((a,b)=>a-b).map(tbId); }
+const _mathAreas151=mathAreas; mathAreas=function(){ const L=_mathAreas151.apply(this,arguments); if(!S) return L; const i=L.findIndex(a=>a[0]==="calc"); L.splice(i+1,0,["tables","✖️","Times Table Street",tbHouses()]); return L; };
+const _allBricks151=allBricks; allBricks=function(){ const o=_allBricks151.apply(this,arguments); const b=tbS().br; for(const t in b) o[tbId(t)]=b[t]; return o; };
+const _skillBricks151=skillBricks; skillBricks=function(){ const o=_skillBricks151.apply(this,arguments); const b=tbS().br; for(const t in b) o[tbId(t)]=b[t]; return o; };
+const _districtState151=districtState; districtState=function(d,br){ const s=_districtState151.apply(this,arguments); if(!d||d.id!=="maths") return s; br=br||allBricks(); const H=tbHouses().map(id=>houseOf(id,br)); const houses=s.houses.concat(H);
+  return Object.assign({},s,{houses,floors:houses.reduce((x,h)=>x+h.floors,0),built:houses.filter(h=>h.started).length,people:houses.reduce((x,h)=>x+h.people,0),stars:houses.filter(h=>h.lv>=3&&h.started).length}); };
+const _houseOf151=houseOf; houseOf=function(id,br){ const h=_houseOf151.apply(this,arguments); if(tbIs(id)){ const s=tbScore(tbNum(id)); h.lv=s.x>=11?3:s.x>=6?2:s.x>=1?1:0; } return h; };
+/* every way into a house leads to the games */
+const _startQuiz151=startQuiz; startQuiz=function(o){ const sk=(o&&o.skills)||[]; const tb=sk.filter(tbIs); if(!tb.length) return _startQuiz151.apply(this,arguments); if(tb.length===sk.length) return tbHub(tb.length===1?tbNum(tb[0]):0); return _startQuiz151.call(this,Object.assign({},o,{skills:sk.filter(x=>!tbIs(x))})); };
+const _buildGo151=buildGo; buildGo=function(id){ if(tbIs(id)){ closeModal(); return tbHub(tbNum(id)); } return _buildGo151.apply(this,arguments); };
+const _buildAsk151=buildAsk; buildAsk=function(id){ _buildAsk151.apply(this,arguments); if(!tbIs(id)) return; const b=document.querySelector("#modalRoot .btn.pink.big"); if(b) b.innerHTML=`<span data-noi18n>🎮 ${TL("Build it with a game!","Xây bằng trò chơi!")}</span>`;
+  const p=[...document.querySelectorAll("#modalRoot p.small.muted")].find(x=>/Every question|Mỗi câu/.test(x.textContent)); if(p) p.innerHTML=`<span data-noi18n>${TL("Every right answer = 2 bricks!","Mỗi câu đúng = 2 viên gạch!")}</span>`; };
+
+/* ---------- the games page ---------- */
+function tbHub(t){ UI.quiz=null; tbStop(); const H=UI.tb||{kind:"x"}; UI.tb={kind:H.kind||"x",t:t===undefined?(H.t||0):t}; if(UI.tb.t&&!tbOpen().includes(UI.tb.t)) UI.tb.t=0; UI.tab="practice"; renderChild(); window.scrollTo(0,0); }
+function tbRank(){ const a=tbS().speed; let r=0; if(a) TB_RANK.forEach((x,i)=>{ if(a<=x[0]) r=i; }); return r; }
+function tbToday(){ const T=tbS(); if(!T.day||T.day.d!==today()) T.day={d:today(),p:0}; return T.day; }
+function tbHubView(v){ const H=UI.tb, T=tbS(), op=tbOpen(), r=tbRank(), R=TB_RANK[r], N=TB_RANK[r+1], left=Math.max(0,T.cap-tbToday().p), br=allBricks();
+  const next=TB_ORDER.find(t=>!T.open.includes(t));
+  v.innerHTML=`<div data-noi18n><button class="btn ghost sm" onclick="UI.tb=null;renderChild()">⬅ ${TL("Back","Quay lại")}</button><h1>🏁 ${TL("Times Table Street","Phố Bảng nhân")}</h1>
+   <div class="tbkinds">${Object.entries(TB_KINDS).map(([k,x])=>`<button class="${H.kind===k?"on":""}" aria-pressed="${H.kind===k}" onclick="UI.tb.kind='${k}';renderChild()"><b>${x[0]}</b><span>${TL(x[1],x[2])}</span></button>`).join("")}</div>
+   <div class="tbtabs"><button class="${!H.t?"on":""}" aria-pressed="${!H.t}" onclick="UI.tb.t=0;renderChild()"><b>🎲</b><span>${TL("All","Tất cả")}</span></button>${op.map(t=>{ const s=tbScore(t), n=H.kind==="x"?s.x:H.kind==="d"?s.d:s.x+s.d, m=H.kind==="m"?24:12; return `<button data-t="${t}" class="${H.t===t?"on":""}" aria-pressed="${H.t===t}" style="--tc:${TB_COL[t]}" onclick="UI.tb.t=${t};renderChild()"><b>${t}</b><span>${n>=m?"⭐":`${n}/${m}`}</span></button>`; }).join("")}</div>
+   <div class="tbgames">${Object.entries(TB_GAMES).map(([g,x])=>`<button data-g="${g}" onclick="tbStart('${g}')"><span class="emo">${x.emo}</span><b>${TL(x.en,x.vi)}</b><span class="small">${TL(x.den,x.dvi)}</span></button>`).join("")}</div>
+   <div class="card tbinfo"><span class="tbcar">${R[1]}</span><div><b>${TL("My racing car","Xe đua của con")}: ${TL(R[2],R[3])}</b><br><span class="small">${N?(T.speed?TL(`Your speed: ${T.speed.toFixed(1)} seconds for one answer. ${N[0]} seconds wins the ${N[1]}!`,`Tốc độ của con: ${T.speed.toFixed(1)} giây một câu. Nhanh ${N[0]} giây sẽ có ${N[1]}!`):TL(`Play Race to win a faster car: ${N[1]}`,`Chơi Đua xe để có xe nhanh hơn: ${N[1]}`)):TL("The fastest of all!","Nhanh nhất rồi!")}</span></div></div>
+   <p class="small muted">${left?TL(`⭐ ${left} more points to win here today. Bricks never stop!`,`⭐ Hôm nay còn ${left} điểm ở đây. Gạch thì không giới hạn!`):TL("⭐ You have won all of today's points here! Games still give bricks 🧱.","⭐ Con đã lấy hết điểm hôm nay ở đây! Chơi tiếp vẫn có gạch 🧱.")}${next?" "+TL(`The ${next} times table opens when you know these.`,`Bảng ${next} sẽ mở khi con thuộc các bảng này.`):""}</p>
+   ${H.t?`<div class="card" style="text-align:center">${bigHouseSVG(tbId(H.t),br[tbId(H.t)]||0,br[tbId(H.t)]||0)}<div><b>${TL(`The ${H.t} times table house`,`Nhà bảng nhân ${H.t}`)}</b> · 🧱 ${br[tbId(H.t)]||0}</div></div>`:""}</div>`; }
+const _cPractice151=cPractice; cPractice=function(v){ if(UI.tb) return tbHubView(v); _cPractice151(v); const g=UI.sub.pg, G=g!==undefined?PRACTICE_GROUPS[g]:null; if(G&&!G[2].includes("maths")) return;
+  const h=`<button class="tbbanner" data-noi18n onclick="tbHub()"><span class="emo">🏁</span><span><b>× ÷ ${TL("Times Table Street","Phố Bảng nhân")}</b><br><span class="small">${TL("Race, pop balloons and beat the bell to build your City!","Đua xe, bắn bóng bay, nhanh hơn chuông để xây Thành phố!")}</span></span></button>`;
+  const a=v.querySelector(".bigchoice"); if(a) a.insertAdjacentHTML("beforebegin",h); };
+/* leaving the Practice tab closes the page */
+const _renderChild151=renderChild; renderChild=function(){ if(UI.tb&&UI.tab!=="practice"){ UI.tb=null; } return _renderChild151.apply(this,arguments); };
+document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("#child .childnav button"); if(b) UI.tb=null; },true);
+
+/* ---------- playing: a full-screen page over the app ---------- */
+let TBG=null;
+function tbStop(){ if(TBG){ clearInterval(TBG.tick); clearTimeout(TBG.wait); } TBG=null; const e=document.getElementById("tbPlay"); if(e) e.remove(); document.body.style.overflow=""; }
+function tbSnd(f,d){ if(tbS().mute) return; try{ tone(f,0,d||.12,.15,"sine"); }catch(e){} }
+function tbStart(game,same){ const H=UI.tb||{kind:"x",t:0}; const o=same||{kind:H.kind,tables:H.t?[H.t]:tbOpen(),t:H.t}; tbStop(); closeModal(); UI.quiz=null; try{ speechSynthesis.cancel(); }catch(e){}
+  TBG={game,kind:o.kind,t:o.t,tables:o.tables,o,i:0,n:TB_GAMES[game].n,ok:0,fast:0,streak:0,top:0,pts:0,res:[],seen:[],again:[],last:"",val:"",times:[],b0:allBricks(),el:0,at:0,state:"ready"};
+  if(game==="learn"){ const t=o.t||TB_ORDER.find(x=>o.tables.includes(x)&&tbScore(x)[o.kind==="d"?"d":"x"]<12)||o.tables[0]; TBG.t=t; TBG.list=[]; for(let k=1;k<=12;k++) for(const kd of o.kind==="m"?["x","d"]:[o.kind]) TBG.list.push(tbFact(kd,t,k)); TBG.n=TBG.list.length; }
+  if(game==="race") TBG.ghost=(tbS().best[tbRaceKey(TBG)]||{}).s||null;
+  const e=document.createElement("div"); e.id="tbPlay"; e.setAttribute("data-noi18n",""); document.body.appendChild(e); document.body.style.overflow="hidden";
+  const timed=game==="race"||game==="bell"||game==="pop";
+  if(timed) tbCount(3); else tbNext();
+  TBG.tick=setInterval(tbTick,100); TBG.mark=performance.now(); }
+function tbRaceKey(G){ return G.kind+(G.t||"all"); }
+function tbTitle(G){ return `${TB_GAMES[G.game].emo} ${TB_KINDS[G.kind][0]} ${G.t||TL("All","Tất cả")}`; }
+function tbHead(G){ return `<div class="tbhead"><button class="btn ghost sm" onclick="tbQuit()">✕ ${TL("Stop","Dừng")}</button><b>${tbTitle(G)}</b><span class="row" style="gap:8px;flex-wrap:nowrap"><span class="tbpts" id="tbPts">✅ ${G.ok}</span><button class="iconbtn tbmute" aria-label="${TL("Sound","Âm thanh")}" onclick="tbS().mute=!tbS().mute;save();this.textContent=tbS().mute?'🔇':'🔊'">${tbS().mute?"🔇":"🔊"}</button></span></div>`; }
+function tbCount(n){ const G=TBG, e=document.getElementById("tbPlay"); if(!G||!e) return; G.state="count"; if(!n){ tbSnd(880,.25); return tbNext(); } e.innerHTML=`${tbHead(G)}<div class="tbcount">${n}</div>`; tbSnd(440); G.wait=setTimeout(()=>{ if(TBG===G) tbCount(n-1); },700); }
+function tbLimit(G){ return G.game==="bell"?tbS().bell*1000:G.game==="pop"?(tbS().bell+2)*1000:0; }
+/* one clock for everything; time stands still when the app is hidden or a correction is on the screen */
+function tbTick(){ const G=TBG; if(!G) return; const now=performance.now(), d=now-G.mark; G.mark=now; if(G.state!=="q"||document.hidden||d>1500) return; G.at+=d; G.el+=d;
+  if(G.game==="race"){ const left=Math.max(0,TB_RACE-G.el/1000); const c=document.getElementById("tbClock"); if(c){ c.textContent=Math.ceil(left); c.parentNode.classList.toggle("hot",left<=10); } tbCars(G); if(left<=0) return tbEnd(); }
+  const L=tbLimit(G); if(L){ const b=document.getElementById("tbBar"); if(b){ const p=Math.max(0,1-G.at/L); b.style.width=(p*100)+"%"; b.style.background=p>.5?"#3f9b5a":p>.25?"#f2a600":"#dc3c3d"; } if(G.at>=L) tbAnswer(null); } }
+function tbNext(){ const G=TBG; if(!G) return; if(G.n&&G.i>=G.n) return tbEnd(); const F=G.list?G.list[G.i]:tbPick(G); G.F=F; G.last=F.key; G.seen.push(F.key); G.val=""; G.at=0; G.tries=0; G.state="q"; G.mark=performance.now(); tbDraw(); }
+function tbDraw(){ const G=TBG, F=G.F, e=document.getElementById("tbPlay"); if(!e) return;
+  const top=G.game==="race"?`<div class="tbtrack" aria-hidden="true"><div class="tblane"><i id="tbGhost">${G.ghost?"👻":"🚌"}</i><em>🏁</em></div><div class="tblane"><i id="tbMe">${TB_RANK[tbRank()][1]}</i><em>🏁</em></div></div><div class="tbclock">⏱️ <b id="tbClock">${Math.ceil(TB_RACE-G.el/1000)}</b></div>`
+    :`<div class="tbsegs">${Array.from({length:G.n},(_,i)=>`<i class="${i<G.res.length?(G.res[i].ok?"ok":"no"):i===G.i?"on":""}"></i>`).join("")}</div>${tbLimit(G)?`<div class="tbbar"><i id="tbBar"></i></div>`:""}`;
+  let body;
+  if(G.game==="pop") body=`<div class="tbq">${F.q} = ?</div><div class="tbsky" style="--fly:${tbLimit(G)}ms">${tbOpts(F).map((v,i)=>`<button class="tbbal b${i}" data-v="${v}" onclick="tbAnswer(${v},this)">${v}</button>`).join("")}</div>`;
+  else body=`<div class="tbmain ${G.game==="learn"?"haspic":""}">${G.game==="learn"?`<div class="tbpic">${tbArray(F)}</div>`:""}<div class="tbside"><div class="tbq">${F.q} = <span id="tbVal" class="tbval">&nbsp;</span></div>${G.game==="ten"?`<button class="btn soft sm" id="tbHint" onclick="tbHint()">💡 ${TL("Hint","Gợi ý")}</button>`:G.game==="learn"?`<div class="tbtrick">💡 ${tbTrick(F)}</div>`:""}
+    <div class="tbkeys">${[1,2,3,4,5,6,7,8,9,"del",0,"ok"].map(k=>`<button class="${k==="del"?"del":k==="ok"?"go":""}" data-k="${k}" aria-label="${k==="del"?TL("Delete","Xoá"):k==="ok"?TL("Done","Xong"):k}" onclick="tbKey('${k}')">${k==="del"?"⌫":k==="ok"?"✓":k}</button>`).join("")}</div></div></div>`;
+  e.innerHTML=`${tbHead(G)}${top}<div class="tbbody">${body}</div><div id="tbFix"></div>`; if(G.game==="race") tbCars(G); }
+function tbOpts(F){ const a=F.a, c=F.kind==="d"?[a+1,a-1,a+2,F.t===a?a+3:F.t,a+4]:[a+F.t,a-F.t,F.k+F.t,a+1,a+2*F.t]; const o=[a]; for(const x of c) if(x>0&&!o.includes(x)&&o.length<4) o.push(x); return shuffle(o); }
+function tbKey(k){ const G=TBG; if(!G||G.state!=="q") return; if(k==="ok"){ if(G.val!=="") tbAnswer(+G.val); return; } if(k==="del") G.val=G.val.slice(0,-1); else if(G.val.length<3) G.val+=k; const v=document.getElementById("tbVal"); if(v) v.textContent=G.val||"\u00a0"; }
+document.addEventListener("keydown",e=>{ if(!TBG||TBG.game==="pop") return; if(/^\d$/.test(e.key)) tbKey(e.key); else if(e.key==="Backspace") tbKey("del"); else if(e.key==="Enter"){ e.preventDefault(); if(TBG.state==="fix") tbGo(); else tbKey("ok"); } });
+function tbHint(){ const b=document.getElementById("tbHint"); if(!b||!TBG) return; TBG.hinted=true; b.outerHTML=`<div class="tbtrick">💡 ${tbTrick(TBG.F)}</div>`; }
+function tbCars(G){ const t=G.el/1000, tot=Math.max(G.ghost?G.ghost.length:0,10)+2; const gh=G.ghost?G.ghost.filter(x=>x<=t).length:t/TB_RACE*10; const L=Math.max(tot,G.ok+2); const p=n=>`calc(${(n/L).toFixed(3)} * (100% - 84px))`; const a=document.getElementById("tbGhost"), b=document.getElementById("tbMe"); if(a) a.style.left=p(gh); if(b) b.style.left=p(G.ok); }
+/* v = the number given, or null when the time ran out */
+function tbAnswer(v,btn){ const G=TBG; if(!G||G.state!=="q") return; const F=G.F, ok=v===F.a, ms=G.at, timed=G.game==="race"||!!tbLimit(G);
+  if(!ok&&G.game==="learn"&&G.tries<1){ G.tries++; G.val=""; const x=document.getElementById("tbVal"); if(x){ x.textContent="\u00a0"; x.classList.remove("shake"); void x.offsetWidth; x.classList.add("shake"); } tbSnd(220,.2); return; }
+  const first=ok&&!G.tries; G.state="wait"; if(G.game!=="learn") tbNote(F,ok&&!G.hinted,ms); else if(!first) tbNote(F,false,ms); G.hinted=false;
+  const T=tbS(); T.br[F.t]=(T.br[F.t]||0)+(first?2:timed?0:1); const quick=first&&timed&&ms<=TB_FAST;
+  G.res.push({key:F.key,ok:first}); G.i++;
+  if(first){ G.ok++; G.streak++; G.top=Math.max(G.top,G.streak); G.pts++; if(quick){ G.fast++; G.pts++; } if(G.game==="race") G.times.push(Math.round(G.el/100)/10); tbSnd(660+Math.min(G.streak,10)*40); }
+  else { G.streak=0; tbSnd(220,.25); if(G.game!=="learn") G.again.push({at:G.i+2,F}); }
+  save(); const pt=document.getElementById("tbPts"); if(pt) pt.textContent="✅ "+G.ok;
+  if(ok){ const q=document.querySelector("#tbPlay .tbq"); if(q) q.classList.add("yes"); if(btn) btn.classList.add("popped"); if(quick||G.streak%5===0){ const e=document.getElementById("tbPlay"); e.insertAdjacentHTML("beforeend",`<div class="tbwow">${G.streak%5===0?`🔥 ${G.streak}!`:`⚡ ${TL("Fast!","Nhanh!")}`}</div>`); }
+    if(G.game==="learn"){ const x=F.kind==="d"?`${F.k*F.t} divided by ${F.t} is ${F.a}`:`${F.k} times ${F.t} is ${F.a}`; if(!T.mute) try{ speak(x); }catch(e){} }
+    if(G.game==="race") tbCars(G); G.wait=setTimeout(()=>{ if(TBG===G) tbNext(); },G.game==="race"?180:G.game==="learn"?1300:550); return; }
+  // wrong, or too late: show the right answer with its picture; the clock waits
+  G.state="fix"; const fx=document.getElementById("tbFix"); if(fx) fx.innerHTML=`<div class="tbfix"><div class="box"><p style="margin:0;font-weight:800">${v===null?TL("⏰ Time! Let's look at it.","⏰ Hết giờ! Mình cùng xem nhé."):TL("Nearly! Let's look at it.","Gần đúng rồi! Mình cùng xem nhé.")}</p>${tbWhy(F)}<button class="btn leaf" id="tbGoBtn" style="width:100%" onclick="tbGo()">${TL("Next","Tiếp")} ➜</button></div></div>`; G.fixAt=Date.now(); }
+function tbGo(){ const G=TBG; if(!G||G.state!=="fix"||Date.now()-G.fixAt<500) return; tbNext(); }
+function tbQuit(){ const G=TBG; if(!G) return; if(G.res.length) tbEnd(true); else { tbStop(); renderChild(); } }
+
+/* ---------- the end: score, points, and the house grows ---------- */
+function tbEnd(part){ const G=TBG; if(!G||G.state==="end") return; G.state="end"; clearInterval(G.tick); clearTimeout(G.wait); const T=tbS(), n=G.res.length, D=tbToday(); let rec=false, rank0=tbRank(), won=false;
+  if(G.game==="race"&&!part){ const key=tbRaceKey(G), old=T.best[key]; won=old?G.ok>old.s.length:G.ok>10; if(G.ok&&(!old||G.ok>old.s.length)){ rec=!!old; T.best[key]={s:G.times,d:today()}; }
+    if(G.ok>=5&&G.ok/n>=.8){ const sp=TB_RACE/G.ok; if(!T.speed||sp<T.speed) T.speed=sp; } }
+  const raw=n?G.pts+(part?0:3)+(won?5:0):0, got=Math.max(0,Math.min(raw,T.cap-D.p)); const bal=balance(); D.p+=got; const name=`${TB_KINDS[G.kind][1]} ${G.t||"all"}: ${TB_GAMES[G.game].en}`; if(got) earn(got,`${name} (${G.ok} right)`,"effort");
+  if(n){ S.activities.push({id:uid("act"),date:today(),kind:"practice",title:`✖️ ${name}`,skills:["m.times"],minutes:Math.max(1,Math.round(G.el/60000)),feedback:null,independent:true}); T.log.push({d:today(),g:G.game,k:G.kind,t:G.t||0,n,ok:G.ok}); if(T.log.length>200) T.log.splice(0,T.log.length-200); }
+  const opened=tbUnlock(); save();
+  const wrong=[...new Set(G.res.filter(r=>!r.ok).map(r=>r.key))], right=[...new Set(G.res.filter(r=>r.ok).map(r=>r.key))].filter(k=>!wrong.includes(k)); const r1=tbRank();
+  const chip=k=>{ const m=k.match(/^([xd])(\d+)\.(\d+)$/), F=tbFact(m[1],+m[2],+m[3]); return `<button class="tbchip" onclick="tbWhyOpen('${k}')">${F.q} = ${F.a}</button>`; };
+  const ids=[...new Set(G.res.map(r=>tbId(+r.key.match(/^[xd](\d+)/)[1])))]; const o=G.o, game=G.game, b0=G.b0; tbStop(); UI.tb={kind:o.kind,t:o.t}; UI.tab="practice"; renderChild(); const v=document.getElementById("cview"); window._tbAgain=()=>tbStart(game,o);
+  v.innerHTML=`<div data-noi18n><div class="card" style="text-align:center;position:relative;overflow:hidden"><div id="coinRain" aria-hidden="true"></div><div style="font-size:3.4rem">${game==="race"?(won?"🏆":TB_RANK[r1][1]):"🌟"}</div>
+    <h1>${game==="race"&&!part?(rec?TL("New best! You beat your own car!","Kỷ lục mới! Con thắng chính mình!"):won?TL("You beat the bus!","Con thắng xe buýt rồi!"):TL("What a race!","Đua hay quá!")):TL("You finished!","Con làm xong rồi!")}</h1>
+    <div class="tbstats"><div><b>${G.ok}</b>${TL("right","câu đúng")}</div><div><b>${n-G.ok}</b>${TL("to look at again","câu xem lại")}</div>${G.fast?`<div><b>⚡ ${G.fast}</b>${TL("fast","câu nhanh")}</div>`:""}<div><b>🔥 ${G.top}</b>${TL("in a row","liên tiếp")}</div></div>
+    <div class="ptsbig">+<span id="ptsCount">0</span> ⭐</div><p class="small muted" style="margin:0">${got<raw?TL("That is all of today's points from these games. Bricks never stop!","Hôm nay con đã lấy hết điểm ở các trò này. Gạch thì không giới hạn!"):[TL(`${G.ok} for right answers`,`${G.ok} cho câu đúng`),G.fast?TL(`${G.fast} for speed ⚡`,`${G.fast} cho câu nhanh ⚡`):"",part?"":TL("3 for finishing","3 vì chơi hết lượt"),won?TL("5 for winning 🏆","5 vì thắng cuộc đua 🏆"):""].filter(Boolean).join(" · ")}</p>
+    ${r1>rank0?`<p class="tbnew">${TB_RANK[r1][1]} ${TL(`You won a faster car: ${TB_RANK[r1][2]}!`,`Con có xe nhanh hơn: ${TB_RANK[r1][3]}!`)}</p>`:""}${opened?`<p class="tbnew">🔓 ${TL(`The ${opened} times table is open!`,`Bảng nhân ${opened} đã mở!`)}</p>`:""}
+    <div class="row" style="justify-content:center;margin-top:12px"><button class="btn pink big" onclick="_tbAgain()">🔁 ${TL("Play again","Chơi lại")}</button><button class="btn soft" onclick="tbHub()">🎮 ${TL("Other games","Trò khác")}</button></div></div></div>
+    ${tbBuild(ids,b0)}
+    ${n?`<div data-noi18n class="card" style="margin-top:14px">${wrong.length?`<h3 style="margin-top:0">🔍 ${TL("Look at these again","Xem lại các câu này")}</h3><div class="tbchips">${wrong.map(chip).join("")}</div>`:""}${right.length?`<h3>✅ ${TL("You got these right","Con làm đúng các câu này")}</h3><div class="tbchips">${right.map(chip).join("")}</div>`:""}<p class="small muted">${TL("Tap one to see why.","Bấm vào một câu để xem vì sao.")}</p></div>`:""}`;
+  countUp($("#ptsCount"),0,got,900); if(got) coinRain($("#coinRain"),Math.min(18,4+got)); if(typeof sceneMountAll==="function") sceneMountAll(); window.scrollTo(0,0); }
+function tbBuild(ids,b0){ const br=allBricks(); ids=ids.filter(id=>(br[id]||0)>(b0[id]||0)).sort((a,b)=>(br[b]-(b0[b]||0))-(br[a]-(b0[a]||0))); if(!ids.length) return ""; const id=ids[0], B0=b0[id]||0, B1=br[id]; const W=S.world||(S.world={}); W.last={kind:"house",id,B0,B1,at:Date.now()}; save();
+  return `<div class="buildpanel" style="margin-top:14px">${bigHouseSVG(id,B0,B1)}${houseLine(id,B0,B1)}${ids.slice(1).map(x=>`<div class="small">🧱 +${br[x]-(b0[x]||0)} · ${SKILL[x].emo} ${esc(SKILL[x].kid)}</div>`).join("")}<button class="btn soft sm" style="margin-top:8px" onclick="UI.tb=null;UI.tab='world';UI.sub.w='d:maths';renderChild();window.scrollTo(0,0)">🏙️ ${TL("See it in my City","Xem trong Thành phố")}</button></div>`; }
+/* when the × facts of every open table are known, the next table opens */
+function tbUnlock(){ const T=tbS(); if(!T.open.every(t=>tbScore(t).x>=11)) return 0; const t=TB_ORDER.find(x=>!T.open.includes(x)); if(!t) return 0; T.open.push(t); return t; }
+
+/* ---------- parent: choose tables, see which facts are weak ---------- */
+function tbParentSet(k,v){ const T=tbS(); if(k==="t"){ const has=T.open.includes(v); if(has&&T.open.length===1) return toast(TL("Keep at least one table open","Cần mở ít nhất một bảng")); T.open=has?T.open.filter(x=>x!==v):T.open.concat(v); } else { const n=Math.round(+v); if(!(n>=(k==="bell"?3:0)&&n<=(k==="bell"?60:1000))) return toast(TL("Please enter a sensible number","Anh/chị nhập số hợp lý nhé")); T[k]=n; } save(); const c=document.getElementById("tbParent"); if(c) c.outerHTML=tbParentCard(); }
+function tbParentCard(){ const T=tbS(), col=["var(--line)","#f5b7b1","#ffe08a","#9bdba8"]; const grid=kd=>`<h4 style="margin:14px 0 4px">${kd==="x"?TL("× Times","× Nhân"):TL("÷ Divide","÷ Chia")}</h4><div class="tablewrap"><table class="tbheat"><tr><th></th>${Array.from({length:12},(_,i)=>`<th>${i+1}</th>`).join("")}</tr>${tbHouses().map(tbNum).map(t=>`<tr><th>${kd==="x"?"×":"÷"} ${t}</th>${Array.from({length:12},(_,i)=>{ const F=tbFact(kd,t,i+1), f=T.f[F.key], lv=tbLv(F.key); return `<td style="background:${col[lv]};color:${lv?"#2b2340":"inherit"}" title="${F.q} = ${F.a}${f?` · ${f[1]}/${f[0]}${f[2]?` · ${(f[2]/1000).toFixed(1)}s`:""}`:""}">${F.a}</td>`; }).join("")}</tr>`).join("")}</table></div>`;
+  const wk=T.log.filter(l=>l.d>=addDays(today(),-6)), q=wk.reduce((a,l)=>a+l.n,0), ok=wk.reduce((a,l)=>a+l.ok,0);
+  return `<div class="card" id="tbParent" data-noi18n style="margin-top:14px"><h3 style="margin-top:0">× ÷ ${TL("Times Table Street","Phố Bảng nhân")}</h3><p class="small">${TL(`Last 7 days: ${wk.length} games, ${ok} of ${q} right.`,`7 ngày qua: ${wk.length} lượt chơi, đúng ${ok} / ${q} câu.`)}${T.speed?TL(` Best race: ${T.speed.toFixed(1)} s per answer.`,` Đua nhanh nhất: ${T.speed.toFixed(1)} giây một câu.`):""}</p>
+   <label class="f">${TL("Tables the child can play (the next one opens by itself when these are known)","Các bảng con được chơi (bảng kế tiếp tự mở khi con đã thuộc)")}</label><div class="row" style="gap:6px">${TB_ORDER.map(t=>`<button class="btn sm ${T.open.includes(t)?"leaf":"ghost"}" aria-pressed="${T.open.includes(t)}" onclick="tbParentSet('t',${t})">${T.open.includes(t)?"✓ ":""}${t}</button>`).join("")}</div>
+   <div class="grid g2"><div><label class="f" for="tbBellI">${TL("Seconds for each question in Beat the bell (Balloons: 2 more)","Số giây mỗi câu ở trò Nhanh hơn chuông (Bóng bay: thêm 2)")}</label><input id="tbBellI" type="number" min="3" max="60" value="${T.bell}" onchange="tbParentSet('bell',this.value)"></div><div><label class="f" for="tbCapI">${TL("Most points in one day from these games","Số điểm tối đa một ngày từ các trò này")}</label><input id="tbCapI" type="number" min="0" max="1000" value="${T.cap}" onchange="tbParentSet('cap',this.value)"></div></div>
+   ${grid("x")}${grid("d")}<p class="small muted">${TL("Grey: not met yet. Red: still learning. Yellow: right 3 times in a row. Green: right and quick (5 seconds or less).","Xám: chưa gặp. Đỏ: đang học. Vàng: đúng 3 lần liên tiếp. Xanh: đúng và nhanh (từ 5 giây trở xuống).")}</p></div>`; }
+const _pStudio151=pStudio; pStudio=function(m){ _pStudio151(m); m.insertAdjacentHTML("beforeend",tbParentCard()); };
+
+Object.assign(VI,{"Times Table Street":"Phố Bảng nhân"}); VI_RX.push([/^(\d+) times table$/,"Bảng nhân $1"],
+ /* the brick lines under every house: translateNode drops the emoji and the plus sign first */
+ [/^(\d+) bricks? for the (.*) house(?: in (.*))?$/,(m,n,h,d)=>{ const tr=x=>x.replace(/^([^A-Za-z0-9]*)(.*)$/,(z,e,w)=>e+(trText(w)||w)); return `${n} viên gạch cho nhà ${tr(h)}${d?` ở ${tr(d)}`:""}`; }],[/^floor (\d+):?$/,"tầng $1:"],[/^the foundation:?$/,"phần móng:"],[/^bricks · (\d+) more to go$/,"viên gạch · còn $1 viên nữa"]);
+(function(){ const st=document.createElement("style"); st.textContent=`
+.tbbanner{display:flex;gap:14px;align-items:center;width:100%;text-align:left;border:none;border-radius:24px;padding:16px 20px;margin:0 0 16px;background:linear-gradient(120deg,#ffd166,#f7a1c4);color:#2b2340;box-shadow:var(--shadow)}.tbbanner .emo{font-size:2.6rem}.tbbanner b{font-size:1.2rem}
+.tbkinds{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:8px 0 12px}
+.tbkinds button,.tbtabs button{border:3px solid var(--line);background:var(--card);border-radius:18px;padding:8px 4px;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2}.tbkinds b{font-size:1.5rem}.tbkinds span{font-weight:800}
+.tbkinds .on{background:var(--sky);border-color:var(--sky);color:#fff}
+.tbtabs{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px;margin-bottom:14px}.tbtabs b{font-size:1.5rem}.tbtabs span{font-size:.75rem;font-weight:700}.tbtabs .on{background:var(--tc,#ffd166);border-color:#2b2340;color:#2b2340}
+.tbgames{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}.tbgames button{flex:1 1 30%;max-width:calc((100% - 24px)/3)}@media (min-width:1000px){.tbgames button{flex-basis:15%}}.tbgames button{border:none;border-radius:22px;background:var(--card);box-shadow:var(--shadow);border:1px solid var(--line);padding:14px 10px;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}.tbgames .emo{font-size:2.6rem;line-height:1.2}.tbgames b{font-size:1.1rem}.tbgames button:active{transform:scale(.97)}
+.tbinfo{display:flex;gap:14px;align-items:center;margin-top:14px;padding:12px 18px}.tbcar{font-size:2.6rem}
+#tbPlay{position:fixed;inset:0;z-index:150;background:var(--bg);display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 8px) 12px calc(env(safe-area-inset-bottom) + 10px);gap:8px;overflow:hidden;user-select:none;-webkit-user-select:none}
+.tbhead{display:flex;justify-content:space-between;align-items:center;gap:8px}.tbpts{font-weight:800;font-size:1.15rem;white-space:nowrap}.tbhead .tbmute{width:44px;min-width:44px;height:44px;padding:0;font-size:1.1rem}
+.tbsegs{display:flex;gap:4px}.tbsegs i{flex:1;height:14px;border-radius:5px;background:var(--line)}.tbsegs .ok{background:#3f9b5a}.tbsegs .no{background:#f2a600}.tbsegs .on{outline:3px solid var(--sky)}
+.tbbar{height:16px;border-radius:9px;background:var(--line);overflow:hidden}.tbbar i{display:block;height:100%;width:100%;border-radius:9px;background:#3f9b5a;transition:width .1s linear}
+.tbtrack{background:#cdd3de;border-radius:14px;padding:4px 0}.tblane{position:relative;height:44px}.tblane+.tblane{border-top:2px dashed #fff}.tblane i{position:absolute;left:0;top:0;font-style:normal;font-size:30px;line-height:44px;transition:left .25s linear;padding-left:6px}.tblane i#tbMe,.tblane i#tbGhost{transform:scaleX(-1);padding:0 6px 0 0}.tblane em{position:absolute;right:6px;font-style:normal;font-size:26px;line-height:44px}
+.tbclock{text-align:center;font-size:1.2rem;font-weight:800;line-height:1.1}.tbclock.hot{color:var(--red)}
+.tbbody{flex:1;min-height:0;display:flex;flex-direction:column}
+.tbmain{flex:1;min-height:0;display:flex;justify-content:center;gap:16px}.tbside{flex:1;max-width:560px;min-width:0;display:flex;flex-direction:column;gap:8px;align-items:center}.tbpic{flex:1;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center}.tbpic .tbarr{max-height:100%;max-width:100%;width:auto;height:100%}
+.tbq{align-self:stretch;text-align:center;font-size:clamp(2rem,7vmin,3.4rem);font-weight:800;line-height:1.25;background:var(--card);border:3px solid var(--line);border-radius:18px;padding:4px 8px;white-space:nowrap}.tbq.yes{background:#d5f2db;border-color:#3f9b5a;color:#1d5c30}
+.tbval{display:inline-block;min-width:1.9em;border-bottom:4px solid currentColor;text-align:center}.shake{animation:tbShake .35s}@keyframes tbShake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.tbtrick{font-weight:700;text-align:center;font-size:.95rem;background:var(--sun-soft);border-radius:14px;padding:6px 12px}
+.tbkeys{flex:1;min-height:0;align-self:stretch;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(4,minmax(0,1fr));gap:8px;max-height:520px}.tbkeys button{border:none;border-radius:16px;background:#4a4560;color:#fff;font-size:clamp(1.4rem,5vmin,2.2rem);font-weight:800;box-shadow:0 4px 0 rgba(0,0,0,.25);touch-action:manipulation}.tbkeys button:active{transform:translateY(3px);box-shadow:none}.tbkeys .del{background:#c8452f}.tbkeys .go{background:#2f8a4a}
+.tbsky{flex:1;position:relative;overflow:hidden;margin-top:8px;border-radius:18px;background:linear-gradient(#bfe3ff,#eef9ff)}
+.tbbal{position:absolute;bottom:0;width:21%;max-width:min(130px,26vh);aspect-ratio:.84;border:none;border-radius:50% 50% 48% 48%;font-weight:800;font-size:clamp(1.5rem,6vmin,2.6rem);color:#2b2340;box-shadow:inset -8px -10px 0 rgba(0,0,0,.1);animation:tbFly var(--fly) linear forwards}.tbbal::after{content:"";position:absolute;left:50%;top:100%;height:26px;border-left:2px solid #6b6380}
+.b0{left:3%;background:#f7a1c4}.b1{left:27%;background:#ffd166}.b2{left:51%;background:#8ec5ff}.b3{left:75%;background:#a0e7a0}@keyframes tbFly{from{bottom:6%}to{bottom:100%}}.tbbal.popped{animation:tbPop .3s forwards}@keyframes tbPop{to{transform:scale(1.5);opacity:0}}
+body:has(#tbPlay) #toast{opacity:0!important}
+.tbcount{flex:1;display:grid;place-items:center;font-size:9rem;font-weight:800;color:var(--pink)}
+.tbwow{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 6px);transform:translateX(-50%);font-size:1.3rem;font-weight:800;background:#ffd166;color:#2b2340;border-radius:18px;padding:4px 20px;pointer-events:none;animation:tbWow .8s forwards;white-space:nowrap}@keyframes tbWow{0%{opacity:0}20%{opacity:1}70%{opacity:1}100%{opacity:0}}
+.tbfix{position:absolute;inset:0;background:rgba(20,12,30,.5);display:grid;place-items:center;padding:12px}.tbfix .box{background:var(--card);border-radius:22px;padding:16px;text-align:center;width:min(520px,100%);max-height:100%;overflow:auto}.tbfix p{margin:6px 0}.tbbig{font-size:2rem;font-weight:800}.tbwhyarr,.tbfix .tbarr,.modal .tbarr{max-width:100%;max-height:34vh;width:auto;height:auto;min-height:60px}
+.tbstats{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}.tbstats div{background:var(--sky-soft);border-radius:16px;padding:8px 14px;min-width:84px;font-size:.85rem;font-weight:700}.tbstats b{display:block;font-size:1.6rem}.tbnew{font-size:1.25rem;font-weight:800;background:var(--sun-soft);border-radius:16px;padding:8px}
+.tbchips{display:flex;flex-wrap:wrap;gap:8px}.tbchip{border:2px solid var(--line);background:var(--bg2);border-radius:14px;padding:8px 12px;min-height:44px;font-weight:800}
+.tbheat td,.tbheat th{text-align:center;padding:5px 4px;border:2px solid var(--card)}
+@media (max-width:599px){.tbmain.haspic{flex-direction:column;gap:6px}.haspic .tbpic{flex:0 1 30%}.haspic .tbside{flex:1;max-width:none}.tblane{height:36px}.tblane i,.tblane em{line-height:36px;font-size:26px}.tbgames button{flex-basis:45%;max-width:calc((100% - 12px)/2)}#child .tbgames button:last-child{max-width:100%}}
+@media (min-width:600px) and (orientation:portrait){.tbmain.haspic{flex-direction:column}.haspic .tbpic{flex:0 1 36%}.haspic .tbside{align-self:center;width:100%;max-width:640px}}
+@media (max-height:560px){.tbkeys{grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(2,minmax(0,1fr))}.tbtrack .tblane{height:26px}.tblane i,.tblane em{line-height:26px;font-size:20px}}
+@media (prefers-reduced-motion:reduce){.tbwow,.shake{animation:none}}`; document.head.appendChild(st); })();
 </script>
 <script>
 "use strict";
